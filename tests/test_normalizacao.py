@@ -2,6 +2,7 @@ import pytest
 
 from coletor.normalizacao import (
     chave_nome,
+    normalizar_empresa,
     numero,
     ou_nulo,
     quantidade_e_unidade,
@@ -91,3 +92,29 @@ def test_terminal_amigavel_derivado_do_cais(cais: str | None, terminal: str) -> 
 def test_chave_de_nome_ignora_acento_caixa_e_espacos() -> None:
     assert chave_nome("  MACAÉ  ") == chave_nome("Macae")
     assert chave_nome(None) == ""
+
+
+@pytest.mark.parametrize(
+    ("bruto", "esperado"),
+    [
+        (
+            "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA 02.378.779/0009-66",
+            "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA",
+        ),
+        ("TRANSHIPPING AGENCIAMENTO MARITIMO LTDA.", "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA"),
+        ("MULTILIFT OPERADOR PORTUÁRIO LTDA", "MULTILIFT OPERADOR PORTUÁRIO LTDA"),
+        ("MULTILIFT LOGÍSTICA LTDA", "MULTILIFT LOGÍSTICA LTDA"),
+        ("  ACME   LTDA  ", "ACME LTDA"),
+        ("ACME LTDA 123", "ACME LTDA"),
+        ("ACME LTDA. 02.378.779/0009-66", "ACME LTDA"),
+        ("ACME 2 LTDA", "ACME 2 LTDA"),
+        ("02.378.779/0009-66", None),
+        ("12345", None),
+        (".", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_normalizar_empresa(bruto: str | None, esperado: str | None) -> None:
+    assert normalizar_empresa(bruto) == esperado
+    assert normalizar_empresa(esperado) == esperado

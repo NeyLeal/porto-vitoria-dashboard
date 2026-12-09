@@ -3,6 +3,7 @@ from datetime import datetime
 from statistics import fmean
 
 from coletor.consolidacao import VERSAO
+from coletor.normalizacao import normalizar_empresa
 from coletor.tempo import de_iso, hora_cheia, para_iso
 from coletor.tipos import Json
 
@@ -16,6 +17,9 @@ CAMPOS_DESCRITIVOS = (
     "terminal",
     "berco",
 )
+
+
+CAMPOS_EMPRESA = ("agencia", "operador")
 
 
 def _horas_entre(inicio: str | None, fim: str | None) -> float | None:
@@ -87,6 +91,10 @@ def mesclar_visitas(
     situacoes_confiaveis: set[str],
 ) -> dict[str, Json]:
     resultado = copy.deepcopy(arquivos)
+    for arquivo in resultado.values():
+        for visita in arquivo["visitas"]:
+            for campo in CAMPOS_EMPRESA:
+                visita[campo] = normalizar_empresa(visita.get(campo))
     agora_iso = para_iso(agora)
     mes_atual = agora.strftime("%Y-%m")
     indice = {

@@ -6,8 +6,9 @@ TEXTO = (Path(__file__).parent.parent / ".github" / "workflows" / "coletar.yml")
 )
 
 
-def test_agenda_a_cada_trinta_minutos_e_permite_disparo_manual() -> None:
-    assert re.search(r"schedule:\s*\n\s*- cron: \"\*/30 \* \* \* \*\"", TEXTO)
+def test_agenda_fora_dos_minutos_de_pico_e_permite_disparo_manual() -> None:
+    assert re.findall(r"- cron: \"([^\"]+)\"", TEXTO) == ["7,22,37,52 * * * *"]
+    assert not re.search(r"cron: \"(0|30|\*/\d+|[^ ]*,(0|30)(,|\s))", TEXTO)
     assert "workflow_dispatch:" in TEXTO
 
 
@@ -24,12 +25,25 @@ def test_permissoes_minimas_e_concorrencia_sem_cancelar() -> None:
     assert "timeout-minutes: 10" in TEXTO
 
 
+def test_concorrencia_agrupa_coletas_sem_cancelar_a_em_andamento() -> None:
+    assert re.search(r"concurrency:\s*\n\s+group: coletar\s*\n\s+cancel-in-progress: false", TEXTO)
+
+
 def test_comandos_nao_interpolam_contexto_externo() -> None:
     blocos = re.findall(r"run: \|\n((?:\s{10,}.*\n?)+)|run: (.*)", TEXTO)
     comandos = "\n".join(a or b for a, b in blocos)
     assert comandos
     assert "${{" not in comandos
     assert "github.event" not in comandos
+
+
+def test_commit_a_cada_execucao_que_gravou_dados_com_mensagem_padrao() -> None:
+    assert "git status --porcelain dados/" in TEXTO
+    assert (
+        "git commit -m \"chore(dados): coleta $(TZ=America/Sao_Paulo date +'%Y-%m-%d %H:%M')\""
+        in TEXTO
+    )
+    assert re.search(r"if \[ -n \"\$\(git status --porcelain dados/\)\" \]; then", TEXTO)
 
 
 def test_publica_so_dados_sem_forcar_e_falha_o_job_quando_a_fonte_falha() -> None:

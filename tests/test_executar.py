@@ -1,3 +1,5 @@
+import json
+import re
 from datetime import timedelta
 from pathlib import Path
 
@@ -69,15 +71,102 @@ def test_nomes_de_arquivo_nao_dependem_de_dados_externos(
     }
 
 
-def test_reexecucao_na_mesma_hora_nao_altera_nada(
+def test_reexecucao_no_mesmo_horario_nao_altera_nada(
     raiz_dados: Path, cliente: httpx.Client, capsys: pytest.CaptureFixture[str]
 ) -> None:
     rodar(raiz_dados, cliente)
     antes = arquivos(raiz_dados)
     capsys.readouterr()
-    assert rodar(raiz_dados, cliente, AGORA + timedelta(minutes=10)) == 0
+    assert rodar(raiz_dados, cliente) == 0
     assert arquivos(raiz_dados) == antes
     assert "sem mudanças" in capsys.readouterr().out
+
+
+def test_execucao_sem_mudanca_avanca_so_o_sinal_de_vida(
+    raiz_dados: Path, cliente: httpx.Client
+) -> None:
+    rodar(raiz_dados, cliente)
+    antes = carregar(raiz_dados)
+    depois_horario = AGORA + timedelta(minutes=15)
+    assert rodar(raiz_dados, cliente, depois_horario) == 0
+    depois = carregar(raiz_dados)
+    assert antes.agora and depois.agora and antes.coleta and depois.coleta
+    iso = "2026-12-09T10:45:00-03:00"
+    assert depois.agora["verificado_em"] == iso
+    assert depois.coleta["ultima_coleta"] == iso
+    assert depois.agora["coletado_em"] == antes.agora["coletado_em"]
+    assert depois.coleta["ultima_com_mudanca"] == antes.coleta["ultima_com_mudanca"]
+    assert depois.visitas == antes.visitas
+    assert depois.bercos == antes.bercos
+    assert depois.diario == antes.diario
+    assert depois.indice == antes.indice
+    validar_agora(depois.agora)
+    validar_coleta(depois.coleta)
+
+
+def test_execucao_com_mudanca_avanca_coletado_em_e_ultima_com_mudanca(
+    raiz_dados: Path, cliente: httpx.Client
+) -> None:
+    rodar(raiz_dados, cliente)
+    hora_seguinte = AGORA + timedelta(hours=1)
+    rodar(raiz_dados, cliente, hora_seguinte)
+    estado = carregar(raiz_dados)
+    assert estado.agora and estado.coleta
+    iso = "2026-12-09T11:30:00-03:00"
+    assert estado.agora["coletado_em"] == iso
+    assert estado.agora["verificado_em"] == iso
+    assert estado.coleta["ultima_com_mudanca"] == iso
+
+
+def test_sem_fonte_lida_o_sinal_de_vida_nao_avanca(
+    raiz_dados: Path, cliente: httpx.Client, servidor: Servidor
+) -> None:
+    rodar(raiz_dados, cliente)
+    antes = carregar(raiz_dados)
+    for fonte in list(servidor.respostas):
+        servidor.respostas[fonte] = httpx.Response(503)
+    assert rodar(raiz_dados, cliente, AGORA + timedelta(minutes=15)) == 1
+    depois = carregar(raiz_dados)
+    assert antes.agora and depois.agora
+    assert depois.agora["verificado_em"] == antes.agora["verificado_em"]
+    assert depois.agora["navios"] == antes.agora["navios"]
+
+
+def test_primeira_coleta_sem_fonte_lida_nao_grava_sinal_de_vida(
+    raiz_dados: Path, cliente: httpx.Client, servidor: Servidor
+) -> None:
+    for fonte in list(servidor.respostas):
+        servidor.respostas[fonte] = httpx.Response(503)
+    rodar(raiz_dados, cliente)
+    assert "verificado_em" not in carregar(raiz_dados).agora
+
+
+def test_visitas_ja_gravadas_com_empresa_suja_saem_normalizadas(
+    raiz_dados: Path, cliente: httpx.Client
+) -> None:
+    rodar(raiz_dados, cliente)
+    caminho = raiz_dados / "visitas" / "2026-12.json"
+    conteudo = json.loads(caminho.read_text(encoding="utf-8"))
+    antiga = {**conteudo["visitas"][0], "duv": "ANTIGA", "situacao_atual": "desatracado"}
+    antiga["agencia"] = "ACME LTDA. 02.378.779/0009-66"
+    antiga["operador"] = "  MULTILIFT   LOGÍSTICA LTDA "
+    conteudo["visitas"].append(antiga)
+    caminho.write_text(json.dumps(conteudo, ensure_ascii=False), encoding="utf-8")
+    rodar(raiz_dados, cliente, AGORA + timedelta(minutes=15))
+    visitas = carregar(raiz_dados).visitas["2026-12"]["visitas"]
+    visita = next(v for v in visitas if v["duv"] == "ANTIGA")
+    assert visita["agencia"] == "ACME LTDA"
+    assert visita["operador"] == "MULTILIFT LOGÍSTICA LTDA"
+
+
+def test_agencia_e_operador_do_agora_saem_sem_cnpj(raiz_dados: Path, cliente: httpx.Client) -> None:
+    rodar(raiz_dados, cliente)
+    navios = carregar(raiz_dados).agora["navios"]
+    for navio in navios:
+        for campo in ("agencia", "operador"):
+            valor = navio[campo]
+            assert valor is None or not re.search(r"\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}", valor)
+            assert valor is None or not valor.endswith(".")
 
 
 def test_hora_seguinte_so_acrescenta_a_hora_de_bercos(
