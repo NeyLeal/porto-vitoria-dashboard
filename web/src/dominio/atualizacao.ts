@@ -2,38 +2,18 @@ import type { DadosAgora } from '../dados/tipos';
 import { formatarHora } from './formato';
 
 const MINUTO_MS = 60 * 1000;
-const INTERVALO_COLETA_MIN = 15;
 
+export const LIMITE_ATUALIZACAO_MIN = 20;
 export const DURACAO_RETORNO_MS = 8000;
-export const MENSAGEM_ERRO_ATUALIZACAO = 'Não foi possível atualizar agora. Tente de novo em instantes.';
-export const MENSAGEM_COLETA_ATRASADA_CLIQUE = 'Coleta atrasada, os dados chegam assim que ela rodar';
-export const TITULO_BOTAO_ATUALIZAR =
-  'Busca os dados mais recentes já coletados (a coleta roda sozinha a cada ~15 min)';
+export const MENSAGEM_ERRO_ATUALIZACAO = 'Falha ao atualizar';
+export const TITULO_BOTAO_ATUALIZAR = `Busca dados novos se a última atualização tiver mais de ${String(LIMITE_ATUALIZACAO_MIN)} min`;
 
-export function dadosMudaram(anterior: DadosAgora | null, atual: DadosAgora): boolean {
-  if (anterior === null) {
-    return true;
-  }
-  return (
-    instanteVerificado(anterior) !== instanteVerificado(atual) || anterior.coletado_em !== atual.coletado_em
-  );
+export function atualizacaoNecessaria(minutos: number | null): boolean {
+  return minutos === null || minutos > LIMITE_ATUALIZACAO_MIN;
 }
 
-export function mensagemDadosNovos(atual: DadosAgora): string {
-  return `Dados novos carregados (verificados às ${formatarHora(instanteVerificado(atual))})`;
-}
-
-export function mensagemSemNovidade(atual: DadosAgora, agoraMs: number): string {
-  const verificado = instanteVerificado(atual);
-  const instante = verificado === null ? Number.NaN : Date.parse(verificado);
-  if (Number.isNaN(instante)) {
-    return 'Você já está com os dados mais recentes.';
-  }
-  const proxima = instante + INTERVALO_COLETA_MIN * MINUTO_MS;
-  if (proxima <= agoraMs) {
-    return MENSAGEM_COLETA_ATRASADA_CLIQUE;
-  }
-  return `Você já está com os dados mais recentes. Próxima coleta por volta de ${formatarHora(new Date(proxima).toISOString())}`;
+export function mensagemAtualizadoEm(iso: string | null): string {
+  return `Dados atualizados em ${formatarHora(iso)}`;
 }
 
 export const LIMITE_ATRASO_MIN = 60;

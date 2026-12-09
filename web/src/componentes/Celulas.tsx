@@ -17,6 +17,21 @@ export function Etiqueta({ texto, tom, icone }: PropsEtiqueta) {
   );
 }
 
+interface PropsSituacao {
+  texto: string;
+  tom: TomEtiqueta;
+  sentido: string | null;
+}
+
+export function Situacao({ texto, tom, sentido }: PropsSituacao) {
+  return (
+    <span className="situacao">
+      <Etiqueta texto={texto} tom={tom} />
+      {sentido !== null && <span className="situacao-sentido">{sentido}</span>}
+    </span>
+  );
+}
+
 interface PropsProgresso {
   valor: number | null;
 }
