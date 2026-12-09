@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { carregarAgora } from './dados/carregar';
 import { usePeriodico } from './dados/usePeriodico';
 import { Carregando, ErroComRepeticao } from './componentes/Estados';
+import { FaixaAtualizacao } from './componentes/FaixaAtualizacao';
 import { Rodape } from './componentes/Rodape';
 import { FILTROS_INICIAIS, type Filtros } from './dominio/filtros';
 import { formatarDataHora } from './dominio/formato';
@@ -35,6 +36,7 @@ export function App({ baseDados = __DADOS_URL__ }: Props) {
   const [tela, definirTela] = useState<TelaId>(() => telaDoHash(window.location.hash));
   const [filtros, definirFiltros] = useState<Filtros>(FILTROS_INICIAIS);
   const [agoraMs, definirAgoraMs] = useState(() => Date.now());
+  const [atualizacoes, definirAtualizacoes] = useState(0);
 
   useEffect(() => {
     const aoMudarHash = (): void => {
@@ -59,9 +61,15 @@ export function App({ baseDados = __DADOS_URL__ }: Props) {
   const { dados, erro, carregando, recarregar } = usePeriodico(carregar);
   const agora = dados?.agora ?? null;
 
+  const atualizarAgora = useCallback(() => {
+    definirAgoraMs(Date.now());
+    definirAtualizacoes((anterior) => anterior + 1);
+    recarregar();
+  }, [recarregar]);
+
   let conteudo;
   if (tela === 'historico') {
-    conteudo = <Historico base={baseDados} agora={agora} filtros={filtros} onFiltros={definirFiltros} />;
+    conteudo = <Historico base={baseDados} filtros={filtros} onFiltros={definirFiltros} atualizacoes={atualizacoes} />;
   } else if (agora === null) {
     conteudo =
       erro !== null ? (
@@ -80,8 +88,8 @@ export function App({ baseDados = __DADOS_URL__ }: Props) {
           />
         )}
         {tela === 'agora' && <Agora agora={agora} filtros={filtros} onFiltros={definirFiltros} />}
-        {tela === 'fila' && <Fila agora={agora} agoraMs={agoraMs} />}
-        {tela === 'linha-do-tempo' && <LinhaDoTempo agora={agora} />}
+        {tela === 'fila' && <Fila agora={agora} agoraMs={agoraMs} filtros={filtros} onFiltros={definirFiltros} />}
+        {tela === 'linha-do-tempo' && <LinhaDoTempo agora={agora} filtros={filtros} onFiltros={definirFiltros} />}
       </>
     );
   }
@@ -112,6 +120,7 @@ export function App({ baseDados = __DADOS_URL__ }: Props) {
           </ul>
         </nav>
       </header>
+      <FaixaAtualizacao agora={agora} agoraMs={agoraMs} onAtualizar={atualizarAgora} />
       <main id="conteudo" tabIndex={-1}>
         {conteudo}
       </main>

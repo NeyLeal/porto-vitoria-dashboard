@@ -251,6 +251,7 @@ export function validarAgora(bruto: unknown): DadosAgora {
     }
   }
   return {
+    verificado_em: dataHora(origem['verificado_em']),
     coletado_em: dataHora(origem['coletado_em']),
     fonte_atualizada_em: dataHora(origem['fonte_atualizada_em']),
     resumo: validarResumo(origem['resumo']),
@@ -268,6 +269,8 @@ function validarVisita(item: unknown): Visita | null {
   return {
     duv: texto(item['duv'], 40),
     navio: texto(item['navio']),
+    agencia: texto(item['agencia']),
+    operador: texto(item['operador']),
     terminal: texto(item['terminal'], 80),
     berco: texto(item['berco'], 40),
     cargas: validarCargas(item['cargas']),
@@ -325,6 +328,8 @@ function validarDia(item: unknown): DiaIndicadores | null {
     espera_media_barra_h: numero(item['espera_media_barra_h'], 0, 100000),
     ocupacao_bercos_pct: numero(item['ocupacao_bercos_pct'], 0, 100),
     atracacoes: numero(item['atracacoes'], 0, 100000),
+    desatracacoes: numero(item['desatracacoes'], 0, 100000),
+    na_barra_max: numero(item['na_barra_max'], 0, 100000),
     toneladas_por_mercadoria: mapaNumerico(item['toneladas_por_mercadoria']),
     toneladas_por_terminal: mapaNumerico(item['toneladas_por_terminal']),
     por_sentido: mapaNumerico(item['por_sentido']),

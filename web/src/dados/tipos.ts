@@ -62,6 +62,7 @@ export interface Resumo {
 export type StatusFonte = 'ok' | 'falhou' | 'layout_mudou';
 
 export interface DadosAgora {
+  verificado_em: string | null;
   coletado_em: string | null;
   fonte_atualizada_em: string | null;
   resumo: Resumo;
@@ -74,6 +75,8 @@ export interface DadosAgora {
 export interface Visita {
   duv: string | null;
   navio: string | null;
+  agencia: string | null;
+  operador: string | null;
   terminal: string | null;
   berco: string | null;
   cargas: Carga[];
@@ -95,6 +98,8 @@ export interface DiaIndicadores {
   espera_media_barra_h: number | null;
   ocupacao_bercos_pct: number | null;
   atracacoes: number | null;
+  desatracacoes: number | null;
+  na_barra_max: number | null;
   toneladas_por_mercadoria: ReadonlyMap<string, number>;
   toneladas_por_terminal: ReadonlyMap<string, number>;
   por_sentido: ReadonlyMap<string, number>;

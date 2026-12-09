@@ -118,28 +118,33 @@ describe('carregarHistorico', () => {
     const urls = simulado.mock.calls.map(([entrada]) => urlDaEntrada(entrada)).sort();
     expect(urls).toEqual(
       [
-        `${BASE_TESTE}bercos/2026-12.json`,
         `${BASE_TESTE}diario/2026.json`,
         `${BASE_TESTE}indice.json`,
         `${BASE_TESTE}visitas/2026-12.json`,
       ].sort(),
     );
-    expect(carga.possuiArquivos).toBe(true);
     expect(carga.visitas).toHaveLength(3);
-    expect(carga.horas).toHaveLength(4);
     expect(carga.dias).toHaveLength(3);
   });
 
-  it('indica ausência de arquivos quando o índice está vazio', async () => {
+  it('não busca os arquivos de berços do índice', async () => {
+    const simulado = vi.fn(fetchPorRotas(rotasCompletas()));
+    vi.stubGlobal('fetch', simulado);
+    await carregarHistorico(BASE_TESTE, 'todo', AGORA_MS, new AbortController().signal);
+    const urls = simulado.mock.calls.map(([entrada]) => urlDaEntrada(entrada));
+    expect(urls.some((url) => url.includes('bercos/'))).toBe(false);
+  });
+
+  it('devolve listas vazias quando o índice está vazio', async () => {
     const rotas = rotasCompletas();
     rotas['indice.json'] = { versao: 1, visitas: [], bercos: [], diario: [] };
     vi.stubGlobal('fetch', fetchPorRotas(rotas));
     const carga = await carregarHistorico(BASE_TESTE, '30', AGORA_MS, new AbortController().signal);
-    expect(carga.possuiArquivos).toBe(false);
     expect(carga.visitas).toEqual([]);
+    expect(carga.dias).toEqual([]);
   });
 
-  it('busca no máximo 36 arquivos mensais por tipo', async () => {
+  it('busca no máximo 36 arquivos mensais de visitas', async () => {
     const meses = Array.from({ length: 60 }, (_, i) => `${String(2020 + Math.floor(i / 12))}-${String((i % 12) + 1).padStart(2, '0')}`);
     const rotas: Record<string, unknown> = { 'indice.json': { ...criarIndice(), visitas: meses, bercos: meses, diario: [] } };
     const simulado = vi.fn(() =>
@@ -149,7 +154,7 @@ describe('carregarHistorico', () => {
       urlDaEntrada(entrada).endsWith('indice.json') ? Promise.resolve(new Response(JSON.stringify(rotas['indice.json']))) : simulado(),
     );
     await carregarHistorico(BASE_TESTE, 'todo', AGORA_MS, new AbortController().signal);
-    expect(simulado).toHaveBeenCalledTimes(72);
+    expect(simulado).toHaveBeenCalledTimes(36);
   });
 
   it('só busca os meses do período', async () => {
