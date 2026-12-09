@@ -14,6 +14,7 @@ import {
   rotasCompletas,
   urlDaEntrada,
 } from '../fixtures/dados';
+import { abrirLista, escolherNaLista, pesquisarNaLista } from './ajudas';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -56,18 +57,18 @@ describe('tela Agora', () => {
     expect(resumo.compareDocumentPosition(bercos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('mostra as colunas Agência e Operador portuário com os valores de cada navio', async () => {
+  it('mostra as colunas Agência e Operador com os valores de cada navio', async () => {
     montar();
     const tabela = await screen.findByRole('table', { name: 'Navios por situação' });
     const cabecalhos = within(tabela).getAllByRole('columnheader').map((celula) => celula.textContent);
     expect(cabecalhos.some((texto) => texto.startsWith('Agência'))).toBe(true);
-    expect(cabecalhos.some((texto) => texto.startsWith('Operador portuário'))).toBe(true);
+    expect(cabecalhos.some((texto) => texto.startsWith('Operador'))).toBe(true);
     const linha = within(tabela).getByText('MACAE').closest('tr');
     expect(linha).toHaveTextContent('MSC DO BRASIL LTDA');
     expect(linha).toHaveTextContent('MULTILIFT OPERADOR PORTUÁRIO LTDA');
   });
 
-  it('explica Agência e Operador portuário em uma dica que abre ao clicar e fecha com Escape', async () => {
+  it('explica Agência e Operador em uma dica que abre ao clicar e fecha com Escape', async () => {
     montar();
     const tabela = await screen.findByRole('table', { name: 'Navios por situação' });
     const usuario = userEvent.setup();
@@ -87,43 +88,62 @@ describe('tela Agora', () => {
     );
   });
 
-  it('filtra por empresa sem diferenciar acento nem caixa, por agência ou operador', async () => {
+  it('filtra por empresa escolhida na lista, por agência ou operador', async () => {
     montar();
     await screen.findByText('7 navios na lista');
     const usuario = userEvent.setup();
-    const campo = screen.getByLabelText('Empresa');
-    await usuario.type(campo, 'multilift');
-    expect(screen.getByText('2 navios na lista')).toBeInTheDocument();
-    await usuario.clear(campo);
-    await usuario.type(campo, 'MULTILIFT LOGISTICA');
+    await escolherNaLista(usuario, 'Empresa', 'MULTILIFT LOGÍSTICA LTDA');
     expect(screen.getByText('1 navio na lista')).toBeInTheDocument();
-    await usuario.clear(campo);
-    await usuario.type(campo, 'msc do brasil');
+    await escolherNaLista(usuario, 'Empresa', 'MSC DO BRASIL LTDA');
     expect(screen.getByText('1 navio na lista')).toBeInTheDocument();
-    await usuario.clear(campo);
+    await escolherNaLista(usuario, 'Empresa', 'Todas as empresas');
     expect(screen.getByText('7 navios na lista')).toBeInTheDocument();
   });
 
-  it('trata o texto digitado na empresa como texto, sem erro nem elementos novos', async () => {
+  it('pesquisa a empresa sem diferenciar acento nem caixa, em agência e operador', async () => {
+    montar();
+    await screen.findByText('7 navios na lista');
+    const usuario = userEvent.setup();
+    await pesquisarNaLista(usuario, 'Empresa', 'multilift LOGISTICA');
+    expect(screen.getAllByRole('option').map((opcao) => opcao.textContent)).toEqual([
+      'Todas as empresas',
+      'MULTILIFT LOGÍSTICA LTDA',
+    ]);
+    await usuario.clear(screen.getByRole('combobox', { name: 'Pesquisar em Empresa' }));
+    await usuario.type(screen.getByRole('combobox', { name: 'Pesquisar em Empresa' }), 'multilift');
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+  });
+
+  it('trata o texto pesquisado na empresa como texto, sem erro nem elementos novos', async () => {
     const { container } = montar();
     await screen.findByText('7 navios na lista');
     const usuario = userEvent.setup();
-    await usuario.type(screen.getByLabelText('Empresa'), '(');
-    expect(screen.getByText('Nenhum navio corresponde aos filtros.')).toBeInTheDocument();
-    await usuario.clear(screen.getByLabelText('Empresa'));
-    await usuario.type(screen.getByLabelText('Empresa'), '<img src=x onerror=alert(1)>');
-    expect(screen.getByText('Nenhum navio corresponde aos filtros.')).toBeInTheDocument();
+    const pesquisa = await abrirLista(usuario, 'Empresa');
+    await usuario.type(pesquisa, '(');
+    expect(screen.getByText('Nenhum resultado para “(”.')).toBeInTheDocument();
+    await usuario.clear(pesquisa);
+    await usuario.type(pesquisa, '<img src=x onerror=alert(1)>');
+    expect(screen.getByText('Nenhum resultado para “<img src=x onerror=alert(1)>”.')).toBeInTheDocument();
     expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('7 navios na lista')).toBeInTheDocument();
   });
 
-  it('filtra por terminal', async () => {
+  it('filtra por terminal, carga e sentido', async () => {
     montar();
     await screen.findByText('7 navios na lista');
-    await userEvent.setup().selectOptions(screen.getByLabelText('Terminal', { selector: 'select, input' }), 'TVV');
+    const usuario = userEvent.setup();
+    await escolherNaLista(usuario, 'Terminal', 'TVV');
     expect(screen.getByText('2 navios na lista')).toBeInTheDocument();
-    await userEvent.setup().selectOptions(screen.getByLabelText('Tipo de carga'), 'Celulose');
-    await userEvent.setup().selectOptions(screen.getByLabelText('Sentido'), 'desembarque');
+    await escolherNaLista(usuario, 'Tipo de carga', 'Celulose');
+    await escolherNaLista(usuario, 'Sentido', 'desembarque');
     expect(screen.getByText('Nenhum navio corresponde aos filtros.')).toBeInTheDocument();
+  });
+
+  it('não tem texto de ajuda no filtro Empresa', async () => {
+    montar();
+    await screen.findByText('7 navios na lista');
+    expect(screen.queryByText('Busca por agência ou operador')).toBeNull();
+    expect(document.querySelector('datalist')).toBeNull();
   });
 
   it('mostra o rodapé com horário de Brasília e links seguros', async () => {
@@ -317,7 +337,7 @@ describe('tela Fila', () => {
     expect(within(chegadas).queryByText('TARDIO')).toBeNull();
   });
 
-  it('mostra Agência e Operador portuário nas duas tabelas', async () => {
+  it('mostra Agência e Operador nas duas tabelas', async () => {
     window.location.hash = '#/fila';
     montar();
     const barra = await screen.findByRole('table', { name: 'Navios na barra com horas de espera' });
@@ -332,12 +352,12 @@ describe('tela Fila', () => {
     window.location.hash = '#/fila';
     montar();
     await screen.findByRole('table', { name: 'Navios na barra com horas de espera' });
-    await userEvent.setup().type(screen.getByLabelText('Empresa'), 'multilift logistica');
+    await escolherNaLista(userEvent.setup(), 'Empresa', 'MULTILIFT LOGÍSTICA LTDA');
     const barra = screen.getByRole('table', { name: 'Navios na barra com horas de espera' });
     expect(within(barra).getAllByRole('row')).toHaveLength(2);
     expect(within(barra).getByText('ATLANTIC STAR')).toBeInTheDocument();
     expect(screen.getByText('Nenhuma chegada prevista para os próximos 7 dias.')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Terminal', { selector: 'select, input' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Terminal/ })).toBeNull();
   });
 
   it('mostra mensagem quando não há navios na barra', async () => {
@@ -369,7 +389,7 @@ describe('tela Linha do tempo', () => {
     montar();
     const tabela = await screen.findByRole('table', { name: 'Ocupação dos berços' });
     expect(within(tabela).getByText('MACAE').closest('tr')).toHaveTextContent('MULTILIFT OPERADOR PORTUÁRIO LTDA');
-    await userEvent.setup().type(screen.getByLabelText('Empresa'), 'multilift');
+    await escolherNaLista(userEvent.setup(), 'Empresa', 'MULTILIFT OPERADOR PORTUÁRIO LTDA');
     const filtrada = screen.getByRole('table', { name: 'Ocupação dos berços' });
     expect(within(filtrada).getAllByRole('row')).toHaveLength(2);
     expect(within(filtrada).getByText('MACAE')).toBeInTheDocument();
@@ -379,7 +399,7 @@ describe('tela Linha do tempo', () => {
     window.location.hash = '#/linha-do-tempo';
     montar();
     await screen.findByRole('table', { name: 'Ocupação dos berços' });
-    await userEvent.setup().type(screen.getByLabelText('Empresa'), 'inexistente');
+    await escolherNaLista(userEvent.setup(), 'Empresa', 'MULTILIFT LOGÍSTICA LTDA');
     expect(screen.getByText('Nenhuma ocupação para essa empresa.')).toBeInTheDocument();
   });
 
@@ -422,7 +442,7 @@ describe('tela Histórico', () => {
     window.location.hash = '#/historico';
     montar();
     await screen.findByRole('table', { name: 'Visitas' });
-    await userEvent.setup().type(screen.getByLabelText('Empresa'), 'multilift');
+    await escolherNaLista(userEvent.setup(), 'Empresa', 'MULTILIFT OPERADOR PORTUÁRIO LTDA');
     const visitas = screen.getByRole('table', { name: 'Visitas' });
     expect(within(visitas).getAllByRole('row')).toHaveLength(2);
     expect(screen.getByText('Os filtros de terminal, carga, sentido e empresa valem só para as visitas.')).toBeInTheDocument();
@@ -433,7 +453,8 @@ describe('tela Histórico', () => {
     window.location.hash = '#/historico';
     montar();
     await screen.findByRole('table', { name: 'Visitas' });
-    await userEvent.setup().type(screen.getByLabelText('Empresa'), 'empresa inexistente');
+    await escolherNaLista(userEvent.setup(), 'Terminal', 'Vitória');
+    await escolherNaLista(userEvent.setup(), 'Empresa', 'MULTILIFT OPERADOR PORTUÁRIO LTDA');
     expect(screen.getByText('Nenhuma visita para esses filtros neste período.')).toBeInTheDocument();
   });
 
@@ -482,9 +503,9 @@ describe('tela Histórico', () => {
     window.location.hash = '#/historico';
     montar();
     await screen.findByRole('table', { name: 'Resumo por dia' });
-    await userEvent.setup().selectOptions(screen.getByLabelText('Período'), 'todo');
+    await escolherNaLista(userEvent.setup(), 'Período', 'Todo o histórico');
     await waitFor(() => {
-      expect(screen.getByLabelText('Período')).toHaveValue('todo');
+      expect(screen.getByRole('button', { name: /^Período/ })).toHaveTextContent('Todo o histórico');
     });
     expect(await screen.findByRole('table', { name: 'Resumo por dia' })).toBeInTheDocument();
   });

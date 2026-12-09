@@ -1,3 +1,4 @@
+import type { TomEtiqueta } from './Celulas';
 import type { Carga, Situacao, StatusBerco } from '../dados/tipos';
 import { formatarNumero, SEM_VALOR } from '../dominio/formato';
 import type { SituacaoItem } from '../dominio/linhaDoTempo';
@@ -41,3 +42,23 @@ export function resumirCargas(cargas: readonly Carga[]): string {
     })
     .join('; ');
 }
+
+export const TOM_SITUACAO: Record<Situacao, TomEtiqueta> = {
+  atracado: 'azul',
+  na_barra: 'amarelo',
+  esperado: 'roxo',
+};
+
+export const TOM_SITUACAO_ITEM: Record<SituacaoItem, TomEtiqueta> = {
+  atracado: 'azul',
+  programado: 'roxo',
+  manutencao: 'amarelo',
+  indisponivel: 'cinza',
+};
+
+export const TOM_STATUS_BERCO: Record<StatusBerco, TomEtiqueta> = {
+  disponivel: 'verde',
+  atracado: 'azul',
+  manutencao: 'amarelo',
+  indisponivel: 'cinza',
+};

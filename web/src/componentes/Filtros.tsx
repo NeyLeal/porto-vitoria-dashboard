@@ -1,3 +1,4 @@
+import { ListaSuspensa, type OpcaoLista } from './ListaSuspensa';
 import { PERIODOS, type PeriodoId } from '../dominio/periodo';
 import type { Filtros as EstadoFiltros, FiltrosCategoria, OpcoesFiltro } from '../dominio/filtros';
 
@@ -14,36 +15,7 @@ interface Props {
   onMudar: (filtros: EstadoFiltros) => void;
 }
 
-interface CampoProps {
-  id: string;
-  rotulo: string;
-  valor: string;
-  opcoes: readonly { valor: string; rotulo: string }[];
-  onMudar: (valor: string) => void;
-}
-
-function Campo({ id, rotulo, valor, opcoes, onMudar }: CampoProps) {
-  return (
-    <div className="campo">
-      <label htmlFor={id}>{rotulo}</label>
-      <select
-        id={id}
-        value={valor}
-        onChange={(evento) => {
-          onMudar(evento.target.value);
-        }}
-      >
-        {opcoes.map((opcao) => (
-          <option key={opcao.valor} value={opcao.valor}>
-            {opcao.rotulo}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-function comTodos(rotulo: string, valores: readonly string[], atual: string | null): { valor: string; rotulo: string }[] {
+function comTodos(rotulo: string, valores: readonly string[], atual: string | null): OpcaoLista[] {
   const lista = atual !== null && !valores.includes(atual) ? [...valores, atual] : valores;
   return [{ valor: '', rotulo }, ...lista.map((valor) => ({ valor, rotulo: valor }))];
 }
@@ -55,8 +27,7 @@ export function Filtros({ filtros, opcoes, campos, onMudar }: Props) {
   return (
     <form className="filtros" aria-label="Filtros" onSubmit={(evento) => { evento.preventDefault(); }}>
       {campos.includes('periodo') && (
-        <Campo
-          id="filtro-periodo"
+        <ListaSuspensa
           rotulo="Período"
           valor={filtros.periodo}
           opcoes={PERIODOS.map((periodo) => ({ valor: periodo.id, rotulo: periodo.rotulo }))}
@@ -66,8 +37,7 @@ export function Filtros({ filtros, opcoes, campos, onMudar }: Props) {
         />
       )}
       {campos.includes('terminal') && (
-        <Campo
-          id="filtro-terminal"
+        <ListaSuspensa
           rotulo="Terminal"
           valor={filtros.terminal ?? ''}
           opcoes={comTodos('Todos os terminais', opcoes.terminais, filtros.terminal)}
@@ -77,8 +47,7 @@ export function Filtros({ filtros, opcoes, campos, onMudar }: Props) {
         />
       )}
       {campos.includes('carga') && (
-        <Campo
-          id="filtro-carga"
+        <ListaSuspensa
           rotulo="Tipo de carga"
           valor={filtros.carga ?? ''}
           opcoes={comTodos('Todas as cargas', opcoes.cargas, filtros.carga)}
@@ -88,8 +57,7 @@ export function Filtros({ filtros, opcoes, campos, onMudar }: Props) {
         />
       )}
       {campos.includes('sentido') && (
-        <Campo
-          id="filtro-sentido"
+        <ListaSuspensa
           rotulo="Sentido"
           valor={filtros.sentido ?? ''}
           opcoes={comTodos('Todos os sentidos', opcoes.sentidos, filtros.sentido)}
@@ -99,29 +67,14 @@ export function Filtros({ filtros, opcoes, campos, onMudar }: Props) {
         />
       )}
       {campos.includes('empresa') && (
-        <div className="campo">
-          <label htmlFor="filtro-empresa">Empresa</label>
-          <input
-            id="filtro-empresa"
-            type="text"
-            list="lista-empresas"
-            autoComplete="off"
-            maxLength={100}
-            aria-describedby="ajuda-empresa"
-            value={filtros.empresa ?? ''}
-            onChange={(evento) => {
-              mudarCategoria('empresa', evento.target.value);
-            }}
-          />
-          <span id="ajuda-empresa" className="campo-ajuda">
-            Busca por agência ou operador
-          </span>
-          <datalist id="lista-empresas">
-            {opcoes.empresas.map((empresa) => (
-              <option key={empresa} value={empresa} />
-            ))}
-          </datalist>
-        </div>
+        <ListaSuspensa
+          rotulo="Empresa"
+          valor={filtros.empresa ?? ''}
+          opcoes={comTodos('Todas as empresas', opcoes.empresas, filtros.empresa)}
+          onMudar={(valor) => {
+            mudarCategoria('empresa', valor);
+          }}
+        />
       )}
     </form>
   );

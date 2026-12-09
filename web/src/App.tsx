@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { carregarAgora } from './dados/carregar';
 import { usePeriodico } from './dados/usePeriodico';
 import { Carregando, ErroComRepeticao } from './componentes/Estados';
+import { IconeNavio } from './componentes/Icones';
 import { FaixaAtualizacao } from './componentes/FaixaAtualizacao';
 import { Rodape } from './componentes/Rodape';
 import { FILTROS_INICIAIS, type Filtros } from './dominio/filtros';
@@ -107,20 +108,25 @@ export function App({ baseDados = __DADOS_URL__ }: Props) {
         Ir para o conteúdo
       </a>
       <header className="cabecalho">
-        <h1>Painel do Porto de Vitória</h1>
-        <nav aria-label="Telas">
-          <ul className="abas">
-            {TELAS.map((item) => (
-              <li key={item.id}>
-                <a href={`#/${item.id}`} aria-current={tela === item.id ? 'page' : undefined}>
-                  {item.rotulo}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <div className="cabecalho-miolo">
+          <div className="cabecalho-topo">
+            <h1>Painel do Porto de Vitória</h1>
+            <IconeNavio className="logo" />
+          </div>
+          <FaixaAtualizacao agora={agora} agoraMs={agoraMs} onAtualizar={atualizarAgora} />
+          <nav aria-label="Telas">
+            <ul className="abas">
+              {TELAS.map((item) => (
+                <li key={item.id}>
+                  <a href={`#/${item.id}`} aria-current={tela === item.id ? 'page' : undefined}>
+                    {item.rotulo}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
       </header>
-      <FaixaAtualizacao agora={agora} agoraMs={agoraMs} onAtualizar={atualizarAgora} />
       <main id="conteudo" tabIndex={-1}>
         {conteudo}
       </main>
