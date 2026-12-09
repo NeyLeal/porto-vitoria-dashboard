@@ -11,14 +11,14 @@
       "berco": "101",
       "descricao": "BALSA TS6",
       "fim": "2026-12-11T17:00:00-03:00",
-      "inicio": "2026-12-09T16:00:00-03:00",
+      "inicio": "2026-12-09T17:00:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "101",
       "descricao": "TS DESEJADO",
       "fim": "2026-12-11T17:00:00-03:00",
-      "inicio": "2026-12-09T16:00:00-03:00",
+      "inicio": "2026-12-09T17:00:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -445,8 +445,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-09T13:35:13-03:00",
-  "fonte_atualizada_em": "2026-12-09T13:35:15-03:00",
+  "coletado_em": "2026-12-09T14:05:34-03:00",
+  "fonte_atualizada_em": "2026-12-09T14:05:36-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -481,7 +481,7 @@
       "navio": "ETHRA GOLD",
       "operador": "MULTILIFT LOGÍSTICA LTDA",
       "programacao": "2026057753",
-      "progresso_pct": 59.64,
+      "progresso_pct": 74.11,
       "saida_prevista": "2026-12-10T11:00:00-03:00",
       "situacao": "atracado",
       "terminal": "Capuaba"
@@ -698,16 +698,16 @@
           "unidade": null
         }
       ],
-      "chegada_barra": null,
+      "chegada_barra": "2026-12-09T14:00:00-03:00",
       "comprimento_m": 27,
       "duv": "584402026",
-      "eta": "2026-12-09T14:00:00-03:00",
+      "eta": null,
       "navio": "TS PEREGRINO",
       "operador": null,
       "programacao": "2026058440",
       "progresso_pct": null,
       "saida_prevista": "2026-12-11T16:00:00-03:00",
-      "situacao": "esperado",
+      "situacao": "na_barra",
       "terminal": "Vitória"
     },
     {
@@ -728,16 +728,16 @@
           "unidade": "t"
         }
       ],
-      "chegada_barra": null,
+      "chegada_barra": "2026-12-09T14:00:00-03:00",
       "comprimento_m": 60,
       "duv": "584422026",
-      "eta": "2026-12-09T14:00:00-03:00",
+      "eta": null,
       "navio": "TS 8",
       "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
       "programacao": "2026058442",
       "progresso_pct": 0,
       "saida_prevista": "2026-12-11T16:00:00-03:00",
-      "situacao": "esperado",
+      "situacao": "na_barra",
       "terminal": "Vitória"
     },
     {
@@ -1427,9 +1427,9 @@
     "bercos_disponiveis": 11,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
-    "esperados": 24,
-    "na_barra": 1
+    "esperados": 22,
+    "na_barra": 3
   },
-  "verificado_em": "2026-12-09T13:50:21-03:00",
+  "verificado_em": "2026-12-09T14:05:34-03:00",
   "versao": 1
 }
