@@ -1,6 +1,12 @@
 import { anosDoPeriodo, diaInicioDoPeriodo, mesesDoPeriodo, type PeriodoId } from '../dominio/periodo';
 import { buscarJson, urlArquivo } from './cliente';
 import { ehAborto } from './erros';
+import {
+  baseDoCommit,
+  buscarShaPrincipal,
+  INTERVALO_MINIMO_API_MS,
+  repositorioDaBase,
+} from './shaPrincipal';
 import type { DadosAgora, DadosColeta, DiaIndicadores, Visita } from './tipos';
 import { validarAgora, validarColeta, validarDiario, validarIndice, validarVisitas } from './validar';
 
@@ -29,6 +35,29 @@ export async function carregarAgora(base: string, sinal: AbortSignal): Promise<C
       }),
   ]);
   return { agora: validarAgora(bruto), coleta };
+}
+
+export function criarCarregadorDoClique(base: string): (sinal: AbortSignal) => Promise<CargaAgora> {
+  let ultimoUsoDaApi: number | null = null;
+  return async (sinal) => {
+    const repositorio = repositorioDaBase(base);
+    const agoraMs = Date.now();
+    const liberado = ultimoUsoDaApi === null || agoraMs - ultimoUsoDaApi >= INTERVALO_MINIMO_API_MS;
+    if (repositorio !== null && liberado) {
+      ultimoUsoDaApi = agoraMs;
+      const sha = await buscarShaPrincipal(repositorio, sinal);
+      if (sha !== null) {
+        try {
+          return await carregarAgora(baseDoCommit(repositorio, sha), sinal);
+        } catch (erro) {
+          if (ehAborto(erro)) {
+            throw erro;
+          }
+        }
+      }
+    }
+    return carregarAgora(base, sinal);
+  };
 }
 
 export async function carregarHistorico(

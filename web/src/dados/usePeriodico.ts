@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ehAborto } from './erros';
 import { INTERVALO_ATUALIZACAO_MS } from './limites';
 
+export type ResultadoCarga<T> = { tipo: 'ok'; dados: T } | { tipo: 'erro' } | { tipo: 'cancelado' };
+
 export interface EstadoDados<T> {
   dados: T | null;
   erro: Error | null;
   carregando: boolean;
   recarregar: () => void;
+  recarregarCom: (carregador: (sinal: AbortSignal) => Promise<T>) => Promise<ResultadoCarga<T>>;
 }
 
 interface Estado<T> {
@@ -29,31 +32,38 @@ export function usePeriodico<T>(
     definirEstado({ dados: null, erro: null, carregando: true });
   }
 
-  const executar = useCallback(() => {
-    controlador.current?.abort();
-    const atual = new AbortController();
-    controlador.current = atual;
-    sequencia.current += 1;
-    const numero = sequencia.current;
-    carregar(atual.signal)
-      .then((resultado) => {
-        if (numero !== sequencia.current) {
-          return;
-        }
-        definirEstado({ dados: resultado, erro: null, carregando: false });
-      })
-      .catch((falha: unknown) => {
-        if (numero !== sequencia.current || ehAborto(falha)) {
-          return;
-        }
-        const erro = falha instanceof Error ? falha : new Error('Falha desconhecida ao carregar os dados.');
-        definirEstado((anterior) => ({ dados: anterior.dados, erro, carregando: false }));
-      });
-  }, [carregar]);
+  const executar = useCallback(
+    (carregador: (sinal: AbortSignal) => Promise<T> = carregar): Promise<ResultadoCarga<T>> => {
+      controlador.current?.abort();
+      const atual = new AbortController();
+      controlador.current = atual;
+      sequencia.current += 1;
+      const numero = sequencia.current;
+      return carregador(atual.signal)
+        .then((resultado): ResultadoCarga<T> => {
+          if (numero !== sequencia.current) {
+            return { tipo: 'cancelado' };
+          }
+          definirEstado({ dados: resultado, erro: null, carregando: false });
+          return { tipo: 'ok', dados: resultado };
+        })
+        .catch((falha: unknown): ResultadoCarga<T> => {
+          if (numero !== sequencia.current || ehAborto(falha)) {
+            return { tipo: 'cancelado' };
+          }
+          const erro = falha instanceof Error ? falha : new Error('Falha desconhecida ao carregar os dados.');
+          definirEstado((anterior) => ({ dados: anterior.dados, erro, carregando: false }));
+          return { tipo: 'erro' };
+        });
+    },
+    [carregar],
+  );
 
   useEffect(() => {
-    executar();
-    const temporizador = setInterval(executar, intervaloMs);
+    void executar();
+    const temporizador = setInterval(() => {
+      void executar();
+    }, intervaloMs);
     return () => {
       clearInterval(temporizador);
       sequencia.current += 1;
@@ -63,8 +73,13 @@ export function usePeriodico<T>(
 
   const recarregar = useCallback(() => {
     definirEstado((anterior) => ({ ...anterior, carregando: true }));
-    executar();
+    void executar();
   }, [executar]);
 
-  return { ...estado, recarregar };
+  const recarregarCom = useCallback(
+    (carregador: (sinal: AbortSignal) => Promise<T>) => executar(carregador),
+    [executar],
+  );
+
+  return { ...estado, recarregar, recarregarCom };
 }

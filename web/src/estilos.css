@@ -608,6 +608,48 @@ tbody tr:hover td {
   background: #e2e8f0;
 }
 
+.faixa-acao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2) var(--espaco-3);
+  min-width: 0;
+}
+
+.faixa-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
+.faixa .faixa-botao:disabled {
+  cursor: progress;
+  background: #e2e8f0;
+  color: var(--marinho);
+  opacity: 0.85;
+}
+
+.girando {
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: giro 0.8s linear infinite;
+}
+
+@keyframes giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.faixa-retorno {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
 .dica {
   min-height: 28px;
   min-width: 28px;

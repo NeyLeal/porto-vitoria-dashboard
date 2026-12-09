@@ -9,7 +9,7 @@ Fonte dos dados: [Vports](https://vports.com.br) - informações públicas de pr
 
 Aplicação em React, TypeScript e Vite, na pasta `web/`, que lê os arquivos JSON da pasta `dados/` e mostra quatro telas: Agora, Fila, Linha do tempo e Histórico, todas em tabelas, sem gráficos. Endereço publicado: https://neyleal.github.io/porto-vitoria-dashboard/
 
-Uma faixa no cabeçalho, abaixo do título, mostra a hora em que os dados foram verificados, avisa quando a coleta está atrasada (mais de 60 minutos) e tem o botão "Atualizar agora". As tabelas mostram as colunas Agência e Operador portuário, e o filtro Empresa busca por qualquer um dos dois, sem diferenciar acento nem maiúsculas.
+Uma faixa no cabeçalho, abaixo do título, mostra a hora em que os dados foram verificados, avisa quando a coleta está atrasada (mais de 60 minutos) e tem o botão "Atualizar agora". Ao clicar, o botão mostra "Atualizando…" e depois uma mensagem curta: dados novos, já está atualizado (com a hora da próxima coleta) ou erro, sem apagar os dados da tela. Como o CDN do GitHub guarda os arquivos por 5 minutos, o clique pergunta à API pública do GitHub qual é o commit atual de `main` e lê os arquivos por esse commit; se a API falhar ou estiver no limite (60 pedidos por hora por IP, no máximo 1 a cada 30 segundos), usa a recarga normal. A atualização automática de 5 minutos nunca usa a API. As tabelas mostram as colunas Agência e Operador portuário, e o filtro Empresa busca por qualquer um dos dois, sem diferenciar acento nem maiúsculas.
 
 Os filtros (Período, Terminal, Tipo de carga, Sentido e Empresa) são listas suspensas com campo de pesquisa: ao abrir, o foco vai para a pesquisa, que ignora acento e maiúsculas; as setas, Enter e Esc funcionam e o padrão segue o WAI-ARIA (combobox e listbox). As tabelas têm cabeçalho fixo, números alinhados à direita, situação em etiquetas com texto e progresso em barra com porcentagem. O visual segue o WCAG 2.2 AA (contraste, alvos de toque, foco visível).
 
@@ -62,7 +62,7 @@ Ações usadas, fixadas por SHA completo:
 ### Segurança
 
 - Textos dos dados nunca viram HTML.
-- O build injeta uma política de segurança de conteúdo (CSP) que só permite a própria origem e o endereço dos dados.
+- O build injeta uma política de segurança de conteúdo (CSP) que só permite a própria origem, o endereço dos dados e, quando eles vêm do raw.githubusercontent.com, a API pública `api.github.com` usada pelo botão "Atualizar agora".
 - Os caminhos do `indice.json` são validados antes de qualquer busca e as respostas têm tamanho e quantidade limitados.
 - As buscas não enviam credenciais nem referrer.
 

@@ -1,5 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
-import { carregarAgora } from './dados/carregar';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { carregarAgora, criarCarregadorDoClique } from './dados/carregar';
+import {
+  dadosMudaram,
+  DURACAO_RETORNO_MS,
+  MENSAGEM_ERRO_ATUALIZACAO,
+  mensagemDadosNovos,
+  mensagemSemNovidade,
+} from './dominio/atualizacao';
 import { usePeriodico } from './dados/usePeriodico';
 import { Carregando, ErroComRepeticao } from './componentes/Estados';
 import { IconeNavio } from './componentes/Icones';
@@ -59,14 +66,58 @@ export function App({ baseDados = __DADOS_URL__ }: Props) {
   }, []);
 
   const carregar = useCallback((sinal: AbortSignal) => carregarAgora(baseDados, sinal), [baseDados]);
-  const { dados, erro, carregando, recarregar } = usePeriodico(carregar);
+  const { dados, erro, carregando, recarregar, recarregarCom } = usePeriodico(carregar);
   const agora = dados?.agora ?? null;
+  const carregadorDoClique = useMemo(() => criarCarregadorDoClique(baseDados), [baseDados]);
+  const emAtualizacao = useRef(false);
+  const temporizadorRetorno = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [atualizando, definirAtualizando] = useState(false);
+  const [retorno, definirRetorno] = useState<string | null>(null);
+
+  useEffect(
+    () => () => {
+      if (temporizadorRetorno.current !== null) {
+        clearTimeout(temporizadorRetorno.current);
+      }
+    },
+    [],
+  );
+
+  const mostrarRetorno = useCallback((texto: string) => {
+    if (temporizadorRetorno.current !== null) {
+      clearTimeout(temporizadorRetorno.current);
+    }
+    definirRetorno(texto);
+    temporizadorRetorno.current = setTimeout(() => {
+      definirRetorno(null);
+      temporizadorRetorno.current = null;
+    }, DURACAO_RETORNO_MS);
+  }, []);
 
   const atualizarAgora = useCallback(() => {
+    if (emAtualizacao.current) {
+      return;
+    }
+    emAtualizacao.current = true;
+    definirAtualizando(true);
+    definirRetorno(null);
     definirAgoraMs(Date.now());
     definirAtualizacoes((anterior) => anterior + 1);
-    recarregar();
-  }, [recarregar]);
+    void recarregarCom(carregadorDoClique).then((resultado) => {
+      emAtualizacao.current = false;
+      definirAtualizando(false);
+      definirAgoraMs(Date.now());
+      if (resultado.tipo === 'erro') {
+        mostrarRetorno(MENSAGEM_ERRO_ATUALIZACAO);
+      } else if (resultado.tipo === 'ok') {
+        mostrarRetorno(
+          dadosMudaram(agora, resultado.dados.agora)
+            ? mensagemDadosNovos(resultado.dados.agora)
+            : mensagemSemNovidade(resultado.dados.agora, Date.now()),
+        );
+      }
+    });
+  }, [agora, carregadorDoClique, mostrarRetorno, recarregarCom]);
 
   let conteudo;
   if (tela === 'historico') {
@@ -113,7 +164,13 @@ export function App({ baseDados = __DADOS_URL__ }: Props) {
             <h1>Painel do Porto de Vitória</h1>
             <IconeNavio className="logo" />
           </div>
-          <FaixaAtualizacao agora={agora} agoraMs={agoraMs} onAtualizar={atualizarAgora} />
+          <FaixaAtualizacao
+            agora={agora}
+            agoraMs={agoraMs}
+            atualizando={atualizando}
+            retorno={retorno}
+            onAtualizar={atualizarAgora}
+          />
           <nav aria-label="Telas">
             <ul className="abas">
               {TELAS.map((item) => (
