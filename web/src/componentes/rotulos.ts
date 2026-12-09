@@ -38,9 +38,21 @@ export function resumirCargas(cargas: readonly Carga[]): string {
     .map((carga) => {
       const quantidade =
         carga.quantidade === null ? '' : ` (${formatarNumero(carga.quantidade)} ${carga.unidade ?? ''})`.replace(' )', ')');
-      return `${carga.operacao ?? 'operação'}: ${carga.mercadoria ?? 'sem mercadoria'}${quantidade}`;
+      return `${carga.mercadoria ?? 'sem mercadoria'}${quantidade}`;
     })
     .join('; ');
+}
+
+export function descreverSentido(cargas: readonly Carga[]): string | null {
+  const embarque = cargas.some((carga) => carga.operacao === 'embarque');
+  const desembarque = cargas.some((carga) => carga.operacao === 'desembarque');
+  if (embarque && desembarque) {
+    return 'Embarque e desembarque';
+  }
+  if (embarque) {
+    return 'Embarque';
+  }
+  return desembarque ? 'Desembarque' : null;
 }
 
 export const TOM_SITUACAO: Record<Situacao, TomEtiqueta> = {

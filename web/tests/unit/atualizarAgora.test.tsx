@@ -15,7 +15,7 @@ import {
 const SHA = 'a'.repeat(40);
 const URL_API = 'https://api.github.com/repos/NeyLeal/porto-vitoria-dashboard/commits/main';
 const BASE_SHA = `https://raw.githubusercontent.com/NeyLeal/porto-vitoria-dashboard/${SHA}/dados/`;
-const VERIFICADO_INICIAL = '2026-12-09T13:50:00-03:00';
+const VERIFICADO_INICIAL = '2026-12-09T13:30:00-03:00';
 
 interface Cenario {
   normais: Rotas;
@@ -100,7 +100,7 @@ describe('Atualizar agora: retorno ao clicar', () => {
     const simulado = await montar(cenarioBase());
     expect(botao()).toHaveAttribute(
       'title',
-      'Busca os dados mais recentes já coletados (a coleta roda sozinha a cada ~15 min)',
+      'Busca dados novos se a última atualização tiver mais de 20 min',
     );
     expect(chamadasApi(simulado)).toBe(0);
     expect(retorno()).toBeEmptyDOMElement();
@@ -147,24 +147,37 @@ describe('Atualizar agora: retorno ao clicar', () => {
       }),
     );
     await clicar();
-    expect(retorno()).toHaveTextContent('Dados novos carregados (verificados às 13:58)');
+    expect(retorno()).toHaveTextContent('Dados atualizados em 13:58');
     expect(retorno()).toHaveAttribute('role', 'status');
     expect(retorno()).toHaveAttribute('aria-atomic', 'true');
     expect(chamadasAgora(simulado).at(-1)).toBe(`${BASE_SHA}agora.json`);
   });
 
-  it('avisa a próxima coleta quando nada mudou', async () => {
+  it('mostra a hora da última atualização quando nada mudou', async () => {
     await montar(cenarioBase());
     await clicar();
-    expect(retorno()).toHaveTextContent('Você já está com os dados mais recentes. Próxima coleta por volta de 14:05');
+    expect(retorno()).toHaveTextContent('Dados atualizados em 13:30');
+    expect(retorno().textContent.length).toBeLessThan(40);
   });
 
-  it('avisa coleta atrasada quando a próxima coleta já passou', async () => {
-    const atrasado = { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao('2026-12-09T13:30:00-03:00') };
-    await montar(cenarioBase({ normais: atrasado, porSha: atrasado }));
+  it('com exatamente 20 minutos não faz nenhum pedido e mostra a hora da última atualização', async () => {
+    const rotas = { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao('2026-12-09T13:40:00-03:00') };
+    const simulado = await montar(cenarioBase({ normais: rotas, porSha: rotas }));
+    const antes = simulado.mock.calls.length;
+    fireEvent.click(botao());
+    expect(retorno()).toHaveTextContent('Dados atualizados em 13:40');
+    expect(botao()).not.toBeDisabled();
+    expect(simulado.mock.calls).toHaveLength(antes);
+    expect(chamadasApi(simulado)).toBe(0);
+  });
+
+  it('com 21 minutos força a atualização pelo commit', async () => {
+    const rotas = { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao('2026-12-09T13:39:00-03:00') };
+    const simulado = await montar(cenarioBase({ normais: rotas, porSha: rotas }));
     await clicar();
-    expect(retorno()).toHaveTextContent('Coleta atrasada, os dados chegam assim que ela rodar');
-    expect(retorno()).not.toHaveTextContent('Próxima coleta');
+    expect(chamadasApi(simulado)).toBe(1);
+    expect(chamadasAgora(simulado).at(-1)).toBe(`${BASE_SHA}agora.json`);
+    expect(retorno()).toHaveTextContent('Dados atualizados em 13:39');
   });
 
   it('em erro mostra a mensagem e mantém os dados exibidos', async () => {
@@ -172,7 +185,7 @@ describe('Atualizar agora: retorno ao clicar', () => {
     await montar(cenario);
     cenario.falhar = true;
     await clicar();
-    expect(retorno()).toHaveTextContent('Não foi possível atualizar agora. Tente de novo em instantes.');
+    expect(retorno()).toHaveTextContent('Falha ao atualizar');
     expect(screen.getByText('7 navios na lista')).toBeInTheDocument();
   });
 
@@ -184,11 +197,11 @@ describe('Atualizar agora: retorno ao clicar', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(50);
     });
-    expect(retorno()).toHaveTextContent('Você já está com os dados mais recentes');
+    expect(retorno()).toHaveTextContent('Dados atualizados em 13:30');
     await act(async () => {
       await vi.advanceTimersByTimeAsync(7000);
     });
-    expect(retorno()).toHaveTextContent('Você já está com os dados mais recentes');
+    expect(retorno()).toHaveTextContent('Dados atualizados em 13:30');
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1100);
     });
@@ -224,15 +237,15 @@ describe('Atualizar agora: uso da API do GitHub', () => {
     await clicar();
     expect(chamadasAgora(simulado)).toHaveLength(antes + 1);
     expect(chamadasAgora(simulado).at(-1)).toBe(`${BASE_TESTE}agora.json`);
-    expect(retorno()).not.toHaveTextContent('Não foi possível');
-    expect(retorno()).toHaveTextContent('Você já está com os dados mais recentes');
+    expect(retorno()).not.toHaveTextContent('Falha ao atualizar');
+    expect(retorno()).toHaveTextContent('Dados atualizados em 13:30');
   });
 
   it('com falha de rede na API cai na recarga normal sem mensagem de erro', async () => {
     const simulado = await montar(cenarioBase({ api: () => Promise.reject(new TypeError('rede')) }));
     await clicar();
     expect(chamadasAgora(simulado).at(-1)).toBe(`${BASE_TESTE}agora.json`);
-    expect(retorno()).not.toHaveTextContent('Não foi possível');
+    expect(retorno()).not.toHaveTextContent('Falha ao atualizar');
   });
 
   it.each(['zzzz', 'a'.repeat(39), 'a'.repeat(41), 'A'.repeat(40), '../../etc/passwd', `${'a'.repeat(38)}/..`, '', '{"sha":"x"}'])(
@@ -251,7 +264,7 @@ describe('Atualizar agora: uso da API do GitHub', () => {
     const simulado = await montar(cenarioBase({ porSha: {} }));
     await clicar();
     expect(chamadasAgora(simulado).at(-1)).toBe(`${BASE_TESTE}agora.json`);
-    expect(retorno()).not.toHaveTextContent('Não foi possível');
+    expect(retorno()).not.toHaveTextContent('Falha ao atualizar');
   });
 
   it('não chama a API quando VITE_DADOS_URL não é do raw.githubusercontent.com', async () => {

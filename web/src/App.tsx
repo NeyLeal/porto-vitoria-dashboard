@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { carregarAgora, criarCarregadorDoClique } from './dados/carregar';
 import {
-  dadosMudaram,
+  atualizacaoNecessaria,
   DURACAO_RETORNO_MS,
+  instanteVerificado,
   MENSAGEM_ERRO_ATUALIZACAO,
-  mensagemDadosNovos,
-  mensagemSemNovidade,
+  mensagemAtualizadoEm,
+  minutosDesde,
 } from './dominio/atualizacao';
 import { usePeriodico } from './dados/usePeriodico';
 import { Carregando, ErroComRepeticao } from './componentes/Estados';
@@ -98,6 +99,13 @@ export function App({ baseDados = __DADOS_URL__ }: Props) {
     if (emAtualizacao.current) {
       return;
     }
+    const instanteAtual = Date.now();
+    const verificado = agora === null ? null : instanteVerificado(agora);
+    if (!atualizacaoNecessaria(minutosDesde(verificado, instanteAtual))) {
+      definirAgoraMs(instanteAtual);
+      mostrarRetorno(mensagemAtualizadoEm(verificado));
+      return;
+    }
     emAtualizacao.current = true;
     definirAtualizando(true);
     definirRetorno(null);
@@ -110,11 +118,7 @@ export function App({ baseDados = __DADOS_URL__ }: Props) {
       if (resultado.tipo === 'erro') {
         mostrarRetorno(MENSAGEM_ERRO_ATUALIZACAO);
       } else if (resultado.tipo === 'ok') {
-        mostrarRetorno(
-          dadosMudaram(agora, resultado.dados.agora)
-            ? mensagemDadosNovos(resultado.dados.agora)
-            : mensagemSemNovidade(resultado.dados.agora, Date.now()),
-        );
+        mostrarRetorno(mensagemAtualizadoEm(instanteVerificado(resultado.dados.agora)));
       }
     });
   }, [agora, carregadorDoClique, mostrarRetorno, recarregarCom]);

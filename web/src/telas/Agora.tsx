@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { DadosAgora } from '../dados/tipos';
 import { CAMPOS_NAVIOS, Filtros } from '../componentes/Filtros';
-import { Etiqueta, Progresso, TextoLongo } from '../componentes/Celulas';
+import { Etiqueta, Progresso, Situacao, TextoLongo } from '../componentes/Celulas';
 import { IconeAncora, IconeOnda, IconeRelogio, IconeVisto } from '../componentes/Icones';
 import {
   ICONE_STATUS_BERCO,
@@ -9,6 +9,7 @@ import {
   ROTULO_STATUS_BERCO,
   TOM_SITUACAO,
   TOM_STATUS_BERCO,
+  descreverSentido,
   resumirCargas,
 } from '../componentes/rotulos';
 import { COLUNA_AGENCIA, COLUNA_OPERADOR, Tabela, numerica } from '../componentes/Tabela';
@@ -76,7 +77,11 @@ export function Agora({ agora, filtros, onFiltros }: Props) {
               <TextoLongo texto={navio.navio} />,
               <TextoLongo texto={navio.agencia} />,
               <TextoLongo texto={navio.operador} />,
-              <Etiqueta texto={ROTULO_SITUACAO[navio.situacao]} tom={TOM_SITUACAO[navio.situacao]} />,
+              <Situacao
+                texto={ROTULO_SITUACAO[navio.situacao]}
+                tom={TOM_SITUACAO[navio.situacao]}
+                sentido={descreverSentido(navio.cargas)}
+              />,
               navio.terminal ?? SEM_VALOR,
               navio.berco ?? SEM_VALOR,
               <TextoLongo texto={resumirCargas(navio.cargas)} />,

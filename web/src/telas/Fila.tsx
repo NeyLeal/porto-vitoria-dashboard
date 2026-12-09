@@ -3,9 +3,9 @@ import type { DadosAgora } from '../dados/tipos';
 import { gravarPeriodoFila, lerPeriodoFila } from '../dados/preferencias';
 import { CAMPOS_FILA, Filtros } from '../componentes/Filtros';
 import { ListaSuspensa } from '../componentes/ListaSuspensa';
-import { TextoLongo } from '../componentes/Celulas';
+import { Situacao, TextoLongo } from '../componentes/Celulas';
 import { COLUNA_AGENCIA, COLUNA_OPERADOR, Tabela, numerica } from '../componentes/Tabela';
-import { resumirCargas } from '../componentes/rotulos';
+import { ROTULO_SITUACAO, TOM_SITUACAO, descreverSentido, resumirCargas } from '../componentes/rotulos';
 import { chegadasNoPeriodo, horizonteDasPrevisoes, naBarraComEspera, periodoAlemDoHorizonte } from '../dominio/fila';
 import { filtrarNavios, opcoesDeFiltro, type Filtros as EstadoFiltros } from '../dominio/filtros';
 import { formatarDataHora, formatarHoras, SEM_VALOR } from '../dominio/formato';
@@ -52,7 +52,7 @@ export function Fila({ agora, agoraMs, filtros, onFiltros }: Props) {
         </p>
         <Tabela
           legenda="Navios na barra com horas de espera"
-          colunas={['Navio', COLUNA_AGENCIA, COLUNA_OPERADOR, numerica('Chegou à barra'), numerica('Espera'), 'Terminal', 'Carga']}
+          colunas={['Navio', COLUNA_AGENCIA, COLUNA_OPERADOR, numerica('Chegou à barra'), numerica('Espera'), 'Situação', 'Terminal', 'Carga']}
           mensagemVazia="Nenhum navio na barra agora."
           linhas={naBarra.map(({ navio, horasEspera }, indice) => ({
             chave: `${navio.duv ?? 'sem-duv'}-${String(indice)}`,
@@ -62,6 +62,11 @@ export function Fila({ agora, agoraMs, filtros, onFiltros }: Props) {
               <TextoLongo texto={navio.operador} />,
               formatarDataHora(navio.chegada_barra),
               formatarHoras(horasEspera),
+              <Situacao
+                texto={ROTULO_SITUACAO.na_barra}
+                tom={TOM_SITUACAO.na_barra}
+                sentido={descreverSentido(navio.cargas)}
+              />,
               navio.terminal ?? SEM_VALOR,
               <TextoLongo texto={resumirCargas(navio.cargas)} />,
             ],
@@ -94,7 +99,7 @@ export function Fila({ agora, agoraMs, filtros, onFiltros }: Props) {
         </p>
         <Tabela
           legenda={textos.legenda}
-          colunas={['Navio', COLUNA_AGENCIA, COLUNA_OPERADOR, numerica('Chegada prevista'), 'Terminal', 'Carga']}
+          colunas={['Navio', COLUNA_AGENCIA, COLUNA_OPERADOR, numerica('Chegada prevista'), 'Situação', 'Terminal', 'Carga']}
           mensagemVazia={textos.vazia}
           linhas={chegadas.map((navio, indice) => ({
             chave: `${navio.duv ?? 'sem-duv'}-${String(indice)}`,
@@ -103,6 +108,11 @@ export function Fila({ agora, agoraMs, filtros, onFiltros }: Props) {
               <TextoLongo texto={navio.agencia} />,
               <TextoLongo texto={navio.operador} />,
               formatarDataHora(navio.eta),
+              <Situacao
+                texto={ROTULO_SITUACAO.esperado}
+                tom={TOM_SITUACAO.esperado}
+                sentido={descreverSentido(navio.cargas)}
+              />,
               navio.terminal ?? SEM_VALOR,
               <TextoLongo texto={resumirCargas(navio.cargas)} />,
             ],

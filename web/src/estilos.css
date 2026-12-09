@@ -81,7 +81,7 @@ a {
 }
 
 .cabecalho-miolo {
-  max-width: 1200px;
+  max-width: 1680px;
   margin: 0 auto;
 }
 
@@ -137,7 +137,7 @@ a {
 }
 
 main {
-  max-width: 1200px;
+  max-width: 1680px;
   margin: 0 auto;
   padding: var(--espaco-4);
   min-width: 0;
@@ -646,8 +646,21 @@ tbody tr:hover td {
 
 .faixa-retorno {
   min-width: 0;
-  overflow-wrap: anywhere;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.situacao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.situacao-sentido {
+  font-size: 0.75rem;
+  color: var(--texto-suave);
+  line-height: 1.25;
 }
 
 .dica {
@@ -702,7 +715,7 @@ tbody tr:hover td {
 }
 
 .rodape {
-  max-width: 1200px;
+  max-width: 1680px;
   margin: var(--espaco-2) auto 0;
   padding: var(--espaco-4);
   color: var(--texto-suave);
@@ -724,6 +737,27 @@ tbody tr:hover td {
   color: #451a03;
   padding: var(--espaco-2) var(--espaco-3);
   border-radius: var(--raio-pequeno);
+}
+
+@media (min-width: 1280px) {
+  table {
+    min-width: 0;
+  }
+
+  th,
+  td {
+    padding: var(--espaco-2);
+    font-size: 0.875rem;
+  }
+
+  td.num {
+    white-space: normal;
+  }
+
+  .texto-longo {
+    min-width: 5rem;
+    max-width: 12rem;
+  }
 }
 
 @media (max-width: 640px) {
