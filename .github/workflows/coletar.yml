@@ -6,8 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 concurrency:
   group: coletar
@@ -16,7 +15,11 @@ concurrency:
 jobs:
   coletar:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      epoca: ${{ steps.inicio.outputs.epoca }}
     steps:
       - name: Registrar o início
         id: inicio
@@ -55,13 +58,24 @@ jobs:
             git push origin HEAD:main
           fi
 
-      - name: Encadear a próxima coleta
-        if: always() && vars.COLETA_ENCADEADA != 'false'
+      - name: Falhar quando a coleta teve problema
+        if: steps.coleta.outputs.codigo != '0'
+        run: exit 1
+
+  encadear:
+    needs: coletar
+    if: always() && vars.COLETA_ENCADEADA != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write
+    steps:
+      - name: Agendar a próxima coleta (espera 15 min)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
-          INICIO: ${{ steps.inicio.outputs.epoca }}
+          INICIO: ${{ needs.coletar.outputs.epoca }}
         run: |
           agora=$(date +%s)
           alvo=$((INICIO + 900))
@@ -76,7 +90,3 @@ jobs:
           if [ "$pendentes" -eq 0 ]; then
             gh workflow run coletar --ref main
           fi
-
-      - name: Falhar quando a coleta teve problema
-        if: steps.coleta.outputs.codigo != '0'
-        run: exit 1
