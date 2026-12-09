@@ -41,6 +41,14 @@ def test_pedidos_levam_user_agent_e_data_da_agenda(
     assert "data=2026-12-09" in str(servidor.pedidos_da_fonte("bercos_agenda")[0].url)
 
 
+def test_pedido_da_agenda_cobre_trinta_dias(cliente: httpx.Client, servidor: Servidor) -> None:
+    coletar_todas(cliente, AGORA, sem_pausa)
+    url = str(servidor.pedidos_da_fonte("bercos_agenda")[0].url)
+    assert fontes.DIAS_AGENDA == 30
+    assert "dias=30&" in url
+    assert "dias=7&" not in url
+
+
 @pytest.mark.parametrize("codigo", [403, 404, 500, 503])
 def test_erro_http_marca_falhou_apos_duas_tentativas(
     cliente: httpx.Client, servidor: Servidor, codigo: int

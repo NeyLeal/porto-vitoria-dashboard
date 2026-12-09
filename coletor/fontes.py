@@ -19,6 +19,7 @@ TIMEOUT_SEGUNDOS = 20.0
 LIMITE_BYTES = 8 * 1024 * 1024
 TENTATIVAS = 2
 PAUSA_ENTRE_TENTATIVAS = 2.0
+DIAS_AGENDA = 30
 
 STATUS_OK = "ok"
 STATUS_FALHOU = "falhou"
@@ -36,7 +37,7 @@ class Fonte:
 def _url_agenda(agora: datetime) -> str:
     return (
         f"{BASE}/sgp/DisponibilidadeBercosWeb/?action=getDados"
-        f"&data={agora.date().isoformat()}&dias=7&tipo=dias&cais="
+        f"&data={agora.date().isoformat()}&dias={DIAS_AGENDA}&tipo=dias&cais="
     )
 
 
