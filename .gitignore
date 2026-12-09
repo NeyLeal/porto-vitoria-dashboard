@@ -9,3 +9,6 @@ web/dist/
 .env
 *.log
 .DS_Store
+web/coverage/
+web/playwright-report/
+web/test-results/

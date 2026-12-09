@@ -1,0 +1,35 @@
+import type { Carga, Situacao, StatusBerco } from '../dados/tipos';
+import { formatarNumero, SEM_VALOR } from '../dominio/formato';
+
+export const ROTULO_SITUACAO: Record<Situacao, string> = {
+  atracado: 'Atracado',
+  na_barra: 'Na barra',
+  esperado: 'Esperado',
+};
+
+export const ROTULO_STATUS_BERCO: Record<StatusBerco, string> = {
+  disponivel: 'Livre',
+  atracado: 'Ocupado',
+  manutencao: 'Manutenção',
+  indisponivel: 'Indisponível',
+};
+
+export const ICONE_STATUS_BERCO: Record<StatusBerco, string> = {
+  disponivel: '○',
+  atracado: '●',
+  manutencao: '▲',
+  indisponivel: '✕',
+};
+
+export function resumirCargas(cargas: readonly Carga[]): string {
+  if (cargas.length === 0) {
+    return SEM_VALOR;
+  }
+  return cargas
+    .map((carga) => {
+      const quantidade =
+        carga.quantidade === null ? '' : ` (${formatarNumero(carga.quantidade)} ${carga.unidade ?? ''})`.replace(' )', ')');
+      return `${carga.operacao ?? 'operação'}: ${carga.mercadoria ?? 'sem mercadoria'}${quantidade}`;
+    })
+    .join('; ');
+}
