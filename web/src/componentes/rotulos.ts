@@ -1,10 +1,18 @@
 import type { Carga, Situacao, StatusBerco } from '../dados/tipos';
 import { formatarNumero, SEM_VALOR } from '../dominio/formato';
+import type { SituacaoItem } from '../dominio/linhaDoTempo';
 
 export const ROTULO_SITUACAO: Record<Situacao, string> = {
   atracado: 'Atracado',
   na_barra: 'Na barra',
   esperado: 'Esperado',
+};
+
+export const ROTULO_SITUACAO_ITEM: Record<SituacaoItem, string> = {
+  atracado: 'Atracado',
+  programado: 'Atracação programada',
+  manutencao: 'Manutenção',
+  indisponivel: 'Indisponível',
 };
 
 export const ROTULO_STATUS_BERCO: Record<StatusBerco, string> = {

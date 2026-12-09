@@ -69,6 +69,8 @@ export function criarAgora(): Record<string, unknown> {
         duv: '1002',
         situacao: 'atracado',
         navio: 'MACAE',
+        agencia: 'MSC DO BRASIL LTDA',
+        operador: 'MULTILIFT OPERADOR PORTUÁRIO LTDA',
         berco: '102',
         terminal: 'TVV',
         atracou_em: '2026-12-09T07:00:00-03:00',
@@ -88,6 +90,7 @@ export function criarAgora(): Record<string, unknown> {
         duv: '1004',
         situacao: 'na_barra',
         navio: 'ATLANTIC STAR',
+        operador: 'MULTILIFT LOGÍSTICA LTDA',
         terminal: 'TVV',
         chegada_barra: '2026-12-08T14:00:00-03:00',
         cargas: [carga('embarque', 'Celulose', 20000)],
@@ -132,6 +135,12 @@ export function criarAgora(): Record<string, unknown> {
   };
 }
 
+export const VERIFICADO_ISO = '2026-12-09T13:50:00-03:00';
+
+export function criarAgoraComVerificacao(verificadoEm: string | null = VERIFICADO_ISO): Record<string, unknown> {
+  return { ...criarAgora(), verificado_em: verificadoEm };
+}
+
 export function criarColeta(): Record<string, unknown> {
   return {
     versao: 1,
@@ -149,6 +158,8 @@ export function criarVisitas(): Record<string, unknown> {
   const visita = (campos: Record<string, unknown>): Record<string, unknown> => ({
     duv: null,
     navio: null,
+    agencia: 'AGENCIA EXEMPLO',
+    operador: 'OPERADOR EXEMPLO',
     terminal: 'Vitória',
     berco: '101',
     cargas: [],
@@ -176,6 +187,7 @@ export function criarVisitas(): Record<string, unknown> {
       visita({
         duv: '2002',
         navio: 'NAVIO DOIS',
+        operador: 'MULTILIFT OPERADOR PORTUÁRIO LTDA',
         terminal: 'TVV',
         cargas: [carga('embarque', 'Celulose', 15000)],
         atracou: '2026-12-08T22:00:00-03:00',

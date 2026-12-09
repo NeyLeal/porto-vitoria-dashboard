@@ -7,7 +7,9 @@ Fonte dos dados: [Vports](https://vports.com.br) - informações públicas de pr
 
 ## Painel web
 
-Aplicação em React, TypeScript e Vite, na pasta `web/`, que lê os arquivos JSON da pasta `dados/` e mostra quatro telas: Agora, Fila, Linha do tempo e Histórico. Endereço publicado: https://neyleal.github.io/porto-vitoria-dashboard/
+Aplicação em React, TypeScript e Vite, na pasta `web/`, que lê os arquivos JSON da pasta `dados/` e mostra quatro telas: Agora, Fila, Linha do tempo e Histórico, todas em tabelas, sem gráficos. Endereço publicado: https://neyleal.github.io/porto-vitoria-dashboard/
+
+Uma faixa abaixo do título mostra a hora em que os dados foram verificados, avisa quando a coleta está atrasada (mais de 60 minutos) e tem o botão "Atualizar agora". As tabelas mostram as colunas Agência e Operador portuário, e o filtro Empresa busca por qualquer um dos dois, sem diferenciar acento nem maiúsculas.
 
 ### Rodar localmente
 
@@ -53,7 +55,7 @@ Ações usadas, fixadas por SHA completo:
 
 ### Segurança
 
-- Textos dos dados nunca viram HTML, inclusive nas dicas dos gráficos.
+- Textos dos dados nunca viram HTML.
 - O build injeta uma política de segurança de conteúdo (CSP) que só permite a própria origem e o endereço dos dados.
 - Os caminhos do `indice.json` são validados antes de qualquer busca e as respostas têm tamanho e quantidade limitados.
 - As buscas não enviam credenciais nem referrer.

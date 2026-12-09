@@ -1,18 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { validarAgora, validarBercosMes, validarDiario, validarVisitas } from '../../src/dados/validar';
-import { agregarDiario, agregarVisitas, ocupacaoPorBerco, topN } from '../../src/dominio/agregacoes';
-import { cargasCorrespondentes, filtrarNavios, filtrarVisitas, opcoesDeFiltro, temFiltroDeCategoria } from '../../src/dominio/filtros';
+import { validarAgora, validarDiario, validarVisitas } from '../../src/dados/validar';
+import { coletaAtrasada, descreverTempoRelativo, instanteVerificado, minutosDesde } from '../../src/dominio/atualizacao';
 import { chegadasProximos7Dias, horasDeEspera, naBarraComEspera } from '../../src/dominio/fila';
-import { formatarDataHora, formatarDia, formatarHoras, formatarNumero, formatarPorcentagem, limparTextoGrafico, SEM_VALOR } from '../../src/dominio/formato';
-import { montarItensGantt } from '../../src/dominio/gantt';
+import {
+  cargasCorrespondentes,
+  filtrarNavios,
+  filtrarPorEmpresa,
+  filtrarVisitas,
+  opcoesDeFiltro,
+  temFiltroDeCategoria,
+} from '../../src/dominio/filtros';
+import { formatarDataHora, formatarDiaCompleto, formatarHora, formatarHoras, formatarNumero, formatarPorcentagem, SEM_VALOR } from '../../src/dominio/formato';
+import { mercadoriasDaVisita, ordenarVisitas, resumoPorDia, somaValores, toneladasDaVisita } from '../../src/dominio/historico';
+import { linhaDoTempoDaEmpresa, montarLinhaDoTempo } from '../../src/dominio/linhaDoTempo';
 import { anosDoPeriodo, diaInicioDoPeriodo, diaSaoPaulo, mesesDoPeriodo } from '../../src/dominio/periodo';
-import { AGORA_MS, criarAgora, criarBercosMes, criarDiario, criarVisitas } from '../fixtures/dados';
+import { normalizarTexto } from '../../src/dominio/texto';
+import { AGORA_MS, criarAgora, criarAgoraComVerificacao, criarDiario, criarVisitas } from '../fixtures/dados';
 
 const agora = validarAgora(criarAgora());
 const visitas = validarVisitas(criarVisitas());
-const horas = validarBercosMes(criarBercosMes());
 const dias = validarDiario(criarDiario());
-const SEM_FILTRO = { terminal: null, carga: null, sentido: null };
+const SEM_FILTRO = { terminal: null, carga: null, sentido: null, empresa: null };
 
 describe('periodo', () => {
   it('converte instantes para o dia de São Paulo', () => {
@@ -43,20 +51,60 @@ describe('formato', () => {
     expect(formatarDataHora('lixo')).toBe(SEM_VALOR);
   });
 
+  it('mostra só a hora no horário de Brasília', () => {
+    expect(formatarHora('2026-12-09T16:30:00Z')).toBe('13:30');
+    expect(formatarHora('2026-12-09T00:05:00-03:00')).toBe('00:05');
+    expect(formatarHora(null)).toBe(SEM_VALOR);
+    expect(formatarHora('lixo')).toBe(SEM_VALOR);
+  });
+
   it('formata números, horas, porcentagens e dias', () => {
     expect(formatarNumero(1234.5)).toBe('1.234,5');
     expect(formatarNumero(null)).toBe(SEM_VALOR);
     expect(formatarHoras(3.5)).toBe('3,5 h');
+    expect(formatarHoras(null)).toBe(SEM_VALOR);
     expect(formatarPorcentagem(40)).toBe('40%');
     expect(formatarPorcentagem(null)).toBe(SEM_VALOR);
-    expect(formatarDia('2026-12-09')).toBe('09/12');
-    expect(formatarDia('x')).toBe('x');
+    expect(formatarDiaCompleto('2026-12-09')).toBe('09/12/2026');
+    expect(formatarDiaCompleto('x')).toBe('x');
+  });
+});
+
+describe('texto', () => {
+  it('normaliza acentos, caixa e espaços', () => {
+    expect(normalizarTexto('  MULTILIFT   Operador Portuário ')).toBe('multilift operador portuario');
+    expect(normalizarTexto('Ação')).toBe('acao');
+  });
+});
+
+describe('atualizacao', () => {
+  it('usa a verificação quando existe e a coleta quando não existe', () => {
+    expect(instanteVerificado(agora)).toBe('2026-12-09T13:30:00-03:00');
+    const comVerificacao = validarAgora(criarAgoraComVerificacao());
+    expect(instanteVerificado(comVerificacao)).toBe('2026-12-09T13:50:00-03:00');
   });
 
-  it('limpa texto de gráfico', () => {
-    expect(limparTextoGrafico('a{b}c\u0000d\n e')).toBe('a b c d e');
-    expect(limparTextoGrafico('x'.repeat(500))).toHaveLength(120);
-    expect(limparTextoGrafico('<b>oi</b>')).toBe('<b>oi</b>');
+  it('conta minutos inteiros e ignora datas inválidas', () => {
+    expect(minutosDesde('2026-12-09T13:50:00-03:00', AGORA_MS)).toBe(10);
+    expect(minutosDesde('2026-12-09T13:50:30-03:00', AGORA_MS)).toBe(9);
+    expect(minutosDesde('2026-12-09T15:00:00-03:00', AGORA_MS)).toBe(0);
+    expect(minutosDesde('x', AGORA_MS)).toBeNull();
+    expect(minutosDesde(null, AGORA_MS)).toBeNull();
+  });
+
+  it('marca atraso só acima de 60 minutos', () => {
+    expect(coletaAtrasada(60)).toBe(false);
+    expect(coletaAtrasada(61)).toBe(true);
+    expect(coletaAtrasada(null)).toBe(false);
+  });
+
+  it('descreve o tempo relativo em português', () => {
+    expect(descreverTempoRelativo(0)).toBe('agora há pouco');
+    expect(descreverTempoRelativo(10)).toBe('há 10 min');
+    expect(descreverTempoRelativo(60)).toBe('há 1 h');
+    expect(descreverTempoRelativo(135)).toBe('há 2 h 15 min');
+    expect(descreverTempoRelativo(24 * 60)).toBe('há 1 dia');
+    expect(descreverTempoRelativo(3 * 24 * 60)).toBe('há 3 dias');
   });
 });
 
@@ -83,6 +131,7 @@ describe('filtros', () => {
   it('detecta filtro de categoria', () => {
     expect(temFiltroDeCategoria(SEM_FILTRO)).toBe(false);
     expect(temFiltroDeCategoria({ ...SEM_FILTRO, carga: 'Celulose' })).toBe(true);
+    expect(temFiltroDeCategoria({ ...SEM_FILTRO, empresa: 'msc' })).toBe(true);
   });
 
   it('filtra navios por terminal, carga e sentido, também combinados', () => {
@@ -90,8 +139,36 @@ describe('filtros', () => {
     expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, terminal: 'TVV' })).toHaveLength(2);
     expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, carga: 'Café' })).toHaveLength(2);
     expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, sentido: 'embarque' })).toHaveLength(4);
-    expect(filtrarNavios(agora.navios, { terminal: 'TVV', carga: 'Celulose', sentido: 'embarque' })).toHaveLength(2);
-    expect(filtrarNavios(agora.navios, { terminal: 'Vitória', carga: 'Celulose', sentido: null })).toHaveLength(0);
+    expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, terminal: 'TVV', carga: 'Celulose', sentido: 'embarque' })).toHaveLength(2);
+    expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, terminal: 'Vitória', carga: 'Celulose' })).toHaveLength(0);
+  });
+
+  it('filtra navios por empresa sem diferenciar acento nem caixa e por trecho do nome', () => {
+    const nomes = (empresa: string | null): (string | null)[] =>
+      filtrarNavios(agora.navios, { ...SEM_FILTRO, empresa }).map((navio) => navio.navio);
+    expect(nomes('multilift')).toEqual(['MACAE', 'ATLANTIC STAR']);
+    expect(nomes('MULTILIFT LOGISTICA')).toEqual(['ATLANTIC STAR']);
+    expect(nomes('  multilift   operador portuario ')).toEqual(['MACAE']);
+    expect(nomes('msc')).toEqual(['MACAE']);
+    expect(nomes('')).toHaveLength(7);
+    expect(nomes(null)).toHaveLength(7);
+    expect(nomes('inexistente')).toEqual([]);
+  });
+
+  it('trata caracteres especiais da busca como texto, sem erro', () => {
+    expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, empresa: '(' })).toEqual([]);
+    expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, empresa: '.*' })).toEqual([]);
+    expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, empresa: '<img onerror=x>' })).toEqual([]);
+  });
+
+  it('filtra por empresa itens com agência ou operador nulos', () => {
+    const itens = [
+      { agencia: null, operador: null },
+      { agencia: 'ALFA', operador: null },
+      { agencia: null, operador: 'ALFAMAR' },
+    ];
+    expect(filtrarPorEmpresa(itens, 'alfa')).toHaveLength(2);
+    expect(filtrarPorEmpresa(itens, null)).toHaveLength(3);
   });
 
   it('filtra visitas por categoria e período', () => {
@@ -99,108 +176,81 @@ describe('filtros', () => {
     expect(filtrarVisitas(visitas, SEM_FILTRO, '2026-12-09')).toHaveLength(1);
     expect(filtrarVisitas(visitas, { ...SEM_FILTRO, terminal: 'TVV' }, null)).toHaveLength(2);
     expect(filtrarVisitas(visitas, { ...SEM_FILTRO, carga: 'Fertilizante' }, null)).toHaveLength(1);
-    expect(filtrarVisitas(visitas, { terminal: 'TVV', carga: 'Celulose', sentido: 'desembarque' }, null)).toHaveLength(0);
+    expect(filtrarVisitas(visitas, { terminal: 'TVV', carga: 'Celulose', sentido: 'desembarque', empresa: null }, null)).toHaveLength(0);
+    expect(filtrarVisitas(visitas, { ...SEM_FILTRO, empresa: 'multilift' }, null).map((visita) => visita.navio)).toEqual(['NAVIO DOIS']);
   });
 
   it('retorna só as cargas que correspondem', () => {
     const cargas = visitas[2]?.cargas ?? [];
-    expect(cargasCorrespondentes(cargas, { ...SEM_FILTRO, sentido: 'embarque' })).toHaveLength(1);
+    expect(cargasCorrespondentes(cargas, { carga: null, sentido: 'embarque' })).toHaveLength(1);
   });
 
-  it('monta opções ordenadas e sem repetição', () => {
+  it('monta opções ordenadas e sem repetição, com as empresas', () => {
     const opcoes = opcoesDeFiltro(agora.navios);
     expect(opcoes.terminais).toEqual(['Capuaba', 'TVV', 'Vitória']);
     expect(opcoes.cargas).toContain('Celulose');
     expect(opcoes.sentidos).toEqual(['desembarque', 'embarque']);
+    expect(opcoes.empresas).toEqual([
+      'AGENCIA EXEMPLO',
+      'MSC DO BRASIL LTDA',
+      'MULTILIFT LOGÍSTICA LTDA',
+      'MULTILIFT OPERADOR PORTUÁRIO LTDA',
+      'OPERADOR EXEMPLO',
+    ]);
   });
 });
 
-describe('agregacoes', () => {
-  it('agrega visitas por mercadoria, terminal e sentido', () => {
-    const resultado = agregarVisitas(visitas, SEM_FILTRO);
-    expect(resultado.porMercadoria.get('Celulose')).toBe(16000);
-    expect(resultado.porTerminal.get('TVV')).toBe(25000);
-    expect(resultado.porSentido.get('desembarque')).toBe(11000);
-    expect(resultado.esperaMediaH).toBe(11.7);
-    expect(resultado.tempoAtracadoMedioH).toBe(35);
-    expect(resultado.atracacoes).toBe(3);
-    expect(resultado.esperaPorDia).toEqual([
-      { dia: '2026-12-08', valor: 15 },
-      { dia: '2026-12-09', valor: 5 },
-    ]);
-  });
-
-  it('aplica filtros de categoria nas cargas', () => {
-    const resultado = agregarVisitas(visitas, { ...SEM_FILTRO, carga: 'Celulose' });
-    expect(resultado.porMercadoria.size).toBe(1);
-    expect(resultado.porMercadoria.get('Celulose')).toBe(16000);
-  });
-
-  it('soma só toneladas e devolve vazio sem visitas', () => {
-    const vazio = agregarVisitas([], SEM_FILTRO);
-    expect(vazio.esperaMediaH).toBeNull();
-    expect(vazio.porMercadoria.size).toBe(0);
-  });
-
-  it('agrega o diário a partir do dia inicial', () => {
-    const tudo = agregarDiario(dias, null);
-    expect(tudo.porMercadoria.get('Celulose')).toBe(45000);
-    expect(tudo.atracacoes).toBe(9);
-    expect(tudo.esperaMediaH).toBe(10);
-    expect(tudo.esperaPorDia.map((ponto) => ponto.dia)).toEqual(['2026-12-07', '2026-12-08', '2026-12-09']);
-    const recorte = agregarDiario(dias, '2026-12-08');
-    expect(recorte.porMercadoria.get('Celulose')).toBe(15000);
-    expect(recorte.porMercadoria.has('Carga Geral Offshore')).toBe(false);
-  });
-
-  it('calcula ocupação por berço e filtra por terminal', () => {
-    const terminais = new Map(agora.bercos.map((berco) => [berco.codigo, berco.terminal]));
-    const todos = ocupacaoPorBerco(horas, null, terminais, null);
-    expect(todos.map((item) => item.berco)).toEqual(['101', '102', '103', '104']);
-    expect(todos.find((item) => item.berco === '102')?.pct).toBe(75);
-    expect(todos.find((item) => item.berco === '104')?.pct).toBe(0);
-    const tvv = ocupacaoPorBerco(horas, null, terminais, 'TVV');
-    expect(tvv.map((item) => item.berco)).toEqual(['102']);
-    expect(ocupacaoPorBerco(horas, '2026-12-10', terminais, null)).toEqual([]);
-  });
-
-  it('ordena e limita o ranking', () => {
-    const mapa = new Map([
-      ['a', 1],
-      ['b', 3],
-      ['c', 2],
-    ]);
-    expect(topN(mapa, 2)).toEqual([
-      ['b', 3],
-      ['c', 2],
-    ]);
-  });
-
-  it('não polui o protótipo ao agregar chaves perigosas', () => {
-    const perigosas = validarVisitas({
-      versao: 1,
-      visitas: [
-        {
-          terminal: '__proto__',
-          cargas: [{ operacao: 'constructor', mercadoria: 'toString', quantidade: 5, unidade: 't' }],
-          atracou: '2026-12-08T10:00:00-03:00',
-        },
-      ],
-    });
-    const resultado = agregarVisitas(perigosas, SEM_FILTRO);
-    expect(resultado.porMercadoria.get('toString')).toBe(5);
-    expect(resultado.porTerminal.get('__proto__')).toBe(5);
-    expect(Object.keys(Object.prototype)).toEqual([]);
-  });
-});
-
-describe('gantt', () => {
+describe('linha do tempo', () => {
   it('une atracados e agenda sem duplicar a atracação do mesmo navio e berço', () => {
-    const itens = montarItensGantt(agora);
+    const itens = montarLinhaDoTempo(agora);
     expect(itens.filter((item) => item.berco === '102')).toHaveLength(1);
     expect(itens.find((item) => item.berco === '102')?.progresso).toBe(10);
-    expect(itens.find((item) => item.berco === '104')?.tipo).toBe('manutencao');
-    expect(itens.find((item) => item.berco === '101')?.descricao).toBe('ARTEMIS');
-    expect(itens.map((item) => item.berco)).toEqual(['101', '102', '103', '104']);
+    expect(itens.find((item) => item.berco === '104')?.situacao).toBe('manutencao');
+    expect(itens.find((item) => item.berco === '101')?.navio).toBe('ARTEMIS');
+    expect(itens.find((item) => item.berco === '101')?.situacao).toBe('programado');
+  });
+
+  it('ordena por berço e depois pelo início', () => {
+    expect(montarLinhaDoTempo(agora).map((item) => item.berco)).toEqual(['101', '102', '103', '104']);
+  });
+
+  it('completa agência e operador do navio programado pelo nome', () => {
+    const programado = montarLinhaDoTempo(agora).find((item) => item.berco === '101');
+    expect(programado?.agencia).toBe('AGENCIA EXEMPLO');
+    expect(programado?.operador).toBe('OPERADOR EXEMPLO');
+  });
+
+  it('filtra pela empresa e devolve tudo sem filtro', () => {
+    expect(linhaDoTempoDaEmpresa(agora, null)).toHaveLength(4);
+    expect(linhaDoTempoDaEmpresa(agora, 'multilift').map((item) => item.navio)).toEqual(['MACAE']);
+    expect(linhaDoTempoDaEmpresa(agora, 'inexistente')).toEqual([]);
+  });
+});
+
+describe('historico', () => {
+  it('soma valores de um mapa e devolve nulo quando vazio', () => {
+    expect(somaValores(new Map([['a', 2], ['b', 3]]))).toBe(5);
+    expect(somaValores(new Map())).toBeNull();
+  });
+
+  it('resume por dia em ordem decrescente a partir do dia inicial', () => {
+    expect(resumoPorDia(dias, null).map((dia) => dia.dia)).toEqual(['2026-12-09', '2026-12-08', '2026-12-07']);
+    expect(resumoPorDia(dias, '2026-12-08').map((dia) => dia.dia)).toEqual(['2026-12-09', '2026-12-08']);
+    expect(resumoPorDia(dias, '2027-01-01')).toEqual([]);
+  });
+
+  it('ordena as visitas da mais recente para a mais antiga', () => {
+    expect(ordenarVisitas(visitas).map((visita) => visita.navio)).toEqual(['NAVIO TRES', 'NAVIO DOIS', 'NAVIO UM']);
+  });
+
+  it('lista mercadorias e soma toneladas respeitando carga e sentido', () => {
+    const tres = visitas[2];
+    if (tres === undefined) {
+      throw new Error('fixture sem visita');
+    }
+    expect(mercadoriasDaVisita(tres, SEM_FILTRO)).toEqual(['Fertilizante', 'Celulose']);
+    expect(toneladasDaVisita(tres, SEM_FILTRO)).toBe(10000);
+    expect(toneladasDaVisita(tres, { ...SEM_FILTRO, sentido: 'embarque' })).toBe(1000);
+    expect(toneladasDaVisita(tres, { ...SEM_FILTRO, carga: 'Café' })).toBeNull();
   });
 });

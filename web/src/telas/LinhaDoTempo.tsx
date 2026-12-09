@@ -1,43 +1,54 @@
 import { useMemo } from 'react';
 import type { DadosAgora } from '../dados/tipos';
-import { CartaoGrafico } from '../componentes/CartaoGrafico';
-import { Vazio } from '../componentes/Estados';
+import { CAMPOS_EMPRESA, Filtros } from '../componentes/Filtros';
+import { ROTULO_SITUACAO_ITEM } from '../componentes/rotulos';
+import { COLUNA_AGENCIA, COLUNA_OPERADOR, Tabela } from '../componentes/Tabela';
+import { opcoesDeFiltro, type Filtros as EstadoFiltros } from '../dominio/filtros';
 import { formatarDataHora, formatarPorcentagem, SEM_VALOR } from '../dominio/formato';
-import { montarItensGantt } from '../dominio/gantt';
-import { opcaoGantt, ROTULO_TIPO_AGENDA } from '../graficos/opcoes';
+import { linhaDoTempoDaEmpresa } from '../dominio/linhaDoTempo';
 
 interface Props {
   agora: DadosAgora;
+  filtros: EstadoFiltros;
+  onFiltros: (filtros: EstadoFiltros) => void;
 }
 
-export function LinhaDoTempo({ agora }: Props) {
-  const itens = useMemo(() => montarItensGantt(agora), [agora]);
-  const opcao = useMemo(() => opcaoGantt(itens), [itens]);
+export function LinhaDoTempo({ agora, filtros, onFiltros }: Props) {
+  const itens = useMemo(() => linhaDoTempoDaEmpresa(agora, filtros.empresa), [agora, filtros.empresa]);
+  const opcoes = useMemo(() => opcoesDeFiltro(agora.navios), [agora]);
   return (
     <section aria-labelledby="titulo-linha-do-tempo">
       <h2 id="titulo-linha-do-tempo">Linha do tempo</h2>
-      {itens.length === 0 ? (
-        <Vazio titulo="Nenhuma ocupação programada." detalhe="A agenda dos berços está vazia na última coleta." />
-      ) : (
-        <CartaoGrafico
-          titulo="Ocupação dos berços"
-          descricao={`Gráfico de linha do tempo com ${String(itens.length)} ocupações. A tabela abaixo traz os mesmos dados.`}
-          opcao={opcao}
-          altura={Math.max(240, new Set(itens.map((item) => item.berco)).size * 36 + 90)}
-          colunas={['Berço', 'Tipo', 'Descrição', 'Início', 'Fim', 'Progresso']}
-          linhas={itens.map((item, indice) => ({
-            chave: `${item.berco}-${item.inicio}-${String(indice)}`,
-            celulas: [
-              item.berco,
-              ROTULO_TIPO_AGENDA[item.tipo],
-              item.descricao ?? SEM_VALOR,
-              formatarDataHora(item.inicio),
-              formatarDataHora(item.fim),
-              formatarPorcentagem(item.progresso === null ? null : Math.round(item.progresso)),
-            ],
-          }))}
-        />
-      )}
+      <Filtros filtros={filtros} opcoes={opcoes} campos={CAMPOS_EMPRESA} onMudar={onFiltros} />
+      <Tabela
+        legenda="Ocupação dos berços"
+        colunas={[
+          'Berço',
+          'Navio',
+          'Situação',
+          COLUNA_AGENCIA,
+          COLUNA_OPERADOR,
+          'Atracou / atracação prevista',
+          'Saída prevista',
+          'Progresso',
+        ]}
+        mensagemVazia={
+          filtros.empresa === null ? 'Nenhuma ocupação programada na última coleta.' : 'Nenhuma ocupação para essa empresa.'
+        }
+        linhas={itens.map((item, indice) => ({
+          chave: `${item.berco}-${item.inicio}-${String(indice)}`,
+          celulas: [
+            item.berco,
+            item.navio ?? SEM_VALOR,
+            ROTULO_SITUACAO_ITEM[item.situacao],
+            item.agencia ?? SEM_VALOR,
+            item.operador ?? SEM_VALOR,
+            formatarDataHora(item.inicio),
+            formatarDataHora(item.fim),
+            formatarPorcentagem(item.progresso === null ? null : Math.round(item.progresso)),
+          ],
+        }))}
+      />
     </section>
   );
 }

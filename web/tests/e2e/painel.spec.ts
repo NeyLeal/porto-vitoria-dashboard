@@ -2,7 +2,15 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { AGORA_ISO, BASE_TESTE, CARGA_HTML, criarAgoraMalicioso, rotasCompletas, type Rotas } from '../fixtures/dados';
+import {
+  AGORA_ISO,
+  BASE_TESTE,
+  CARGA_HTML,
+  criarAgoraComVerificacao,
+  criarAgoraMalicioso,
+  rotasCompletas,
+  type Rotas,
+} from '../fixtures/dados';
 
 const TELAS = [
   { hash: '#/agora', titulo: 'Agora' },
@@ -49,20 +57,64 @@ async function abrir(page: Page, hash: string): Promise<void> {
   await expect(page.getByText('Carregando', { exact: false })).toHaveCount(0);
 }
 
+const LARGURAS_AXE = [390, 1280];
+
 test.describe('acessibilidade', () => {
-  for (const tela of TELAS) {
-    test(`sem violações sérias na tela ${tela.titulo}`, async ({ page }) => {
-      await preparar(page);
-      await abrir(page, tela.hash);
-      await expect(page.getByRole('heading', { level: 2, name: tela.titulo })).toBeVisible();
-      if (tela.hash === '#/historico') {
-        await expect(page.getByText('Indicadores lidos do resumo diário do período.')).toBeVisible();
-      }
-      const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-      const graves = resultado.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-      expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
-    });
+  for (const largura of LARGURAS_AXE) {
+    for (const tela of TELAS) {
+      test(`sem violações sérias na tela ${tela.titulo} em ${String(largura)}px`, async ({ page }) => {
+        await preparar(page);
+        await page.setViewportSize({ width: largura, height: 900 });
+        await abrir(page, tela.hash);
+        await expect(page.getByRole('heading', { level: 2, name: tela.titulo })).toBeVisible();
+        if (tela.hash === '#/historico') {
+          await expect(page.getByRole('table', { name: 'Resumo por dia' })).toBeVisible();
+        }
+        const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+        const graves = resultado.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+        expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+      });
+    }
   }
+
+  test('sem violações sérias com o aviso de coleta atrasada e a dica aberta', async ({ page }) => {
+    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao('2026-12-09T11:00:00-03:00') });
+    await abrir(page, '#/agora');
+    await page.getByRole('button', { name: 'O que é Operador portuário' }).first().click();
+    await expect(page.getByText('Coleta atrasada')).toBeVisible();
+    const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    const graves = resultado.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
+});
+
+test.describe('faixa de atualização', () => {
+  test('mostra a hora verificada e o botão em todas as telas', async ({ page }) => {
+    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() });
+    for (const tela of TELAS) {
+      await abrir(page, tela.hash);
+      await expect(page.getByRole('region', { name: 'Atualização dos dados' }).getByRole('status')).toContainText('Dados verificados às 13:50');
+      await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeVisible();
+    }
+  });
+
+  test('destaca a coleta atrasada com texto visível', async ({ page }) => {
+    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao('2026-12-09T11:00:00-03:00') });
+    await abrir(page, '#/agora');
+    await expect(page.getByText('Coleta atrasada')).toBeVisible();
+  });
+});
+
+test.describe('Agora', () => {
+  test('mostra a tabela de navios antes dos cartões de resumo', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/agora');
+    const tabela = await page.getByRole('table', { name: 'Navios por situação' }).boundingBox();
+    const cartoes = await page.getByRole('list', { name: 'Resumo da situação atual' }).boundingBox();
+    expect(tabela).not.toBeNull();
+    expect(cartoes).not.toBeNull();
+    expect(tabela?.y ?? 0).toBeLessThan(cartoes?.y ?? 0);
+  });
 });
 
 test.describe('teclado', () => {
@@ -95,17 +147,39 @@ test.describe('teclado', () => {
     await preparar(page);
     await abrir(page, '#/agora');
     await expect(page.getByText('7 navios na lista')).toBeVisible();
-    await page.getByLabel('Terminal').selectOption('TVV');
+    await page.locator('select').filter({ has: page.locator('option[value="TVV"]') }).first().selectOption('TVV');
     await expect(page.getByText('2 navios na lista')).toBeVisible();
   });
 
-  test('a tabela alternativa do gráfico abre pelo teclado', async ({ page }) => {
+  test('a dica de Operador portuário abre e fecha pelo teclado', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/agora');
+    const dica = page.getByRole('button', { name: 'O que é Operador portuário' });
+    await dica.focus();
+    await expect(dica).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dica).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByText('Empresa que faz a carga e a descarga do navio, por exemplo MULTILIFT.')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dica).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('o botão Atualizar agora e o filtro de empresa funcionam pelo teclado', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/agora');
+    await page.getByRole('button', { name: 'Atualizar agora' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('7 navios na lista')).toBeVisible();
+    await page.getByLabel('Empresa').focus();
+    await page.keyboard.type('multilift');
+    await expect(page.getByText('2 navios na lista')).toBeVisible();
+  });
+
+  test('a tabela da linha do tempo é alcançável sem gráfico', async ({ page }) => {
     await preparar(page);
     await abrir(page, '#/linha-do-tempo');
-    const resumo = page.getByText('Ver como tabela');
-    await resumo.focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('table', { name: 'Ocupação dos berços (tabela)' })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Ocupação dos berços' })).toBeVisible();
+    await expect(page.locator('canvas')).toHaveCount(0);
   });
 });
 
@@ -128,7 +202,7 @@ test.describe('responsivo', () => {
     await page.setViewportSize({ width: 320, height: 800 });
     await abrir(page, '#/agora');
     const menores = await page.evaluate(() =>
-      [...document.querySelectorAll('a, button, select, summary')]
+      [...document.querySelectorAll('a, button, select, input')]
         .filter((elemento) => !elemento.closest('.pular'))
         .map((elemento) => ({ nome: elemento.textContent.trim(), caixa: elemento.getBoundingClientRect() }))
         .filter(({ caixa }) => caixa.width > 0 && (caixa.width < 24 || caixa.height < 24))
@@ -175,10 +249,10 @@ test.describe('segurança', () => {
   test('só busca arquivos de dados do contrato', async ({ page }) => {
     const gravacao = await preparar(page);
     await abrir(page, '#/historico');
-    await expect(page.getByText('Indicadores lidos do resumo diário do período.')).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Resumo por dia' })).toBeVisible();
     const dados = gravacao.urls.filter((url) => url.startsWith(BASE_TESTE)).map((url) => url.slice(BASE_TESTE.length));
     for (const caminho of dados) {
-      expect(caminho).toMatch(/^(agora|coleta|indice)\.json$|^(visitas|bercos)\/\d{4}-(0[1-9]|1[0-2])\.json$|^diario\/\d{4}\.json$/);
+      expect(caminho).toMatch(/^(agora|coleta|indice)\.json$|^visitas\/\d{4}-(0[1-9]|1[0-2])\.json$|^diario\/\d{4}\.json$/);
     }
   });
 
@@ -190,11 +264,15 @@ test.describe('segurança', () => {
       await d.dismiss();
     });
     await abrir(page, '#/agora');
-    await expect(page.getByText(CARGA_HTML).first()).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Navios por situação' }).getByText(CARGA_HTML).first()).toBeVisible();
     expect(await page.locator('main img').count()).toBe(0);
     await page.goto('./#/linha-do-tempo');
-    await page.getByText('Ver como tabela').click();
-    await expect(page.getByText(CARGA_HTML).first()).toBeVisible();
+    const ocupacao = page.getByRole('table', { name: 'Ocupação dos berços' });
+    await expect(ocupacao).toBeVisible();
+    await expect(ocupacao.getByText(CARGA_HTML).first()).toBeVisible();
+    await page.getByLabel('Empresa').fill('<img src=x onerror=alert(1)>');
+    await page.getByLabel('Empresa').fill('((');
+    await expect(page.getByText('Nenhuma ocupação para essa empresa.')).toBeVisible();
     expect(dialogo).toBe(false);
     expect(gravacao.errosPagina).toEqual([]);
   });
