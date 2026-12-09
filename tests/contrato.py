@@ -57,6 +57,7 @@ NAVIO = {
     "atracou_em": "iso",
     "saida_prevista": "iso",
     "progresso_pct": (*Numero, None),
+    "movimentacao": (dict, None),
     "cargas": list,
 }
 BERCO = {

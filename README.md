@@ -113,7 +113,7 @@ Todos os arquivos têm `"versao": 1`, datas ISO com `-03:00` e `null` para valor
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| `agora.json` | Situação atual: resumo, navios, berços, agenda e status de cada fonte |
+| `agora.json` | Situação atual: resumo, navios (com `movimentacao`: total, movimentado e restante por navio e por carga, calculados do total e do percentual do lineup da Vports), berços, agenda e status de cada fonte |
 | `visitas/AAAA-MM.json` | Histórico de visitas de navios por mês do primeiro avistamento |
 | `bercos/AAAA-MM.json` | Status de cada berço, uma foto por hora |
 | `diario/AAAA.json` | Agregados por dia: máximos, atracações, espera, ocupação e toneladas |

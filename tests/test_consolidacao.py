@@ -3,8 +3,10 @@ import json
 
 import httpx
 
-from coletor.consolidacao import montar_agora, programacao_da_duv
+from coletor.consolidacao import montar_agora, montar_movimentacao, programacao_da_duv
 from coletor.fontes import ResultadoFonte, coletar_todas
+from coletor.parser_lineup import NavioLineup
+from coletor.tipos import Json
 from tests.conftest import AGORA, Servidor, ler_amostra, sem_pausa
 from tests.contrato import validar_agora
 
@@ -117,3 +119,94 @@ def test_fonte_pcn_com_falha_mantem_navios_anteriores(
     servidor.respostas["esperados"] = httpx.Response(500)
     novos = montar_agora(resultados(cliente), copy.deepcopy(anterior), AGORA)
     assert novos["resumo"]["esperados"] == 21
+
+
+def _linha(*cargas: Json) -> NavioLineup:
+    return NavioLineup(secao="atracado", programacao="2026000001", navio="X", cargas=list(cargas))
+
+
+def _carga(quantidade: float | None, pct: float | None, operador: str | None = None) -> Json:
+    return {
+        "operador": operador,
+        "mercadoria": "Aço",
+        "quantidade": quantidade,
+        "progresso_pct": pct,
+    }
+
+
+def _pcn(*unidades: str | None) -> list[Json]:
+    return [{"quantidade": 1, "unidade": unidade} for unidade in unidades]
+
+
+def test_movimentacao_do_ethra_gold_da_amostra(cliente: httpx.Client) -> None:
+    navios = montar_agora(resultados(cliente), None, AGORA)["navios"]
+    ethra = next(n for n in navios if n["programacao"] == "2026057753")
+    movimentacao = ethra["movimentacao"]
+    assert movimentacao["total"] == 9664
+    assert movimentacao["movimentado"] == 5764
+    assert movimentacao["restante"] == 3900
+    assert movimentacao["progresso_pct"] == 59.64
+    assert movimentacao["cargas"][0]["movimentado"] == 5764
+    assert ethra["progresso_pct"] == 59.64
+
+
+def test_movimentacao_de_duas_cargas_soma_e_pondera() -> None:
+    linha = _linha(_carga(1000, 50), _carga(3000, 10))
+    resultado = montar_movimentacao(linha, _pcn("t", "t")) or {}
+    assert resultado["total"] == 4000
+    assert resultado["movimentado"] == 800
+    assert resultado["restante"] == 3200
+    assert resultado["progresso_pct"] == 20
+    assert resultado["unidade"] == "t"
+
+
+def test_movimentacao_carga_sem_percentual_sem_quantidade_e_acima_de_cem() -> None:
+    linha = _linha(_carga(500, None), _carga(None, 40), _carga(200, 130), _carga(0, 50))
+    resultado = montar_movimentacao(linha, _pcn("t")) or {}
+    sem_percentual, sem_quantidade, acima, zerada = resultado["cargas"]
+    assert sem_percentual["total"] == 500
+    assert sem_percentual["movimentado"] is None
+    assert sem_percentual["restante"] is None
+    assert sem_quantidade["total"] is None
+    assert sem_quantidade["progresso_pct"] == 40
+    assert acima["movimentado"] == 200
+    assert acima["restante"] == 0
+    assert acima["progresso_pct"] == 100
+    assert zerada["total"] is None
+    assert resultado["total"] == 200
+    assert resultado["movimentado"] == 200
+
+
+def test_movimentacao_unidades_mistas_ficam_sem_unidade() -> None:
+    linha = _linha(_carga(10, 50), _carga(20, 50))
+    assert (montar_movimentacao(linha, _pcn("t", "un")) or {})["unidade"] is None
+    assert (montar_movimentacao(linha, _pcn(None)) or {})["unidade"] is None
+
+
+def test_movimentacao_sem_carga_valida_e_nula() -> None:
+    assert montar_movimentacao(_linha(_carga(None, 50), _carga(10, None)), _pcn("t")) is None
+    assert montar_movimentacao(_linha(), []) is None
+
+
+def test_movimentacao_normaliza_operador() -> None:
+    linha = _linha(_carga(10, 50, "MULTILIFT LOGISTICA LTDA 12.345.678/0001-90."))
+    resultado = montar_movimentacao(linha, _pcn("t")) or {}
+    assert resultado["cargas"][0]["operador"] == "MULTILIFT LOGISTICA LTDA"
+
+
+def test_lineup_fora_do_ar_mantem_movimentacao_anterior(
+    cliente: httpx.Client, servidor: Servidor
+) -> None:
+    anterior = montar_agora(resultados(cliente), None, AGORA)
+    servidor.respostas["lineup"] = httpx.Response(500)
+    novos = montar_agora(resultados(cliente), anterior, AGORA)
+    por_duv = {n["duv"]: n for n in anterior["navios"]}
+    assert any(n["movimentacao"] is not None for n in novos["navios"])
+    for navio in novos["navios"]:
+        assert navio["movimentacao"] == por_duv[navio["duv"]]["movimentacao"]
+
+
+def test_movimentacao_e_idempotente(cliente: httpx.Client) -> None:
+    primeira = montar_agora(resultados(cliente), None, AGORA)
+    segunda = montar_agora(resultados(cliente), None, AGORA)
+    assert json.dumps(primeira, sort_keys=True) == json.dumps(segunda, sort_keys=True)
