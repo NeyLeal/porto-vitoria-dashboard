@@ -37,7 +37,7 @@
       "tempo_atracado_h": null,
       "terminal": "Vitória",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
@@ -67,7 +67,7 @@
       "tempo_atracado_h": null,
       "terminal": "Outros",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
@@ -97,7 +97,7 @@
       "tempo_atracado_h": null,
       "terminal": "Vitória",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
@@ -127,7 +127,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
@@ -157,7 +157,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
@@ -187,7 +187,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "PENNANT ALL FLAGS AGENCIAMENTO LTDA",
@@ -217,7 +217,7 @@
       "tempo_atracado_h": null,
       "terminal": "TVV",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "WILSON SONS SHIPPING SERVICES LTDA",
@@ -247,7 +247,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "HMS BRASIL AGENCIAMENTOS MARITIMOS LTDA",
@@ -277,13 +277,13 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "WILSON SONS SHIPPING SERVICES LTDA",
       "atracou": null,
       "bandeira": "Brasil",
-      "berco": "201",
+      "berco": "202",
       "cais": "Capuaba",
       "cargas": [
         {
@@ -307,13 +307,13 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
       "atracou": null,
       "bandeira": "Malta",
-      "berco": "207",
+      "berco": "201",
       "cais": "Capuaba",
       "cargas": [
         {
@@ -337,7 +337,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
@@ -367,7 +367,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "WILHELMSEN PORT SERVICES BRASIL LTDA",
@@ -404,10 +404,10 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
-      "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA.",
+      "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
       "atracou": null,
       "bandeira": "Panamá",
       "berco": "203",
@@ -441,7 +441,7 @@
       "tempo_atracado_h": null,
       "terminal": "TVV",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
@@ -471,7 +471,7 @@
       "tempo_atracado_h": null,
       "terminal": "Paul",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "HMS BRASIL AGENCIAMENTOS MARITIMOS LTDA",
@@ -501,7 +501,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
@@ -531,10 +531,10 @@
       "tempo_atracado_h": null,
       "terminal": "Paul",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
-      "agencia": "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA 02.378.779/0009-66",
+      "agencia": "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA",
       "atracou": "2026-12-08T10:10:00-03:00",
       "bandeira": "Brasil",
       "berco": "204",
@@ -561,7 +561,7 @@
       "tempo_atracado_h": null,
       "terminal": "TVV",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "WILSON SONS SHIPPING SERVICES LTDA",
@@ -591,7 +591,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
@@ -621,7 +621,7 @@
       "tempo_atracado_h": null,
       "terminal": "Vitória",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
@@ -651,7 +651,7 @@
       "tempo_atracado_h": null,
       "terminal": "Vitória",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "UNIPORT AGÊNCIA MARÍTIMA LTDA EPP",
@@ -681,13 +681,13 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
       "atracou": null,
       "bandeira": "Antígua e Barbuda",
-      "berco": "202",
+      "berco": "207",
       "cais": "Capuaba",
       "cargas": [
         {
@@ -711,7 +711,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
@@ -741,7 +741,7 @@
       "tempo_atracado_h": null,
       "terminal": "Vitória",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
@@ -771,7 +771,7 @@
       "tempo_atracado_h": null,
       "terminal": "Vitória",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "FERTIMPORT S/A",
@@ -808,7 +808,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "UNIMAR AGENCIAMENTOS MARITIMOS LTDA",
@@ -838,10 +838,10 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
-      "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA.",
+      "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
       "atracou": null,
       "bandeira": "Libéria",
       "berco": "203",
@@ -875,7 +875,7 @@
       "tempo_atracado_h": null,
       "terminal": "TVV",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "WILHELMSEN PORT SERVICES BRASIL LTDA",
@@ -905,7 +905,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     },
     {
       "agencia": "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA",
@@ -935,7 +935,7 @@
       "tempo_atracado_h": null,
       "terminal": "TVV",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+      "visto_ultimo_em": "2026-12-09T12:50:27-03:00"
     }
   ]
 }
