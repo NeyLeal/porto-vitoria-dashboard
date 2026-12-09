@@ -307,6 +307,16 @@ h3 {
   color: #4c1d95;
 }
 
+.etiqueta-verde-agua {
+  background: #ccfbf1;
+  color: #134e4a;
+}
+
+.etiqueta-pessego {
+  background: #ffedd5;
+  color: #7c2d12;
+}
+
 .filtros {
   display: flex;
   flex-wrap: wrap;
@@ -654,13 +664,14 @@ tbody tr:hover td {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: var(--espaco-1);
 }
 
-.situacao-sentido {
-  font-size: 0.75rem;
-  color: var(--texto-suave);
-  line-height: 1.25;
+.situacao-sentidos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--espaco-1);
 }
 
 .dica {

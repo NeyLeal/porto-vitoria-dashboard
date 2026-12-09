@@ -9,7 +9,7 @@ import {
   ROTULO_STATUS_BERCO,
   TOM_SITUACAO,
   TOM_STATUS_BERCO,
-  descreverSentido,
+  listarSentidos,
   resumirCargas,
 } from '../componentes/rotulos';
 import { COLUNA_AGENCIA, COLUNA_OPERADOR, Tabela, numerica } from '../componentes/Tabela';
@@ -80,7 +80,7 @@ export function Agora({ agora, filtros, onFiltros }: Props) {
               <Situacao
                 texto={ROTULO_SITUACAO[navio.situacao]}
                 tom={TOM_SITUACAO[navio.situacao]}
-                sentido={descreverSentido(navio.cargas)}
+                sentidos={listarSentidos(navio.cargas)}
               />,
               navio.terminal ?? SEM_VALOR,
               navio.berco ?? SEM_VALOR,

@@ -1,6 +1,7 @@
 import { formatarPorcentagem, SEM_VALOR } from '../dominio/formato';
+import { ROTULO_SENTIDO, TOM_SENTIDO, type Sentido } from './rotulos';
 
-export type TomEtiqueta = 'azul' | 'amarelo' | 'verde' | 'cinza' | 'roxo';
+export type TomEtiqueta = 'azul' | 'amarelo' | 'verde' | 'cinza' | 'roxo' | 'verde-agua' | 'pessego';
 
 interface PropsEtiqueta {
   texto: string;
@@ -20,14 +21,20 @@ export function Etiqueta({ texto, tom, icone }: PropsEtiqueta) {
 interface PropsSituacao {
   texto: string;
   tom: TomEtiqueta;
-  sentido: string | null;
+  sentidos: readonly Sentido[];
 }
 
-export function Situacao({ texto, tom, sentido }: PropsSituacao) {
+export function Situacao({ texto, tom, sentidos }: PropsSituacao) {
   return (
     <span className="situacao">
       <Etiqueta texto={texto} tom={tom} />
-      {sentido !== null && <span className="situacao-sentido">{sentido}</span>}
+      {sentidos.length > 0 && (
+        <span className="situacao-sentidos">
+          {sentidos.map((sentido) => (
+            <Etiqueta key={sentido} texto={ROTULO_SENTIDO[sentido]} tom={TOM_SENTIDO[sentido]} />
+          ))}
+        </span>
+      )}
     </span>
   );
 }

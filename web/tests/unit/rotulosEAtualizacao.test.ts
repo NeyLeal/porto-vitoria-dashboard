@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { descreverSentido, resumirCargas } from '../../src/componentes/rotulos';
+import {
+  listarSentidos,
+  resumirCargas,
+  ROTULO_SENTIDO,
+  TOM_SENTIDO,
+  TOM_SITUACAO,
+  TOM_SITUACAO_ITEM,
+} from '../../src/componentes/rotulos';
 import type { Carga } from '../../src/dados/tipos';
 import {
   atualizacaoNecessaria,
@@ -30,19 +37,34 @@ describe('resumirCargas', () => {
   });
 });
 
-describe('descreverSentido', () => {
-  it('descreve um sentido', () => {
-    expect(descreverSentido([carga('embarque', 'A', 1)])).toBe('Embarque');
-    expect(descreverSentido([carga('desembarque', 'A', 1)])).toBe('Desembarque');
+describe('listarSentidos', () => {
+  it('lista um sentido', () => {
+    expect(listarSentidos([carga('embarque', 'A', 1)])).toEqual(['embarque']);
+    expect(listarSentidos([carga('desembarque', 'A', 1)])).toEqual(['desembarque']);
   });
 
-  it('descreve os dois sentidos juntos', () => {
-    expect(descreverSentido([carga('desembarque', 'A', 1), carga('embarque', 'B', 1)])).toBe('Embarque e desembarque');
+  it('lista os dois sentidos sempre na mesma ordem', () => {
+    expect(listarSentidos([carga('desembarque', 'A', 1), carga('embarque', 'B', 1)])).toEqual(['embarque', 'desembarque']);
   });
 
-  it('não devolve nada sem sentido', () => {
-    expect(descreverSentido([])).toBeNull();
-    expect(descreverSentido([carga(null, 'A', 1)])).toBeNull();
+  it('nao devolve nada sem sentido', () => {
+    expect(listarSentidos([])).toEqual([]);
+    expect(listarSentidos([carga(null, 'A', 1)])).toEqual([]);
+  });
+});
+
+describe('tom e rotulo do sentido', () => {
+  it('usa verde-agua para embarque e pessego para desembarque', () => {
+    expect(TOM_SENTIDO.embarque).toBe('verde-agua');
+    expect(TOM_SENTIDO.desembarque).toBe('pessego');
+    expect(ROTULO_SENTIDO.embarque).toBe('Embarque');
+    expect(ROTULO_SENTIDO.desembarque).toBe('Desembarque');
+  });
+
+  it('nao repete tom ja usado nas situacoes', () => {
+    const usados = new Set<string>([...Object.values(TOM_SITUACAO), ...Object.values(TOM_SITUACAO_ITEM)]);
+    expect(usados.has(TOM_SENTIDO.embarque)).toBe(false);
+    expect(usados.has(TOM_SENTIDO.desembarque)).toBe(false);
   });
 });
 

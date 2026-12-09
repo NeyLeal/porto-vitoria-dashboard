@@ -43,16 +43,27 @@ export function resumirCargas(cargas: readonly Carga[]): string {
     .join('; ');
 }
 
-export function descreverSentido(cargas: readonly Carga[]): string | null {
-  const embarque = cargas.some((carga) => carga.operacao === 'embarque');
-  const desembarque = cargas.some((carga) => carga.operacao === 'desembarque');
-  if (embarque && desembarque) {
-    return 'Embarque e desembarque';
+export type Sentido = 'embarque' | 'desembarque';
+
+export const ROTULO_SENTIDO: Record<Sentido, string> = {
+  embarque: 'Embarque',
+  desembarque: 'Desembarque',
+};
+
+export const TOM_SENTIDO: Record<Sentido, TomEtiqueta> = {
+  embarque: 'verde-agua',
+  desembarque: 'pessego',
+};
+
+export function listarSentidos(cargas: readonly Carga[]): Sentido[] {
+  const sentidos: Sentido[] = [];
+  if (cargas.some((carga) => carga.operacao === 'embarque')) {
+    sentidos.push('embarque');
   }
-  if (embarque) {
-    return 'Embarque';
+  if (cargas.some((carga) => carga.operacao === 'desembarque')) {
+    sentidos.push('desembarque');
   }
-  return desembarque ? 'Desembarque' : null;
+  return sentidos;
 }
 
 export const TOM_SITUACAO: Record<Situacao, TomEtiqueta> = {
