@@ -11,14 +11,14 @@
       "berco": "101",
       "descricao": "BALSA TS6",
       "fim": "2026-12-11T17:00:00-03:00",
-      "inicio": "2026-12-09T17:00:00-03:00",
+      "inicio": "2026-12-09T15:35:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "101",
       "descricao": "TS DESEJADO",
       "fim": "2026-12-11T17:00:00-03:00",
-      "inicio": "2026-12-09T17:00:00-03:00",
+      "inicio": "2026-12-09T15:35:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -32,14 +32,14 @@
       "berco": "102",
       "descricao": "TS 8",
       "fim": "2026-12-11T16:00:00-03:00",
-      "inicio": "2026-12-09T15:00:00-03:00",
+      "inicio": "2026-12-09T16:40:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "102",
       "descricao": "TS PEREGRINO",
       "fim": "2026-12-11T16:00:00-03:00",
-      "inicio": "2026-12-09T15:00:00-03:00",
+      "inicio": "2026-12-09T16:40:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -234,29 +234,29 @@
   ],
   "bercos": [
     {
-      "atracacao": null,
+      "atracacao": "2175-0/2026",
       "carga_sentido": null,
       "codigo": "101",
       "fim": null,
-      "inicio": null,
+      "inicio": "2026-12-09T15:35:00-03:00",
       "motivo": null,
-      "navio": null,
+      "navio": "TS DESEJADO",
       "nome": "101 - Vitória (Carga Geral)",
       "observacao": null,
       "porto": "1",
-      "status": "disponivel",
+      "status": "atracado",
       "terminal": "Vitória",
       "x": -40.336154,
       "y": -20.322312
     },
     {
-      "atracacao": "2165-0/2026",
+      "atracacao": "2173-0/2026",
       "carga_sentido": null,
       "codigo": "102",
       "fim": null,
-      "inicio": "2026-12-09T07:00:00-03:00",
+      "inicio": "2026-12-09T16:40:00-03:00",
       "motivo": null,
-      "navio": "MACAÉ",
+      "navio": "TS PEREGRINO",
       "nome": "102 - Vitória (Carga Geral)",
       "observacao": null,
       "porto": "1",
@@ -522,8 +522,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-09T18:08:26-03:00",
-  "fonte_atualizada_em": "2026-12-09T18:08:28-03:00",
+  "coletado_em": "2026-12-09T18:38:46-03:00",
+  "fonte_atualizada_em": "2026-12-09T18:38:48-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -721,6 +721,140 @@
       "terminal": "Vitória"
     },
     {
+      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "atracacao": "2175-0/2026",
+      "atracou_em": "2026-12-09T15:55:00-03:00",
+      "bandeira": "Brasil",
+      "berco": "101",
+      "cais": "Vitoria",
+      "calado_chegada": "2/2",
+      "calado_saida": "2/2",
+      "cargas": [
+        {
+          "embalagem": null,
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        },
+        {
+          "embalagem": null,
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegada_barra": "2026-12-09T15:00:00-03:00",
+      "comprimento_m": 30,
+      "duv": "581602026",
+      "eta": null,
+      "navio": "TS DESEJADO",
+      "operador": null,
+      "programacao": "2026058160",
+      "progresso_pct": null,
+      "saida_prevista": "2026-12-11T17:00:00-03:00",
+      "situacao": "atracado",
+      "terminal": "Vitória"
+    },
+    {
+      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "atracacao": "2174-0/2026",
+      "atracou_em": "2026-12-09T15:55:00-03:00",
+      "bandeira": "Brasil",
+      "berco": "101",
+      "cais": "Vitoria",
+      "calado_chegada": "2/2",
+      "calado_saida": "2/2",
+      "cargas": [
+        {
+          "embalagem": "Outras",
+          "mercadoria": "Carga Geral Offshore",
+          "operacao": "desembarque",
+          "quantidade": 2000,
+          "unidade": "t"
+        }
+      ],
+      "chegada_barra": "2026-12-09T15:00:00-03:00",
+      "comprimento_m": 60,
+      "duv": "581642026",
+      "eta": null,
+      "navio": "BALSA TS6",
+      "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "programacao": "2026058164",
+      "progresso_pct": 0,
+      "saida_prevista": "2026-12-11T17:00:00-03:00",
+      "situacao": "atracado",
+      "terminal": "Vitória"
+    },
+    {
+      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "atracacao": "2173-0/2026",
+      "atracou_em": "2026-12-09T16:55:00-03:00",
+      "bandeira": "Brasil",
+      "berco": "102",
+      "cais": "Vitoria",
+      "calado_chegada": "2/2",
+      "calado_saida": "2/2",
+      "cargas": [
+        {
+          "embalagem": null,
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        },
+        {
+          "embalagem": null,
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegada_barra": "2026-12-09T14:00:00-03:00",
+      "comprimento_m": 27,
+      "duv": "584402026",
+      "eta": null,
+      "navio": "TS PEREGRINO",
+      "operador": null,
+      "programacao": "2026058440",
+      "progresso_pct": null,
+      "saida_prevista": "2026-12-11T16:00:00-03:00",
+      "situacao": "atracado",
+      "terminal": "Vitória"
+    },
+    {
+      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "atracacao": "2172-0/2026",
+      "atracou_em": "2026-12-09T16:55:00-03:00",
+      "bandeira": "Brasil",
+      "berco": "102",
+      "cais": "Vitoria",
+      "calado_chegada": "2/2",
+      "calado_saida": "2/2",
+      "cargas": [
+        {
+          "embalagem": "Outras",
+          "mercadoria": "Carga Geral Offshore",
+          "operacao": "desembarque",
+          "quantidade": 2000,
+          "unidade": "t"
+        }
+      ],
+      "chegada_barra": "2026-12-09T14:00:00-03:00",
+      "comprimento_m": 60,
+      "duv": "584422026",
+      "eta": null,
+      "navio": "TS 8",
+      "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "programacao": "2026058442",
+      "progresso_pct": 0,
+      "saida_prevista": "2026-12-11T16:00:00-03:00",
+      "situacao": "atracado",
+      "terminal": "Vitória"
+    },
+    {
       "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
       "atracacao": null,
       "atracou_em": null,
@@ -756,126 +890,6 @@
       "saida_prevista": "2026-12-14T11:00:00-03:00",
       "situacao": "na_barra",
       "terminal": "TVV"
-    },
-    {
-      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
-      "atracacao": null,
-      "atracou_em": null,
-      "bandeira": "Brasil",
-      "berco": "102",
-      "cais": "Vitoria",
-      "calado_chegada": "2/2",
-      "calado_saida": "2/2",
-      "cargas": [
-        {
-          "embalagem": null,
-          "mercadoria": null,
-          "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
-        }
-      ],
-      "chegada_barra": "2026-12-09T14:00:00-03:00",
-      "comprimento_m": 27,
-      "duv": "584402026",
-      "eta": null,
-      "navio": "TS PEREGRINO",
-      "operador": null,
-      "programacao": "2026058440",
-      "progresso_pct": null,
-      "saida_prevista": "2026-12-11T16:00:00-03:00",
-      "situacao": "na_barra",
-      "terminal": "Vitória"
-    },
-    {
-      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
-      "atracacao": null,
-      "atracou_em": null,
-      "bandeira": "Brasil",
-      "berco": "102",
-      "cais": "Vitoria",
-      "calado_chegada": "2/2",
-      "calado_saida": "2/2",
-      "cargas": [
-        {
-          "embalagem": "Outras",
-          "mercadoria": "Carga Geral Offshore",
-          "operacao": "desembarque",
-          "quantidade": 2000,
-          "unidade": "t"
-        }
-      ],
-      "chegada_barra": "2026-12-09T14:00:00-03:00",
-      "comprimento_m": 60,
-      "duv": "584422026",
-      "eta": null,
-      "navio": "TS 8",
-      "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
-      "programacao": "2026058442",
-      "progresso_pct": 0,
-      "saida_prevista": "2026-12-11T16:00:00-03:00",
-      "situacao": "na_barra",
-      "terminal": "Vitória"
-    },
-    {
-      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
-      "atracacao": null,
-      "atracou_em": null,
-      "bandeira": "Brasil",
-      "berco": "101",
-      "cais": "Vitoria",
-      "calado_chegada": "2/2",
-      "calado_saida": "2/2",
-      "cargas": [
-        {
-          "embalagem": null,
-          "mercadoria": null,
-          "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
-        }
-      ],
-      "chegada_barra": "2026-12-09T15:00:00-03:00",
-      "comprimento_m": 30,
-      "duv": "581602026",
-      "eta": null,
-      "navio": "TS DESEJADO",
-      "operador": null,
-      "programacao": "2026058160",
-      "progresso_pct": null,
-      "saida_prevista": "2026-12-11T17:00:00-03:00",
-      "situacao": "na_barra",
-      "terminal": "Vitória"
-    },
-    {
-      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
-      "atracacao": null,
-      "atracou_em": null,
-      "bandeira": "Brasil",
-      "berco": "101",
-      "cais": "Vitoria",
-      "calado_chegada": "2/2",
-      "calado_saida": "2/2",
-      "cargas": [
-        {
-          "embalagem": "Outras",
-          "mercadoria": "Carga Geral Offshore",
-          "operacao": "desembarque",
-          "quantidade": 2000,
-          "unidade": "t"
-        }
-      ],
-      "chegada_barra": "2026-12-09T15:00:00-03:00",
-      "comprimento_m": 60,
-      "duv": "581642026",
-      "eta": null,
-      "navio": "BALSA TS6",
-      "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
-      "programacao": "2026058164",
-      "progresso_pct": 0,
-      "saida_prevista": "2026-12-11T17:00:00-03:00",
-      "situacao": "na_barra",
-      "terminal": "Vitória"
     },
     {
       "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
@@ -1507,13 +1521,13 @@
     }
   ],
   "resumo": {
-    "atracados": 6,
-    "bercos_disponiveis": 11,
+    "atracados": 10,
+    "bercos_disponiveis": 10,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
     "esperados": 20,
-    "na_barra": 5
+    "na_barra": 1
   },
-  "verificado_em": "2026-12-09T18:23:47-03:00",
+  "verificado_em": "2026-12-09T18:38:46-03:00",
   "versao": 1
 }
