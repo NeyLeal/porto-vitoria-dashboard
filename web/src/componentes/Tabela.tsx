@@ -30,6 +30,12 @@ export const COLUNA_OPERADOR: ColunaDetalhada = {
   dica: 'Empresa que faz a carga e a descarga do navio, por exemplo MULTILIFT.',
 };
 
+export const COLUNA_PROGRESSO: ColunaDetalhada = {
+  rotulo: 'Progresso',
+  dica: 'Quanto da carga já foi movimentado e quanto falta, calculado a partir do total e do % informados pela Vports',
+  numerica: true,
+};
+
 interface Props {
   legenda: string;
   colunas: readonly Coluna[];

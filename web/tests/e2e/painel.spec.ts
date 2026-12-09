@@ -8,6 +8,7 @@ import {
   CARGA_HTML,
   criarAgora,
   criarAgoraComHorizontes,
+  criarAgoraComMovimentacao,
   criarAgoraComProgressos,
   criarAgoraComVerificacao,
   criarAgoraMalicioso,
@@ -331,6 +332,72 @@ test.describe('marca', () => {
     expect(favicon.status()).toBe(200);
     const externas = gravacao.urls.filter((url) => !url.startsWith('data:') && new URL(url).origin !== new URL(page.url()).origin && !url.startsWith(BASE_TESTE));
     expect(externas).toEqual([]);
+  });
+});
+
+test.describe('progresso com quantidades', () => {
+  const TELAS_QUANTIDADES = [
+    { hash: '#/agora', tabela: 'Navios por situação' },
+    { hash: '#/linha-do-tempo', tabela: 'Ocupação dos berços' },
+  ];
+  for (const tela of TELAS_QUANTIDADES) {
+    test(`mostra barra, quantidades e o que falta em ${tela.hash.slice(2)}`, async ({ page }) => {
+      await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComMovimentacao() });
+      await abrir(page, tela.hash);
+      const tabela = page.getByRole('table', { name: tela.tabela });
+      const celula = tabela.locator('.progresso-celula').filter({ hasText: '7.590 de 9.664 t' });
+      await expect(celula).toBeVisible();
+      await expect(celula.locator('.progresso-texto')).toHaveText('78,5%');
+      await expect(celula.getByText('Faltam 2.074 t')).toBeVisible();
+      const caixas = await celula.locator('.progresso, .progresso-linha').evaluateAll((nos) =>
+        nos.map((no) => {
+          const caixa = no.getBoundingClientRect();
+          return { topo: caixa.top, direita: caixa.right };
+        }),
+      );
+      expect(caixas).toHaveLength(3);
+      expect(caixas[0]?.topo ?? 0).toBeLessThan(caixas[1]?.topo ?? 0);
+      expect(caixas[1]?.topo ?? 0).toBeLessThan(caixas[2]?.topo ?? 0);
+      for (const caixa of caixas) {
+        expect(Math.abs(caixa.direita - (caixas[0]?.direita ?? 0))).toBeLessThanOrEqual(0.5);
+      }
+      await expect(tabela.getByText('Concluído').first()).toBeVisible();
+      const alturaBarra = await celula.locator('progress').evaluate((barra) => barra.getBoundingClientRect().height);
+      expect(alturaBarra).toBeGreaterThanOrEqual(8);
+      expect(alturaBarra).toBeLessThanOrEqual(10);
+    });
+  }
+
+  test('abre e fecha a lista de cargas pelo teclado', async ({ page }) => {
+    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComMovimentacao() });
+    await abrir(page, '#/agora');
+    const resumo = page.getByText('2 cargas');
+    await resumo.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Celulose: 5.764 de 9.664 t (59,6%)')).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Celulose: 5.764 de 9.664 t (59,6%)')).toBeHidden();
+  });
+
+  for (const largura of [1280, 1440]) {
+    test(`não cria rolagem lateral com quantidades em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComMovimentacao() });
+      await page.setViewportSize({ width: largura, height: 900 });
+      for (const hash of ['#/agora', '#/linha-do-tempo']) {
+        await abrir(page, hash);
+        const medidas = await page.locator('.tabela-rolagem').first().evaluate((e) => ({ rolagem: e.scrollWidth, cliente: e.clientWidth }));
+        expect(medidas.rolagem).toBeLessThanOrEqual(medidas.cliente);
+      }
+    });
+  }
+
+  test('não tem violações de acessibilidade com quantidades', async ({ page }) => {
+    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComMovimentacao() });
+    for (const hash of ['#/agora', '#/linha-do-tempo']) {
+      await abrir(page, hash);
+      const resultado = await new AxeBuilder({ page }).analyze();
+      expect(resultado.violations).toEqual([]);
+    }
   });
 });
 
@@ -775,6 +842,15 @@ test.describe('capturas', () => {
         await page.setViewportSize({ width: largura, height: altura });
         await abrir(page, tela.hash);
         await page.screenshot({ path: join(pasta ?? '.', `captura-progresso-${nome}-${tela.nome}.png`), fullPage: true });
+      });
+    }
+    for (const tela of [{ hash: '#/agora', nome: 'agora' }, { hash: '#/linha-do-tempo', nome: 'linha-do-tempo' }]) {
+      test(`captura ${nome} das quantidades em ${tela.nome}`, async ({ page }) => {
+        await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComMovimentacao() });
+        await page.setViewportSize({ width: largura, height: altura });
+        await abrir(page, tela.hash);
+        await page.getByText('2 cargas').first().click();
+        await page.screenshot({ path: join(pasta ?? '.', `captura-quantidades-${nome}-${tela.nome}.png`), fullPage: true });
       });
     }
     for (const periodo of [{ rotulo: 'Próximos 30 dias', nome: '30' }, { rotulo: 'Tudo o que houver', nome: 'tudo' }]) {
