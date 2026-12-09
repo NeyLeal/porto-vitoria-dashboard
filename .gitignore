@@ -9,3 +9,5 @@ web/dist/
 .env
 *.log
 .DS_Store
+.coverage
+htmlcov/

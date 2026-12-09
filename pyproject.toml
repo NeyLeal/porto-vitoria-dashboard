@@ -1,0 +1,32 @@
+[project]
+name = "porto-vitoria-coletor"
+version = "1.0.0"
+requires-python = ">=3.13"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "C4", "PL", "RUF", "S", "PT"]
+ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "PT018", "S105", "S106", "S108"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+files = ["coletor"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+
+[tool.coverage.run]
+source = ["coletor"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
