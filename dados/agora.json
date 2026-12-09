@@ -522,8 +522,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-09T19:39:26-03:00",
-  "fonte_atualizada_em": "2026-12-09T19:39:27-03:00",
+  "coletado_em": "2026-12-09T20:09:41-03:00",
+  "fonte_atualizada_em": "2026-12-09T20:09:43-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -555,6 +555,23 @@
       "comprimento_m": 180,
       "duv": "577532026",
       "eta": null,
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Bobinas de aços inoxidáveis",
+            "movimentado": 7590,
+            "operador": "Multilift",
+            "progresso_pct": 78.54,
+            "restante": 2074,
+            "total": 9664
+          }
+        ],
+        "movimentado": 7590,
+        "progresso_pct": 78.54,
+        "restante": 2074,
+        "total": 9664,
+        "unidade": "t"
+      },
       "navio": "ETHRA GOLD",
       "operador": "MULTILIFT LOGÍSTICA LTDA",
       "programacao": "2026057753",
@@ -585,6 +602,23 @@
       "comprimento_m": 127,
       "duv": "559612026",
       "eta": null,
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Tubos de ferro ou aço",
+            "movimentado": 0,
+            "operador": "TVV",
+            "progresso_pct": 0,
+            "restante": 1385,
+            "total": 1385
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 1385,
+        "total": 1385,
+        "unidade": "t"
+      },
       "navio": "UAL COLOGNE",
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026055961",
@@ -615,6 +649,23 @@
       "comprimento_m": 146,
       "duv": "450692026",
       "eta": null,
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Carga Geral Offshore",
+            "movimentado": 0,
+            "operador": "POSEIDON",
+            "progresso_pct": 0,
+            "restante": 2000,
+            "total": 2000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 2000,
+        "total": 2000,
+        "unidade": "t"
+      },
       "navio": "SAPURA JADE",
       "operador": "POSEIDON MARÍTIMA LTDA",
       "programacao": "2026045069",
@@ -645,6 +696,23 @@
       "comprimento_m": 209,
       "duv": "575602026",
       "eta": null,
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Conteiner Vazio",
+            "movimentado": 0,
+            "operador": "TVV",
+            "progresso_pct": 0,
+            "restante": 15400,
+            "total": 15400
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 15400,
+        "total": 15400,
+        "unidade": null
+      },
       "navio": "LOG-IN DISCOVERY (REB S/L)",
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026057560",
@@ -675,6 +743,23 @@
       "comprimento_m": 146,
       "duv": "528472026",
       "eta": null,
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Carga Geral Offshore",
+            "movimentado": 0,
+            "operador": "LOTUS",
+            "progresso_pct": 0,
+            "restante": 2000,
+            "total": 2000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 2000,
+        "total": 2000,
+        "unidade": "t"
+      },
       "navio": "SAPURA TOPAZIO (REB)",
       "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
       "programacao": "2026052847",
@@ -712,6 +797,7 @@
       "comprimento_m": 56,
       "duv": "2165-0/2026",
       "eta": null,
+      "movimentacao": null,
       "navio": "MACAÉ",
       "operador": null,
       "programacao": null,
@@ -749,6 +835,7 @@
       "comprimento_m": 27,
       "duv": "584402026",
       "eta": null,
+      "movimentacao": null,
       "navio": "TS PEREGRINO",
       "operador": null,
       "programacao": "2026058440",
@@ -779,6 +866,23 @@
       "comprimento_m": 60,
       "duv": "584422026",
       "eta": null,
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Carga Geral Offshore",
+            "movimentado": 0,
+            "operador": "LOTUS",
+            "progresso_pct": 0,
+            "restante": 2000,
+            "total": 2000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 2000,
+        "total": 2000,
+        "unidade": "t"
+      },
       "navio": "TS 8",
       "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
       "programacao": "2026058442",
@@ -816,6 +920,7 @@
       "comprimento_m": 30,
       "duv": "581602026",
       "eta": null,
+      "movimentacao": null,
       "navio": "TS DESEJADO",
       "operador": null,
       "programacao": "2026058160",
@@ -846,6 +951,23 @@
       "comprimento_m": 60,
       "duv": "581642026",
       "eta": null,
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Carga Geral Offshore",
+            "movimentado": 0,
+            "operador": "LOTUS",
+            "progresso_pct": 0,
+            "restante": 2000,
+            "total": 2000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 2000,
+        "total": 2000,
+        "unidade": "t"
+      },
       "navio": "BALSA TS6",
       "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
       "programacao": "2026058164",
@@ -883,6 +1005,23 @@
       "comprimento_m": 227,
       "duv": "568582026",
       "eta": null,
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Conteiner Vazio",
+            "movimentado": 0,
+            "operador": "TVV",
+            "progresso_pct": 0,
+            "restante": 2876,
+            "total": 2876
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 2876,
+        "total": 2876,
+        "unidade": null
+      },
       "navio": "GREEN KOTKA",
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026056858",
@@ -913,6 +1052,23 @@
       "comprimento_m": 183,
       "duv": "574602026",
       "eta": "2026-12-10T00:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Óleo diesel",
+            "movimentado": 0,
+            "operador": "OTAMERICA",
+            "progresso_pct": 0,
+            "restante": 16000,
+            "total": 16000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 16000,
+        "total": 16000,
+        "unidade": "t"
+      },
       "navio": "MAERSK KATALIN",
       "operador": "OTAMERICA TERMINAIS LTDA",
       "programacao": "2026057460",
@@ -950,6 +1106,31 @@
       "comprimento_m": 200,
       "duv": "567992026",
       "eta": "2026-12-10T06:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Maquinas e equipamentos industriais",
+            "movimentado": 0,
+            "operador": "POSEIDON OPERADORA",
+            "progresso_pct": 0,
+            "restante": 257,
+            "total": 257
+          },
+          {
+            "mercadoria": "Automovel",
+            "movimentado": 0,
+            "operador": "POSEIDON OPERADORA",
+            "progresso_pct": 0,
+            "restante": 1141,
+            "total": 1141
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 1398,
+        "total": 1398,
+        "unidade": null
+      },
       "navio": "MORNING CAROL",
       "operador": "POSEIDON OPERADORA PORTUÁRIA LTDA",
       "programacao": "2026056799",
@@ -980,6 +1161,7 @@
       "comprimento_m": 93,
       "duv": "807/2026",
       "eta": "2026-12-10T06:00:00-03:00",
+      "movimentacao": null,
       "navio": "WILDEBEEST",
       "operador": null,
       "programacao": null,
@@ -1017,6 +1199,31 @@
       "comprimento_m": 183,
       "duv": "574482026",
       "eta": "2026-12-11T02:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Gasolina",
+            "movimentado": 0,
+            "operador": "OTAMERICA",
+            "progresso_pct": 0,
+            "restante": 13600,
+            "total": 13600
+          },
+          {
+            "mercadoria": "Óleo diesel",
+            "movimentado": 0,
+            "operador": "OTAMERICA",
+            "progresso_pct": 0,
+            "restante": 6500,
+            "total": 6500
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 20100,
+        "total": 20100,
+        "unidade": "t"
+      },
       "navio": "VORIAS",
       "operador": "OTAMERICA TERMINAIS LTDA",
       "programacao": "2026057448",
@@ -1047,6 +1254,23 @@
       "comprimento_m": 180,
       "duv": "564752026",
       "eta": "2026-12-11T04:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Malte",
+            "movimentado": 0,
+            "operador": "TVV",
+            "progresso_pct": 0,
+            "restante": 6000,
+            "total": 6000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 6000,
+        "total": 6000,
+        "unidade": "t"
+      },
       "navio": "STAITHES",
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026056475",
@@ -1084,6 +1308,23 @@
       "comprimento_m": 225,
       "duv": "585592026",
       "eta": "2026-12-12T02:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Conteiner Vazio",
+            "movimentado": 0,
+            "operador": "TVV",
+            "progresso_pct": 0,
+            "restante": 4520,
+            "total": 4520
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 4520,
+        "total": 4520,
+        "unidade": null
+      },
       "navio": "GREEN VITORIA",
       "operador": "LOG CONSULTING LTDA",
       "programacao": "2026058559",
@@ -1114,6 +1355,23 @@
       "comprimento_m": 182,
       "duv": "587382026",
       "eta": "2026-12-13T21:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Conteiner Vazio",
+            "movimentado": 0,
+            "operador": "TVV",
+            "progresso_pct": 0,
+            "restante": 22,
+            "total": 22
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 22,
+        "total": 22,
+        "unidade": null
+      },
       "navio": "LOG-IN PANTANAL (REB)",
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026058738",
@@ -1151,6 +1409,31 @@
       "comprimento_m": 200,
       "duv": "584672026",
       "eta": "2026-12-13T23:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Fertilizantes não especificados",
+            "movimentado": 0,
+            "operador": "LOG CONSULTING",
+            "progresso_pct": 0,
+            "restante": 2000,
+            "total": 2000
+          },
+          {
+            "mercadoria": "Nitrabor",
+            "movimentado": 0,
+            "operador": "LOG CONSULTING",
+            "progresso_pct": 0,
+            "restante": 8353,
+            "total": 8353
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 10353,
+        "total": 10353,
+        "unidade": "t"
+      },
       "navio": "SSI VIGILANT",
       "operador": "LOG CONSULTING LTDA",
       "programacao": "2026058467",
@@ -1181,6 +1464,23 @@
       "comprimento_m": 180,
       "duv": "562022026",
       "eta": "2026-12-14T20:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Fertilizantes não especificados",
+            "movimentado": 0,
+            "operador": "TVV",
+            "progresso_pct": 0,
+            "restante": 7000,
+            "total": 7000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 7000,
+        "total": 7000,
+        "unidade": "t"
+      },
       "navio": "ECO AVALON",
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026056202",
@@ -1211,6 +1511,23 @@
       "comprimento_m": 145,
       "duv": "574562026",
       "eta": "2026-12-15T08:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Malte",
+            "movimentado": 0,
+            "operador": "BUAIZ S/A INDÚSTRIA",
+            "progresso_pct": 0,
+            "restante": 8100,
+            "total": 8100
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 8100,
+        "total": 8100,
+        "unidade": "t"
+      },
       "navio": "DAHLIA",
       "operador": "BUAIZ SA INDÚSTRIA E COMÉRCIO",
       "programacao": "2026057456",
@@ -1241,6 +1558,23 @@
       "comprimento_m": 170,
       "duv": "581752026",
       "eta": "2026-12-16T01:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Soda Caustica (Hidróxido Sódio)",
+            "movimentado": 0,
+            "operador": "LIQUIPORT VILA VELHA",
+            "progresso_pct": 0,
+            "restante": 6000,
+            "total": 6000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 6000,
+        "total": 6000,
+        "unidade": "t"
+      },
       "navio": "BOW AGATHE",
       "operador": "LIQUIPORT VILA VELHA S/A",
       "programacao": "2026058175",
@@ -1271,6 +1605,23 @@
       "comprimento_m": 200,
       "duv": "567252026",
       "eta": "2026-12-16T20:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Ferro gusa",
+            "movimentado": 0,
+            "operador": "MULTILIFT",
+            "progresso_pct": 0,
+            "restante": 25000,
+            "total": 25000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 25000,
+        "total": 25000,
+        "unidade": "t"
+      },
       "navio": "SW SUNBRIGHT",
       "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
       "programacao": "2026056725",
@@ -1301,6 +1652,23 @@
       "comprimento_m": 229,
       "duv": "546392026",
       "eta": "2026-12-18T22:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Fertilizantes não especificados",
+            "movimentado": 0,
+            "operador": "TVV",
+            "progresso_pct": 0,
+            "restante": 25000,
+            "total": 25000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 25000,
+        "total": 25000,
+        "unidade": "t"
+      },
       "navio": "ALLIANCE DIVA",
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026054639",
@@ -1331,6 +1699,7 @@
       "comprimento_m": 180,
       "duv": "531372026",
       "eta": "2026-12-19T04:00:00-03:00",
+      "movimentacao": null,
       "navio": "VIKING BRASILIA",
       "operador": "POSEIDON OPERADORA PORTUÁRIA LTDA",
       "programacao": "2026053137",
@@ -1361,6 +1730,7 @@
       "comprimento_m": 139,
       "duv": "583532026",
       "eta": "2026-12-20T00:00:00-03:00",
+      "movimentacao": null,
       "navio": "ELLA",
       "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
       "programacao": "2026058353",
@@ -1391,6 +1761,23 @@
       "comprimento_m": 190,
       "duv": "563982026",
       "eta": "2026-12-20T08:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Malte",
+            "movimentado": 0,
+            "operador": "BUAIZ S/A INDÚSTRIA",
+            "progresso_pct": 0,
+            "restante": 4000,
+            "total": 4000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 4000,
+        "total": 4000,
+        "unidade": "t"
+      },
       "navio": "DRAWSKO",
       "operador": "BUAIZ SA INDÚSTRIA E COMÉRCIO",
       "programacao": "2026056398",
@@ -1421,6 +1808,23 @@
       "comprimento_m": 190,
       "duv": "565042026",
       "eta": "2026-12-21T05:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Fertilizantes não especificados",
+            "movimentado": 0,
+            "operador": "MULTILIFT",
+            "progresso_pct": 0,
+            "restante": 25174,
+            "total": 25174
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 25174,
+        "total": 25174,
+        "unidade": "t"
+      },
       "navio": "SAKAR",
       "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
       "programacao": "2026056504",
@@ -1451,6 +1855,23 @@
       "comprimento_m": 200,
       "duv": "584852026",
       "eta": "2026-12-21T06:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Automovel",
+            "movimentado": 0,
+            "operador": "LOG CONSULTING",
+            "progresso_pct": 0,
+            "restante": 1697,
+            "total": 1697
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 1697,
+        "total": 1697,
+        "unidade": "un"
+      },
       "navio": "BRASILIA HIGHWAY",
       "operador": "LOG CONSULTING LTDA",
       "programacao": "2026058485",
@@ -1481,6 +1902,23 @@
       "comprimento_m": 200,
       "duv": "587222026",
       "eta": "2026-12-22T12:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Concentrado de Espudomênio",
+            "movimentado": 0,
+            "operador": "Multilift",
+            "progresso_pct": 0,
+            "restante": 13000,
+            "total": 13000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 13000,
+        "total": 13000,
+        "unidade": "t"
+      },
       "navio": "LANGLOIS FUJIMARU",
       "operador": "MULTILIFT LOGÍSTICA LTDA",
       "programacao": "2026058722",
@@ -1511,6 +1949,23 @@
       "comprimento_m": 214,
       "duv": "555782026",
       "eta": "2026-12-29T06:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Automovel",
+            "movimentado": 0,
+            "operador": "POSEIDON OPERADORA",
+            "progresso_pct": 0,
+            "restante": 10,
+            "total": 10
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 10,
+        "total": 10,
+        "unidade": "un"
+      },
       "navio": "GRANDE NIGERIA",
       "operador": "POSEIDON OPERADORA PORTUÁRIA LTDA",
       "programacao": "2026055578",
@@ -1528,6 +1983,6 @@
     "esperados": 20,
     "na_barra": 1
   },
-  "verificado_em": "2026-12-09T19:54:32-03:00",
+  "verificado_em": "2026-12-09T20:09:41-03:00",
   "versao": 1
 }
