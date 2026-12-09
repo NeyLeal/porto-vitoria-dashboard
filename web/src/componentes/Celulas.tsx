@@ -23,7 +23,11 @@ interface PropsProgresso {
 
 export function Progresso({ valor }: PropsProgresso) {
   if (valor === null) {
-    return SEM_VALOR;
+    return (
+      <span className="progresso">
+        <span className="progresso-texto">{SEM_VALOR}</span>
+      </span>
+    );
   }
   const limitado = Math.min(100, Math.max(0, valor));
   return (

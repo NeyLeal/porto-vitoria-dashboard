@@ -135,6 +135,27 @@ export function criarAgora(): Record<string, unknown> {
   };
 }
 
+export const VALORES_PROGRESSO = [0, 10, 59.6, 100, null] as const;
+
+export function criarAgoraComProgressos(): Record<string, unknown> {
+  const agora = criarAgora();
+  const atracados = VALORES_PROGRESSO.map((valor, indice) =>
+    navio({
+      duv: `20${String(indice)}`,
+      situacao: 'atracado',
+      navio: `NAVIO PROGRESSO ${String(indice)}`,
+      berco: `20${String(indice)}`,
+      terminal: 'Vitória',
+      atracou_em: '2026-12-09T07:00:00-03:00',
+      saida_prevista: '2026-12-10T05:00:00-03:00',
+      progresso_pct: valor,
+      cargas: [carga('embarque', 'Celulose', 1000)],
+    }),
+  );
+  agora['navios'] = [...atracados, ...(agora['navios'] as Record<string, unknown>[])];
+  return agora;
+}
+
 export const VERIFICADO_ISO = '2026-12-09T13:50:00-03:00';
 
 export function criarAgoraComVerificacao(verificadoEm: string | null = VERIFICADO_ISO): Record<string, unknown> {

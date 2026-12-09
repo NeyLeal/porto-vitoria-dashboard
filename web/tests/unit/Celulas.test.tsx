@@ -24,6 +24,25 @@ describe('Celulas', () => {
     expect(screen.getByText('—')).toBeInTheDocument();
   });
 
+  it.each([0, 10, 59.6, 100])('mostra barra e texto no mesmo bloco para %s', (valor) => {
+    const { container } = render(<Progresso valor={valor} />);
+    const bloco = container.querySelector('.progresso');
+    expect(bloco).not.toBeNull();
+    expect(bloco?.querySelector('progress')).not.toBeNull();
+    expect(bloco?.querySelector('.progresso-texto')).toHaveTextContent(`${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(valor)}%`);
+  });
+
+  it('mostra 59,6% com vírgula', () => {
+    render(<Progresso valor={59.6} />);
+    expect(screen.getByText('59,6%')).toBeInTheDocument();
+  });
+
+  it('mostra o traço dentro do mesmo bloco do número, sem barra', () => {
+    const { container } = render(<Progresso valor={null} />);
+    expect(container.querySelector('.progresso .progresso-texto')).toHaveTextContent('—');
+    expect(container.querySelector('progress')).toBeNull();
+  });
+
   it('guarda o nome completo no title e mostra traço quando não há texto', () => {
     const nome = 'MULTILIFT OPERADOR PORTUÁRIO LTDA COM UM NOME MUITO LONGO PARA CABER EM UMA LINHA SÓ';
     const { rerender } = render(<TextoLongo texto={nome} />);
