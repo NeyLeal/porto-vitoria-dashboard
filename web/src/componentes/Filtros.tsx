@@ -6,6 +6,7 @@ export type CampoFiltro = 'periodo' | 'terminal' | 'carga' | 'sentido' | 'empres
 
 export const CAMPOS_NAVIOS: readonly CampoFiltro[] = ['terminal', 'carga', 'sentido', 'empresa'];
 export const CAMPOS_HISTORICO: readonly CampoFiltro[] = ['periodo', 'terminal', 'carga', 'sentido', 'empresa'];
+export const CAMPOS_FILA: readonly CampoFiltro[] = ['terminal', 'empresa'];
 export const CAMPOS_EMPRESA: readonly CampoFiltro[] = ['empresa'];
 
 interface Props {
