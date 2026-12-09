@@ -60,7 +60,7 @@ Ações usadas, fixadas por SHA completo:
 
 ## Coletor de dados
 
-O coletor lê seis páginas públicas da Vports (navios atracados, na barra e esperados, lineup, painel de berços e agenda de berços), normaliza os dados e grava arquivos JSON em `dados/`. Um workflow do GitHub Actions roda a cada 30 minutos e publica as mudanças em `main`.
+O coletor lê seis páginas públicas da Vports (navios atracados, na barra e esperados, lineup, painel de berços e agenda de berços), normaliza os dados e grava arquivos JSON em `dados/`. Um workflow do GitHub Actions roda a cada 15 minutos, nos minutos 7, 22, 37 e 52 de cada hora (fora dos minutos de pico do GitHub), e publica em `main`.
 
 ### Rodar localmente
 
@@ -70,6 +70,8 @@ Requer Python 3.13.
 python -m pip install -r requirements-dev.txt
 python -m coletor --dados dados
 ```
+
+A cada execução que leu pelo menos uma fonte, o coletor grava o sinal de vida: `verificado_em` em `agora.json` e `ultima_coleta` em `coleta.json`. `coletado_em` e `ultima_com_mudanca` só avançam quando os dados mudam. Se nenhuma fonte for lida, o sinal de vida não avança e os dados bons são mantidos.
 
 A opção `--respeitar-intervalo` não faz nada se a última coleta tiver menos de 30 minutos. Códigos de saída: `0` tudo certo, `1` alguma fonte falhou ou mudou de layout (os dados bons anteriores são mantidos), `2` arquivo de `dados/` ilegível.
 
@@ -86,7 +88,7 @@ A cobertura mínima é 85%. Os testes usam amostras reais em `tests/amostras/` e
 
 ### Workflow
 
-`.github/workflows/coletar.yml` roda a cada 30 minutos e também sob demanda. Ele só faz commit se algo em `dados/` mudou, com a mensagem `chore(dados): coleta AAAA-MM-DD HH:MM`. Se o coletor sair com código diferente de zero, os dados bons são publicados e o job termina em falha.
+`.github/workflows/coletar.yml` roda nos minutos 7, 22, 37 e 52 de cada hora e também sob demanda (aba Actions, workflow `coletar`, botão Run workflow, ou `gh workflow run coletar`). Como o sinal de vida muda a cada execução, há um commit por execução; ele só é feito se algo em `dados/` mudou, com a mensagem `chore(dados): coleta AAAA-MM-DD HH:MM`. Se o coletor sair com código diferente de zero, os dados bons são publicados e o job termina em falha.
 
 ### Estrutura de `dados/`
 

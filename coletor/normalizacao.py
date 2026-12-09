@@ -6,6 +6,8 @@ _TAGS = re.compile(r"<[^>]*>")
 _ESPACOS = re.compile(r"\s+")
 _QUANTIDADE = re.compile(r"^(-?\d+(?:[.,]\d+)*)\s*([A-Za-z]+)?$")
 _MILHAR = re.compile(r"^-?\d{1,3}(\.\d{3})+$")
+_SO_NUMERICO = re.compile(r"^[\d./\s-]+$")
+_SUFIXO_NUMERICO = re.compile(r"\s+[\d./-]*\d[\d./-]*$")
 
 
 def texto_limpo(bruto: str) -> str:
@@ -29,6 +31,17 @@ def sem_ponto_final(valor: str | None) -> str | None:
     if limpo.endswith("."):
         limpo = limpo[:-1]
     return ou_nulo(limpo)
+
+
+def normalizar_empresa(valor: str | None) -> str | None:
+    limpo = ou_nulo(valor)
+    if limpo is None or _SO_NUMERICO.match(limpo):
+        return None
+    anterior = None
+    while limpo != anterior:
+        anterior = limpo
+        limpo = _SUFIXO_NUMERICO.sub("", limpo.rstrip(". "))
+    return ou_nulo(limpo.rstrip(". "))
 
 
 def numero(valor: str | None) -> int | float | None:

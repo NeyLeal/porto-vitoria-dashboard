@@ -120,9 +120,11 @@ DIA = {
 
 
 def validar_agora(agora: Json) -> None:
+    opcionais = {"verificado_em": "iso!"} if "verificado_em" in agora else {}
     _campos(
         agora,
         {
+            **opcionais,
             "versao": int,
             "coletado_em": "iso!",
             "fonte_atualizada_em": "iso",

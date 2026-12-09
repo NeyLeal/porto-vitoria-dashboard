@@ -99,6 +99,15 @@ def _novo_estado(estado: Estado, resultados: dict[str, ResultadoFonte], agora: d
     sem_coleta_antes = {k: v for k, v in arquivos_do_estado(estado).items() if k != "coleta.json"}
     sem_coleta_depois = {k: v for k, v in arquivos_do_estado(novo).items() if k != "coleta.json"}
     mudou = sem_campos_volateis(sem_coleta_antes) != sem_campos_volateis(sem_coleta_depois)
+    lido = any(resultado.status == STATUS_OK for resultado in resultados.values())
+    if lido and not mudou and estado.agora is not None:
+        novo = Estado(
+            agora={**estado.agora, "verificado_em": para_iso(agora)},
+            visitas=estado.visitas,
+            bercos=estado.bercos,
+            diario=estado.diario,
+            indice=estado.indice,
+        )
     novo.coleta = _montar_coleta(resultados, estado.coleta, agora, mudou)
     return novo
 
@@ -124,8 +133,12 @@ def executar(
     novo = _novo_estado(estado, resultados, agora)
     antes = sem_campos_volateis(arquivos_do_estado(estado))
     depois_completo = arquivos_do_estado(novo)
-    if sem_campos_volateis(depois_completo) != antes:
+    leu_fonte = any(resultado.status == STATUS_OK for resultado in resultados.values())
+    if leu_fonte or sem_campos_volateis(depois_completo) != antes:
         alterados = gravar_alterados(raiz, depois_completo)
+    else:
+        alterados = []
+    if alterados:
         print(f"arquivos gravados: {len(alterados)}")
     else:
         print("sem mudanças em dados/")

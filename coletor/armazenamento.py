@@ -114,6 +114,7 @@ def sem_campos_volateis(arquivos: dict[str, Json]) -> dict[str, Json]:
     agora = limpos.get("agora.json")
     if agora is not None:
         agora.pop("coletado_em", None)
+        agora.pop("verificado_em", None)
         agora.pop("fonte_atualizada_em", None)
     coleta = limpos.get("coleta.json")
     if coleta is not None:

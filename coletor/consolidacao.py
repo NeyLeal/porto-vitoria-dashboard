@@ -2,7 +2,7 @@ import re
 from datetime import datetime, timedelta
 
 from coletor.fontes import STATUS_OK, ResultadoFonte
-from coletor.normalizacao import chave_nome
+from coletor.normalizacao import chave_nome, normalizar_empresa
 from coletor.parser_lineup import NavioLineup
 from coletor.parser_pcn import NavioPcn, PaginaPcn
 from coletor.tempo import de_iso, para_iso
@@ -151,6 +151,9 @@ def montar_navios(
         _enriquecer_com_lineup(navios, lineup.dados)
     else:
         _completar_com_anterior(navios, anterior)
+    for navio in navios:
+        navio["agencia"] = normalizar_empresa(navio.get("agencia"))
+        navio["operador"] = normalizar_empresa(navio.get("operador"))
     unicos: dict[str, Json] = {}
     for navio in sorted(navios, key=_chave_ordem):
         unicos.setdefault(str(navio["duv"]), navio)
@@ -187,7 +190,9 @@ def montar_agora(
         status: sum(1 for berco in bercos if berco["status"] == status)
         for status in ("disponivel", "manutencao", "indisponivel")
     }
-    return {
+    lido = any(resultado.status == STATUS_OK for resultado in resultados.values())
+    verificado_em = para_iso(agora) if lido else (anterior or {}).get("verificado_em")
+    agora_json: Json = {
         "versao": VERSAO,
         "coletado_em": para_iso(agora),
         "fonte_atualizada_em": _fonte_atualizada_em(resultados, anterior),
@@ -204,3 +209,6 @@ def montar_agora(
         "agenda_bercos": agenda,
         "fontes": {fonte: resultado.status for fonte, resultado in resultados.items()},
     }
+    if verificado_em is not None:
+        agora_json["verificado_em"] = verificado_em
+    return agora_json
