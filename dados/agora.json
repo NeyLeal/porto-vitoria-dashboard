@@ -206,7 +206,7 @@
     {
       "berco": "905",
       "descricao": "VORIAS",
-      "fim": "2026-12-13T12:00:00-03:00",
+      "fim": "2026-12-17T02:02:00-03:00",
       "inicio": "2026-12-11T02:01:00-03:00",
       "tipo": "atracacao"
     },
@@ -522,8 +522,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-09T14:36:08-03:00",
-  "fonte_atualizada_em": "2026-12-09T14:36:10-03:00",
+  "coletado_em": "2026-12-09T15:06:23-03:00",
+  "fonte_atualizada_em": "2026-12-09T15:06:25-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -835,16 +835,16 @@
           "unidade": null
         }
       ],
-      "chegada_barra": null,
+      "chegada_barra": "2026-12-09T15:00:00-03:00",
       "comprimento_m": 30,
       "duv": "581602026",
-      "eta": "2026-12-09T15:00:00-03:00",
+      "eta": null,
       "navio": "TS DESEJADO",
       "operador": null,
       "programacao": "2026058160",
       "progresso_pct": null,
       "saida_prevista": "2026-12-11T17:00:00-03:00",
-      "situacao": "esperado",
+      "situacao": "na_barra",
       "terminal": "Vitória"
     },
     {
@@ -865,16 +865,16 @@
           "unidade": "t"
         }
       ],
-      "chegada_barra": null,
+      "chegada_barra": "2026-12-09T15:00:00-03:00",
       "comprimento_m": 60,
       "duv": "581642026",
-      "eta": "2026-12-09T15:00:00-03:00",
+      "eta": null,
       "navio": "BALSA TS6",
       "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
       "programacao": "2026058164",
       "progresso_pct": 0,
       "saida_prevista": "2026-12-11T17:00:00-03:00",
-      "situacao": "esperado",
+      "situacao": "na_barra",
       "terminal": "Vitória"
     },
     {
@@ -986,9 +986,16 @@
       "cargas": [
         {
           "embalagem": "Granel Líquido",
+          "mercadoria": "Gasolina",
+          "operacao": "desembarque",
+          "quantidade": 13600,
+          "unidade": "t"
+        },
+        {
+          "embalagem": "Granel Líquido",
           "mercadoria": "Óleo diesel",
           "operacao": "desembarque",
-          "quantidade": 20100,
+          "quantidade": 6500,
           "unidade": "t"
         }
       ],
@@ -1000,7 +1007,7 @@
       "operador": "OTAMERICA TERMINAIS LTDA",
       "programacao": "2026057448",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-13T12:00:00-03:00",
+      "saida_prevista": "2026-12-17T02:02:00-03:00",
       "situacao": "esperado",
       "terminal": "Paul"
     },
@@ -1504,9 +1511,9 @@
     "bercos_disponiveis": 11,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
-    "esperados": 22,
-    "na_barra": 3
+    "esperados": 20,
+    "na_barra": 5
   },
-  "verificado_em": "2026-12-09T14:51:11-03:00",
+  "verificado_em": "2026-12-09T15:06:23-03:00",
   "versao": 1
 }
