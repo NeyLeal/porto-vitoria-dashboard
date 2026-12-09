@@ -1,19 +1,40 @@
+import { useEffect, useRef } from 'react';
 import type { DadosAgora } from '../dados/tipos';
 import {
   coletaAtrasada,
   descreverTempoRelativo,
   instanteVerificado,
   minutosDesde,
+  TITULO_BOTAO_ATUALIZAR,
 } from '../dominio/atualizacao';
 import { formatarHora } from '../dominio/formato';
 
 interface Props {
   agora: DadosAgora | null;
   agoraMs: number;
+  atualizando: boolean;
+  retorno: string | null;
   onAtualizar: () => void;
 }
 
-export function FaixaAtualizacao({ agora, agoraMs, onAtualizar }: Props) {
+export function FaixaAtualizacao({ agora, agoraMs, atualizando, retorno, onAtualizar }: Props) {
+  const botao = useRef<HTMLButtonElement>(null);
+  const tinhaFoco = useRef(false);
+
+  useEffect(() => {
+    if (!atualizando && tinhaFoco.current) {
+      tinhaFoco.current = false;
+      if (document.activeElement === document.body) {
+        botao.current?.focus();
+      }
+    }
+  }, [atualizando]);
+
+  const aoClicar = (): void => {
+    tinhaFoco.current = document.activeElement === botao.current;
+    onAtualizar();
+  };
+
   const verificado = agora === null ? null : instanteVerificado(agora);
   const minutos = minutosDesde(verificado, agoraMs);
   const atrasada = coletaAtrasada(minutos);
@@ -36,9 +57,23 @@ export function FaixaAtualizacao({ agora, agoraMs, onAtualizar }: Props) {
           <p>Vports atualizou às {formatarHora(agora.fonte_atualizada_em)}</p>
         )}
       </div>
-      <button type="button" onClick={onAtualizar}>
-        Atualizar agora
-      </button>
+      <div className="faixa-acao">
+        <button
+          ref={botao}
+          type="button"
+          className="faixa-botao"
+          disabled={atualizando}
+          aria-busy={atualizando}
+          title={TITULO_BOTAO_ATUALIZAR}
+          onClick={aoClicar}
+        >
+          {atualizando && <span className="girando" aria-hidden="true" />}
+          {atualizando ? 'Atualizando…' : 'Atualizar agora'}
+        </button>
+        <span className="faixa-retorno" role="status" aria-live="polite" aria-atomic="true">
+          {retorno}
+        </span>
+      </div>
     </section>
   );
 }

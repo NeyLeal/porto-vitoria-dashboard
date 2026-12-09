@@ -177,7 +177,7 @@ describe('tela Agora', () => {
 });
 
 describe('faixa de atualização', () => {
-  const estadoDaFaixa = (): HTMLElement => within(screen.getByRole('region', { name: 'Atualização dos dados' })).getByRole('status');
+  const estadoDaFaixa = (): HTMLElement => within(screen.getByRole('region', { name: 'Atualização dos dados' })).getAllByRole('status')[0] as HTMLElement;
 
   it('usa a hora da coleta quando o arquivo não traz verificação', async () => {
     montar();

@@ -117,7 +117,7 @@ test.describe('faixa de atualização', () => {
     await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() });
     for (const tela of TELAS) {
       await abrir(page, tela.hash);
-      await expect(page.getByRole('region', { name: 'Atualização dos dados' }).getByRole('status')).toContainText('Dados verificados às 13:50');
+      await expect(page.getByRole('region', { name: 'Atualização dos dados' }).getByRole('status').first()).toContainText('Dados verificados às 13:50');
       await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeVisible();
     }
   });
@@ -512,10 +512,160 @@ test.describe('Fila', () => {
   });
 });
 
+const SHA_E2E = 'b'.repeat(40);
+const BASE_SHA_E2E = `https://raw.githubusercontent.com/NeyLeal/porto-vitoria-dashboard/${SHA_E2E}/dados/`;
+const CABECALHO_CORS = { 'access-control-allow-origin': '*' };
+
+interface SimulacaoCommit {
+  status: number;
+  corpo: string;
+  atrasoMs?: number;
+  rotasSha?: Rotas;
+}
+
+async function simularCommit(page: Page, simulacao: SimulacaoCommit): Promise<{ chamadas: () => number }> {
+  let chamadas = 0;
+  await page.route('https://api.github.com/**', async (rota) => {
+    chamadas += 1;
+    if (simulacao.atrasoMs !== undefined) {
+      await new Promise((resolver) => setTimeout(resolver, simulacao.atrasoMs));
+    }
+    await rota.fulfill({
+      status: simulacao.status,
+      contentType: 'text/plain',
+      body: simulacao.corpo,
+      headers: CABECALHO_CORS,
+    });
+  });
+  await page.route(`${BASE_SHA_E2E}**`, async (rota) => {
+    const caminho = rota.request().url().slice(BASE_SHA_E2E.length);
+    const rotas = simulacao.rotasSha ?? {};
+    if (caminho in rotas) {
+      await rota.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(rotas[caminho]),
+        headers: CABECALHO_CORS,
+      });
+      return;
+    }
+    await rota.fulfill({ status: 404, body: 'nao encontrado', headers: CABECALHO_CORS });
+  });
+  return { chamadas: () => chamadas };
+}
+
+function rotasNovas(): Rotas {
+  return { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao('2026-12-09T13:58:00-03:00') };
+}
+
+function retornoDaFaixa(page: Page) {
+  return page.getByRole('region', { name: 'Atualização dos dados' }).getByRole('status').nth(1);
+}
+
+test.describe('Atualizar agora', () => {
+  test('mostra o carregando, ignora cliques repetidos e anuncia os dados novos', async ({ page }) => {
+    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() });
+    const commit = await simularCommit(page, { status: 200, corpo: SHA_E2E, atrasoMs: 700, rotasSha: rotasNovas() });
+    await abrir(page, '#/agora');
+    const botao = page.getByRole('button', { name: 'Atualizar agora' });
+    await botao.click();
+    const ocupado = page.getByRole('button', { name: /Atualizando/ });
+    await expect(ocupado).toBeDisabled();
+    await expect(ocupado).toHaveAttribute('aria-busy', 'true');
+    await ocupado.dispatchEvent('click');
+    await ocupado.dispatchEvent('click');
+    await expect(retornoDaFaixa(page)).toHaveText('Dados novos carregados (verificados às 13:58)');
+    await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
+    expect(commit.chamadas()).toBe(1);
+  });
+
+  test('devolve o foco ao botão depois de atualizar pelo teclado', async ({ page }) => {
+    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() });
+    await simularCommit(page, { status: 200, corpo: SHA_E2E, atrasoMs: 300, rotasSha: rotasNovas() });
+    await abrir(page, '#/agora');
+    await page.getByRole('button', { name: 'Atualizar agora' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(retornoDaFaixa(page)).toContainText('Dados novos carregados');
+    await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeFocused();
+  });
+
+  test('avisa a próxima coleta quando nada mudou', async ({ page }) => {
+    const rotas = { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() };
+    await preparar(page, rotas);
+    await simularCommit(page, { status: 200, corpo: SHA_E2E, rotasSha: rotas });
+    await abrir(page, '#/agora');
+    await page.getByRole('button', { name: 'Atualizar agora' }).click();
+    await expect(retornoDaFaixa(page)).toHaveText(
+      'Você já está com os dados mais recentes. Próxima coleta por volta de 14:05',
+    );
+  });
+
+  test('com a API limitada em 403 recarrega normalmente e sem mensagem de erro', async ({ page }) => {
+    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() });
+    const commit = await simularCommit(page, { status: 403, corpo: '{"message":"rate limit"}' });
+    await abrir(page, '#/agora');
+    await page.getByRole('button', { name: 'Atualizar agora' }).click();
+    await expect(retornoDaFaixa(page)).toContainText('Você já está com os dados mais recentes');
+    await expect(retornoDaFaixa(page)).not.toContainText('Não foi possível');
+    expect(commit.chamadas()).toBe(1);
+  });
+
+  test('em erro mostra a mensagem e mantém os dados na tela', async ({ page }) => {
+    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() });
+    await simularCommit(page, { status: 403, corpo: 'limite' });
+    await abrir(page, '#/agora');
+    await page.route('https://raw.githubusercontent.com/**', async (rota) => {
+      await rota.fulfill({ status: 500, body: 'erro', headers: CABECALHO_CORS });
+    });
+    await page.getByRole('button', { name: 'Atualizar agora' }).click();
+    await expect(retornoDaFaixa(page)).toHaveText('Não foi possível atualizar agora. Tente de novo em instantes.');
+    await expect(page.getByText('7 navios na lista')).toBeVisible();
+  });
+
+  for (const largura of LARGURAS_AXE) {
+    test(`sem violações sérias com a mensagem de retorno em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() });
+      await simularCommit(page, { status: 200, corpo: SHA_E2E, rotasSha: rotasNovas() });
+      await page.setViewportSize({ width: largura, height: 844 });
+      await abrir(page, '#/agora');
+      await page.getByRole('button', { name: 'Atualizar agora' }).click();
+      await expect(retornoDaFaixa(page)).toContainText('Dados novos carregados');
+      const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      const graves = resultado.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    });
+
+    test(`a mensagem de retorno cabe sem rolagem horizontal em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() });
+      await simularCommit(page, { status: 200, corpo: SHA_E2E, rotasSha: { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() } });
+      await page.setViewportSize({ width: largura, height: 844 });
+      await abrir(page, '#/agora');
+      await page.getByRole('button', { name: 'Atualizar agora' }).click();
+      await expect(retornoDaFaixa(page)).toContainText('Próxima coleta');
+      const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(estouro).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
 test.describe('capturas', () => {
   const pasta = process.env['CAPTURAS_DIR'];
   test.skip(pasta === undefined, 'defina CAPTURAS_DIR para gerar as capturas');
   for (const [nome, largura, altura] of [['desktop', 1280, 900], ['celular', 390, 844]] as const) {
+    for (const caso of [
+      { nome: 'dados-novos', rotas: rotasNovas() },
+      { nome: 'sem-novidade', rotas: { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() } },
+    ]) {
+      test(`captura ${nome} da mensagem ${caso.nome} do Atualizar agora`, async ({ page }) => {
+        await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() });
+        await simularCommit(page, { status: 200, corpo: SHA_E2E, rotasSha: caso.rotas });
+        await page.setViewportSize({ width: largura, height: altura });
+        await abrir(page, '#/agora');
+        await page.getByRole('button', { name: 'Atualizar agora' }).click();
+        await expect(retornoDaFaixa(page)).not.toBeEmpty();
+        await page.screenshot({ path: join(pasta ?? '.', `captura-atualizar-${caso.nome}-${nome}.png`), fullPage: false });
+      });
+    }
     for (const tela of TELAS) {
       test(`captura ${nome} de ${tela.titulo}`, async ({ page }) => {
         await preparar(page);

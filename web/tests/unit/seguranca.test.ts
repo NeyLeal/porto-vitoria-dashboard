@@ -46,6 +46,7 @@ describe('código-fonte', () => {
   it('não carrega recursos de terceiros fixos no código além dos links do rodapé', () => {
     const permitidos = new Set([
       'https://raw.githubusercontent.com',
+      'https://api.github.com',
       'https://vports.com.br',
       'https://github.com/NeyLeal/porto-vitoria-dashboard',
     ]);
@@ -59,6 +60,10 @@ describe('código-fonte', () => {
     const cliente = readFileSync(join(RAIZ_WEB, 'src', 'dados', 'cliente.ts'), 'utf8');
     expect(cliente).toContain("credentials: 'omit'");
     expect(cliente).toContain("referrerPolicy: 'no-referrer'");
+    const sha = readFileSync(join(RAIZ_WEB, 'src', 'dados', 'shaPrincipal.ts'), 'utf8');
+    expect(sha).toContain("credentials: 'omit'");
+    expect(sha).toContain("referrerPolicy: 'no-referrer'");
+    expect(sha).not.toMatch(/Authorization|token/i);
   });
 
   it('o index.html não tem scripts inline nem recursos externos', () => {

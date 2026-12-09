@@ -68,6 +68,16 @@ describe('montarCsp', () => {
     expect(csp).not.toContain('unsafe-eval');
   });
 
+  it('libera a API do GitHub só junto com o raw.githubusercontent.com e nenhuma outra origem', () => {
+    expect(montarCsp('https://raw.githubusercontent.com')).toContain(
+      "connect-src 'self' https://raw.githubusercontent.com https://api.github.com;",
+    );
+    expect(montarCsp('https://dados.exemplo.com')).not.toContain('api.github.com');
+    expect(montarCsp(null)).not.toContain('api.github.com');
+    const origens = montarCsp('https://raw.githubusercontent.com').match(/https:\/\/[^\s;]+/g);
+    expect(origens).toEqual(['https://raw.githubusercontent.com', 'https://api.github.com']);
+  });
+
   it('usa só a própria origem quando não há origem externa', () => {
     expect(montarCsp(null)).toContain("connect-src 'self';");
   });

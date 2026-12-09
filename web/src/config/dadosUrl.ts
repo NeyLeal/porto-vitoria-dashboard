@@ -1,6 +1,8 @@
 export const URL_PADRAO_PRODUCAO =
   'https://raw.githubusercontent.com/NeyLeal/porto-vitoria-dashboard/main/dados/';
 export const URL_PADRAO_DEV = '/dados/';
+export const ORIGEM_RAW_GITHUB = 'https://raw.githubusercontent.com';
+export const ORIGEM_API_GITHUB = 'https://api.github.com';
 
 export interface ResolucaoDadosUrl {
   url: string;
