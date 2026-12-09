@@ -522,8 +522,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-09T16:07:02-03:00",
-  "fonte_atualizada_em": "2026-12-09T16:07:04-03:00",
+  "coletado_em": "2026-12-09T17:07:48-03:00",
+  "fonte_atualizada_em": "2026-12-09T17:07:50-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -1514,6 +1514,6 @@
     "esperados": 20,
     "na_barra": 5
   },
-  "verificado_em": "2026-12-09T16:52:40-03:00",
+  "verificado_em": "2026-12-09T17:07:48-03:00",
   "versao": 1
 }
