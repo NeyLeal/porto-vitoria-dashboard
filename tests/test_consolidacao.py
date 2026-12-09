@@ -1,0 +1,98 @@
+import copy
+
+import httpx
+
+from coletor.consolidacao import montar_agora, programacao_da_duv
+from coletor.fontes import ResultadoFonte, coletar_todas
+from tests.conftest import AGORA, Servidor, sem_pausa
+from tests.contrato import validar_agora
+
+
+def resultados(cliente: httpx.Client) -> dict[str, ResultadoFonte]:
+    return coletar_todas(cliente, AGORA, sem_pausa)
+
+
+def test_programacao_derivada_da_duv() -> None:
+    assert programacao_da_duv("528472026") == "2026052847"
+    assert programacao_da_duv("798") is None
+    assert programacao_da_duv(None) is None
+
+
+def test_agora_das_amostras_segue_o_contrato(cliente: httpx.Client) -> None:
+    agora = montar_agora(resultados(cliente), None, AGORA)
+    validar_agora(agora)
+    assert agora["coletado_em"] == "2026-12-09T10:30:00-03:00"
+    assert agora["fonte_atualizada_em"] == "2026-12-09T10:11:02-03:00"
+    assert agora["resumo"]["atracados"] == 6
+    assert agora["resumo"]["na_barra"] == 3
+    assert agora["resumo"]["esperados"] == 21
+    assert agora["resumo"]["bercos_disponiveis"] == 11
+    assert len(agora["bercos"]) == 18
+    assert len(agora["agenda_bercos"]) == 21
+    assert agora["fontes"] == dict.fromkeys(agora["fontes"], "ok")
+
+
+def test_navios_sem_duplicidade_e_ordenados_por_situacao(cliente: httpx.Client) -> None:
+    navios = montar_agora(resultados(cliente), None, AGORA)["navios"]
+    chaves = [n["duv"] for n in navios]
+    assert len(chaves) == len(set(chaves))
+    ordem = [n["situacao"] for n in navios]
+    assert ordem == sorted(ordem, key=["atracado", "na_barra", "esperado"].index)
+
+
+def test_lineup_enriquece_navios_atracados(cliente: httpx.Client) -> None:
+    navios = montar_agora(resultados(cliente), None, AGORA)["navios"]
+    ethra = next(n for n in navios if n["duv"] == "577532026" or n["programacao"] == "2026057753")
+    assert ethra["progresso_pct"] == 59.64
+    assert ethra["saida_prevista"] == "2026-12-10T10:47:00-03:00"
+    assert ethra["atracou_em"] == "2026-12-07T10:55:00-03:00"
+
+
+def test_barra_antiga_com_mais_de_sessenta_dias_e_descartada(cliente: httpx.Client) -> None:
+    navios = montar_agora(resultados(cliente), None, AGORA)["navios"]
+    assert not any(
+        n["situacao"] == "na_barra" and (n["chegada_barra"] or "") < "2026-10" for n in navios
+    )
+
+
+def test_lineup_fora_do_ar_mantem_campos_do_agora_anterior(
+    cliente: httpx.Client, servidor: Servidor
+) -> None:
+    anterior = montar_agora(resultados(cliente), None, AGORA)
+    servidor.respostas["lineup"] = httpx.Response(500)
+    novos = montar_agora(resultados(cliente), anterior, AGORA)
+    validar_agora(novos)
+    assert novos["fontes"]["lineup"] == "falhou"
+    por_duv = {n["duv"]: n for n in anterior["navios"]}
+    for navio in novos["navios"]:
+        assert navio["progresso_pct"] == por_duv[navio["duv"]]["progresso_pct"]
+
+
+def test_fonte_de_bercos_falha_mantem_lista_anterior(
+    cliente: httpx.Client, servidor: Servidor
+) -> None:
+    anterior = montar_agora(resultados(cliente), None, AGORA)
+    servidor.respostas["bercos_agora"] = httpx.Response(500)
+    servidor.respostas["bercos_agenda"] = b"{}"
+    novos = montar_agora(resultados(cliente), anterior, AGORA)
+    assert novos["bercos"] == anterior["bercos"]
+    assert novos["agenda_bercos"] == anterior["agenda_bercos"]
+    assert novos["fontes"]["bercos_agenda"] == "layout_mudou"
+
+
+def test_fonte_pcn_com_falha_sem_anterior_gera_lista_vazia(
+    cliente: httpx.Client, servidor: Servidor
+) -> None:
+    servidor.respostas["esperados"] = httpx.Response(500)
+    agora = montar_agora(resultados(cliente), None, AGORA)
+    assert agora["resumo"]["esperados"] == 0
+    assert agora["fontes"]["esperados"] == "falhou"
+
+
+def test_fonte_pcn_com_falha_mantem_navios_anteriores(
+    cliente: httpx.Client, servidor: Servidor
+) -> None:
+    anterior = montar_agora(resultados(cliente), None, AGORA)
+    servidor.respostas["esperados"] = httpx.Response(500)
+    novos = montar_agora(resultados(cliente), copy.deepcopy(anterior), AGORA)
+    assert novos["resumo"]["esperados"] == 21
