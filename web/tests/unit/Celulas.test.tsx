@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Etiqueta, Progresso, TextoLongo } from '../../src/componentes/Celulas';
+import { Etiqueta, Progresso, Situacao, TextoLongo } from '../../src/componentes/Celulas';
 
 describe('Celulas', () => {
   it('mostra o texto da etiqueta com a classe do tom, sem depender só de cor', () => {
@@ -50,5 +50,23 @@ describe('Celulas', () => {
     expect(screen.getByTitle(nome)).toHaveClass('texto-longo');
     rerender(<TextoLongo texto={null} />);
     expect(screen.getByText('—')).toBeInTheDocument();
+  });
+
+  it('mostra o sentido como etiqueta abaixo da situacao, com o tom de cada sentido', () => {
+    const { container } = render(<Situacao texto="Atracado" tom="azul" sentidos={['embarque']} />);
+    expect(screen.getByText('Embarque')).toHaveClass('etiqueta', 'etiqueta-verde-agua');
+    expect(container.querySelector('.situacao-sentidos')).not.toBeNull();
+  });
+
+  it('mostra duas etiquetas quando ha embarque e desembarque', () => {
+    render(<Situacao texto="Atracado" tom="azul" sentidos={['embarque', 'desembarque']} />);
+    expect(screen.getByText('Embarque')).toHaveClass('etiqueta-verde-agua');
+    expect(screen.getByText('Desembarque')).toHaveClass('etiqueta-pessego');
+  });
+
+  it('nao mostra etiqueta de sentido sem sentido', () => {
+    const { container } = render(<Situacao texto="Esperado" tom="roxo" sentidos={[]} />);
+    expect(container.querySelectorAll('.etiqueta')).toHaveLength(1);
+    expect(container.querySelector('.situacao-sentidos')).toBeNull();
   });
 });

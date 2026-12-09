@@ -5,7 +5,7 @@ import { CAMPOS_FILA, Filtros } from '../componentes/Filtros';
 import { ListaSuspensa } from '../componentes/ListaSuspensa';
 import { Situacao, TextoLongo } from '../componentes/Celulas';
 import { COLUNA_AGENCIA, COLUNA_OPERADOR, Tabela, numerica } from '../componentes/Tabela';
-import { ROTULO_SITUACAO, TOM_SITUACAO, descreverSentido, resumirCargas } from '../componentes/rotulos';
+import { ROTULO_SITUACAO, TOM_SITUACAO, listarSentidos, resumirCargas } from '../componentes/rotulos';
 import { chegadasNoPeriodo, horizonteDasPrevisoes, naBarraComEspera, periodoAlemDoHorizonte } from '../dominio/fila';
 import { filtrarNavios, opcoesDeFiltro, type Filtros as EstadoFiltros } from '../dominio/filtros';
 import { formatarDataHora, formatarHoras, SEM_VALOR } from '../dominio/formato';
@@ -65,7 +65,7 @@ export function Fila({ agora, agoraMs, filtros, onFiltros }: Props) {
               <Situacao
                 texto={ROTULO_SITUACAO.na_barra}
                 tom={TOM_SITUACAO.na_barra}
-                sentido={descreverSentido(navio.cargas)}
+                sentidos={listarSentidos(navio.cargas)}
               />,
               navio.terminal ?? SEM_VALOR,
               <TextoLongo texto={resumirCargas(navio.cargas)} />,
@@ -111,7 +111,7 @@ export function Fila({ agora, agoraMs, filtros, onFiltros }: Props) {
               <Situacao
                 texto={ROTULO_SITUACAO.esperado}
                 tom={TOM_SITUACAO.esperado}
-                sentido={descreverSentido(navio.cargas)}
+                sentidos={listarSentidos(navio.cargas)}
               />,
               navio.terminal ?? SEM_VALOR,
               <TextoLongo texto={resumirCargas(navio.cargas)} />,

@@ -679,23 +679,54 @@ test.describe('tabelas sem rolagem lateral no desktop', () => {
     }
   }
 
-  test('a Situação mostra o sentido embaixo da etiqueta e a Carga não repete o sentido', async ({ page }) => {
+  async function conferirEtiquetasDeSentido(page: Page, nome: string) {
+    const tabela = page.getByRole('table', { name: nome });
+    const etiquetas = tabela.locator('.situacao-sentidos .etiqueta');
+    expect(await etiquetas.count()).toBeGreaterThan(0);
+    const dados = await etiquetas.evaluateAll((elementos) =>
+      elementos.map((elemento) => ({
+        texto: elemento.textContent,
+        classe: elemento.classList.value,
+        borda: getComputedStyle(elemento).borderTopWidth,
+      })),
+    );
+    for (const item of dados) {
+      expect(['Embarque', 'Desembarque']).toContain(item.texto);
+      expect(item.classe).toContain(item.texto === 'Embarque' ? 'etiqueta-verde-agua' : 'etiqueta-pessego');
+      expect(item.borda).toBe('1px');
+    }
+    const posicoes = await tabela.locator('.situacao').evaluateAll((blocos) =>
+      blocos
+        .filter((bloco) => bloco.querySelector('.situacao-sentidos') !== null)
+        .map((bloco) => {
+          const situacao = (bloco.children[0] as HTMLElement).getBoundingClientRect();
+          const sentidos = (bloco.children[1] as HTMLElement).getBoundingClientRect();
+          return { dx: Math.abs(sentidos.left - situacao.left), dy: sentidos.top - situacao.bottom };
+        }),
+    );
+    expect(posicoes.length).toBeGreaterThan(0);
+    for (const posicao of posicoes) {
+      expect(posicao.dx).toBeLessThanOrEqual(1);
+      expect(posicao.dy).toBeGreaterThanOrEqual(3);
+      expect(posicao.dy).toBeLessThanOrEqual(5);
+    }
+    await expect(tabela.locator('td', { hasText: /Embarque:|Desembarque:/ })).toHaveCount(0);
+  }
+
+  test('a Situacao mostra o sentido como etiqueta embaixo da situacao no Agora', async ({ page }) => {
     await preparar(page);
     await page.setViewportSize({ width: 1280, height: 900 });
     await abrir(page, '#/agora');
-    const tabela = page.getByRole('table', { name: 'Navios por situação' });
-    const sentidos = await tabela.locator('.situacao-sentido').allTextContents();
-    expect(sentidos.length).toBeGreaterThan(0);
-    for (const sentido of sentidos) {
-      expect(['Embarque', 'Desembarque', 'Embarque e desembarque']).toContain(sentido);
+    await conferirEtiquetasDeSentido(page, 'Navios por situação');
+  });
+
+  test('a Fila mostra o sentido como etiqueta nas duas tabelas', async ({ page }) => {
+    await preparar(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await abrir(page, '#/fila');
+    for (const nome of ['Navios na barra com horas de espera', 'Navios esperados nos próximos 30 dias']) {
+      await conferirEtiquetasDeSentido(page, nome);
     }
-    await expect(tabela.locator('td', { hasText: /Embarque:|Desembarque:/ })).toHaveCount(0);
-    const primeira = tabela.locator('.situacao').first();
-    const caixas = await primeira.evaluate((elemento) => {
-      const filhos = Array.from(elemento.children).map((filho) => filho.getBoundingClientRect());
-      return filhos.map((caixa) => caixa.top);
-    });
-    expect(caixas[1] ?? 0).toBeGreaterThan(caixas[0] ?? 0);
   });
 
   test('a Fila tem a coluna Situação antes de Terminal nas duas tabelas', async ({ page }) => {
