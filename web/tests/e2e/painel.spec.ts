@@ -6,6 +6,7 @@ import {
   AGORA_ISO,
   BASE_TESTE,
   CARGA_HTML,
+  criarAgora,
   criarAgoraComVerificacao,
   criarAgoraMalicioso,
   rotasCompletas,
@@ -51,6 +52,11 @@ async function preparar(page: Page, rotas: Rotas = rotasCompletas()): Promise<Gr
   return gravacao;
 }
 
+async function escolher(page: Page, rotulo: string, opcao: string): Promise<void> {
+  await page.getByRole('button', { name: new RegExp(`^${rotulo}`) }).click();
+  await page.getByRole('option', { name: opcao, exact: true }).click();
+}
+
 async function abrir(page: Page, hash: string): Promise<void> {
   await page.goto(`./${hash}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Painel do Porto de Vitória' })).toBeVisible();
@@ -70,6 +76,22 @@ test.describe('acessibilidade', () => {
         if (tela.hash === '#/historico') {
           await expect(page.getByRole('table', { name: 'Resumo por dia' })).toBeVisible();
         }
+        const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+        const graves = resultado.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+        expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+      });
+    }
+  }
+
+  for (const largura of LARGURAS_AXE) {
+    for (const tela of TELAS) {
+      test(`sem violações sérias na tela ${tela.titulo} em ${String(largura)}px com a lista aberta`, async ({ page }) => {
+        await preparar(page);
+        await page.setViewportSize({ width: largura, height: 900 });
+        await abrir(page, tela.hash);
+        await expect(page.getByRole('heading', { level: 2, name: tela.titulo })).toBeVisible();
+        await page.getByRole('button', { name: /^Empresa/ }).click();
+        await expect(page.getByRole('combobox', { name: 'Pesquisar em Empresa' })).toBeFocused();
         const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
         const graves = resultado.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
         expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
@@ -147,7 +169,12 @@ test.describe('teclado', () => {
     await preparar(page);
     await abrir(page, '#/agora');
     await expect(page.getByText('7 navios na lista')).toBeVisible();
-    await page.locator('select').filter({ has: page.locator('option[value="TVV"]') }).first().selectOption('TVV');
+    await page.getByRole('button', { name: /^Terminal/ }).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('combobox', { name: 'Pesquisar em Terminal' })).toBeFocused();
+    await page.keyboard.type('tvv');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: /^Terminal/ })).toBeFocused();
     await expect(page.getByText('2 navios na lista')).toBeVisible();
   });
 
@@ -170,9 +197,11 @@ test.describe('teclado', () => {
     await page.getByRole('button', { name: 'Atualizar agora' }).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByText('7 navios na lista')).toBeVisible();
-    await page.getByLabel('Empresa').focus();
-    await page.keyboard.type('multilift');
-    await expect(page.getByText('2 navios na lista')).toBeVisible();
+    await page.getByRole('button', { name: /^Empresa/ }).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('multilift logistica');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('1 navio na lista')).toBeVisible();
   });
 
   test('a tabela da linha do tempo é alcançável sem gráfico', async ({ page }) => {
@@ -181,6 +210,149 @@ test.describe('teclado', () => {
     await expect(page.getByRole('table', { name: 'Ocupação dos berços' })).toBeVisible();
     await expect(page.locator('canvas')).toHaveCount(0);
   });
+});
+
+test.describe('lista suspensa', () => {
+  test('abre com foco na pesquisa, filtra, fecha com Escape e devolve o foco', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/agora');
+    const botao = page.getByRole('button', { name: /^Empresa/ });
+    await botao.click();
+    const pesquisa = page.getByRole('combobox', { name: 'Pesquisar em Empresa' });
+    await expect(pesquisa).toBeFocused();
+    await expect(botao).toHaveAttribute('aria-expanded', 'true');
+    await pesquisa.fill('multilift');
+    await expect(page.getByRole('option')).toHaveCount(3);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(botao).toBeFocused();
+  });
+
+  test('fecha ao clicar fora', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/agora');
+    await page.getByRole('button', { name: /^Terminal/ }).click();
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await page.getByRole('heading', { level: 2, name: 'Agora' }).click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+  });
+
+  test('o filtro Empresa não tem campo de texto nem texto de ajuda', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/agora');
+    await expect(page.getByText('Busca por agência ou operador')).toHaveCount(0);
+    await expect(page.locator('input')).toHaveCount(0);
+    await escolher(page, 'Empresa', 'MULTILIFT LOGÍSTICA LTDA');
+    await expect(page.getByText('1 navio na lista')).toBeVisible();
+  });
+});
+
+test.describe('tabelas', () => {
+  test('têm estilos de leitura: centralização vertical, cabeçalho fixo e números alinhados', async ({ page }) => {
+    await preparar(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await abrir(page, '#/agora');
+    const tabela = page.getByRole('table', { name: 'Navios por situação' });
+    const cabecalho = tabela.getByRole('columnheader', { name: 'Navio' });
+    await expect(cabecalho).toHaveCSS('position', 'sticky');
+    await expect(cabecalho).toHaveCSS('vertical-align', 'middle');
+    await expect(cabecalho).toHaveCSS('white-space', 'nowrap');
+    await expect(cabecalho).toHaveCSS('font-weight', '600');
+    const celula = tabela.getByRole('cell').first();
+    await expect(celula).toHaveCSS('vertical-align', 'middle');
+    const previsao = tabela.getByRole('row').nth(1).getByRole('cell').last();
+    await expect(previsao).toHaveCSS('font-variant-numeric', 'tabular-nums');
+    await expect(previsao).toHaveCSS('text-align', 'right');
+    await expect(tabela.getByRole('columnheader', { name: 'Operador' })).toBeVisible();
+  });
+
+  test('nomes longos ficam em até duas linhas com o nome completo no title', async ({ page }) => {
+    const nome = 'MULTILIFT OPERADOR PORTUÁRIO LTDA COM UM NOME MUITO LONGO QUE PRECISA QUEBRAR EM VARIAS LINHAS DA TABELA DO PAINEL';
+    const agora = criarAgora();
+    (agora['navios'] as Record<string, unknown>[])[0]!['operador'] = nome;
+    await preparar(page, { ...rotasCompletas(), 'agora.json': agora });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await abrir(page, '#/agora');
+    const texto = page.getByRole('table', { name: 'Navios por situação' }).getByTitle(nome);
+    await expect(texto).toHaveCSS('overflow', 'hidden');
+    const caixa = await texto.boundingBox();
+    expect(caixa?.height ?? 0).toBeLessThanOrEqual(2 * 24 + 2);
+    expect(caixa?.width ?? 0).toBeLessThanOrEqual(16 * 16 + 1);
+  });
+
+  test('em 390px a tabela rola dentro do próprio quadro e a página não rola', async ({ page }) => {
+    await preparar(page);
+    await page.setViewportSize({ width: 390, height: 800 });
+    for (const tela of TELAS) {
+      await abrir(page, tela.hash);
+      await expect(page.getByRole('heading', { level: 2, name: tela.titulo })).toBeVisible();
+      const medidas = await page.evaluate(() => ({
+        pagina: document.documentElement.scrollWidth,
+        janela: window.innerWidth,
+        quadro: [...document.querySelectorAll('.tabela-rolagem')].some((q) => q.scrollWidth > q.clientWidth),
+      }));
+      expect(medidas.pagina, tela.titulo).toBe(medidas.janela);
+      expect(medidas.quadro, tela.titulo).toBe(true);
+    }
+  });
+
+  test('mostra a situação como etiqueta com texto e o progresso como barra com porcentagem', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/agora');
+    const tabela = page.getByRole('table', { name: 'Navios por situação' });
+    await expect(tabela.locator('.etiqueta').first()).toBeVisible();
+    expect(await tabela.locator('.etiqueta').first().innerText()).not.toBe('');
+    expect(await tabela.getByRole('progressbar').count()).toBeGreaterThan(0);
+  });
+});
+
+test.describe('marca', () => {
+  test('tem favicon de navio, logo branco no canto superior direito e nenhuma requisição externa', async ({ page }) => {
+    const gravacao = await preparar(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await abrir(page, '#/agora');
+    await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveCount(1);
+    await expect(page.locator('link[rel="icon"][type="image/png"]')).toHaveCount(1);
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+    await expect(page).toHaveTitle(/^🚢 Painel do Porto de Vitória$/);
+    const logo = page.locator('header svg.logo');
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveAttribute('aria-hidden', 'true');
+    await expect(logo).toHaveCSS('color', 'rgb(255, 255, 255)');
+    const caixaLogo = await logo.boundingBox();
+    const caixaCabecalho = await page.locator('header').boundingBox();
+    expect(caixaLogo).not.toBeNull();
+    expect(caixaCabecalho).not.toBeNull();
+    expect((caixaLogo?.x ?? 0) + (caixaLogo?.width ?? 0)).toBeGreaterThan(1280 - 280);
+    expect(caixaLogo?.y ?? 999).toBeLessThan(80);
+    const favicon = await page.request.get(await page.locator('link[rel="icon"][type="image/svg+xml"]').evaluate((l) => (l as HTMLLinkElement).href));
+    expect(favicon.status()).toBe(200);
+    const externas = gravacao.urls.filter((url) => !url.startsWith('data:') && new URL(url).origin !== new URL(page.url()).origin && !url.startsWith(BASE_TESTE));
+    expect(externas).toEqual([]);
+  });
+});
+
+test.describe('capturas', () => {
+  const pasta = process.env['CAPTURAS_DIR'];
+  test.skip(pasta === undefined, 'defina CAPTURAS_DIR para gerar as capturas');
+  for (const [nome, largura, altura] of [['desktop', 1280, 900], ['celular', 390, 844]] as const) {
+    for (const tela of TELAS) {
+      test(`captura ${nome} de ${tela.titulo}`, async ({ page }) => {
+        await preparar(page);
+        await page.setViewportSize({ width: largura, height: altura });
+        await abrir(page, tela.hash);
+        await expect(page.getByRole('heading', { level: 2, name: tela.titulo })).toBeVisible();
+        await page.screenshot({ path: join(pasta ?? '.', `captura-${nome}-${tela.hash.slice(2)}.png`), fullPage: true });
+      });
+    }
+    test(`captura ${nome} com a lista aberta`, async ({ page }) => {
+      await preparar(page);
+      await page.setViewportSize({ width: largura, height: altura });
+      await abrir(page, '#/agora');
+      await page.getByRole('button', { name: /^Empresa/ }).click();
+      await page.screenshot({ path: join(pasta ?? '.', `captura-${nome}-lista-aberta.png`) });
+    });
+  }
 });
 
 test.describe('responsivo', () => {
@@ -270,9 +442,13 @@ test.describe('segurança', () => {
     const ocupacao = page.getByRole('table', { name: 'Ocupação dos berços' });
     await expect(ocupacao).toBeVisible();
     await expect(ocupacao.getByText(CARGA_HTML).first()).toBeVisible();
-    await page.getByLabel('Empresa').fill('<img src=x onerror=alert(1)>');
-    await page.getByLabel('Empresa').fill('((');
-    await expect(page.getByText('Nenhuma ocupação para essa empresa.')).toBeVisible();
+    await page.getByRole('button', { name: /^Empresa/ }).click();
+    const pesquisa = page.getByRole('combobox', { name: 'Pesquisar em Empresa' });
+    await pesquisa.fill('<img src=x onerror=alert(1)>');
+    await expect(page.getByRole('status').filter({ hasText: 'Nenhum resultado' })).toBeVisible();
+    await pesquisa.fill('((');
+    await expect(page.getByRole('status').filter({ hasText: 'Nenhum resultado para “((”.' })).toBeVisible();
+    expect(await page.locator('main img').count()).toBe(0);
     expect(dialogo).toBe(false);
     expect(gravacao.errosPagina).toEqual([]);
   });

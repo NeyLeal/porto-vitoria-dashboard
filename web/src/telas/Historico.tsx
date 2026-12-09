@@ -3,7 +3,8 @@ import { carregarHistorico, type CargaHistorico } from '../dados/carregar';
 import { usePeriodico } from '../dados/usePeriodico';
 import { Carregando, ErroComRepeticao } from '../componentes/Estados';
 import { CAMPOS_HISTORICO, Filtros } from '../componentes/Filtros';
-import { COLUNA_AGENCIA, COLUNA_OPERADOR, Tabela } from '../componentes/Tabela';
+import { TextoLongo } from '../componentes/Celulas';
+import { COLUNA_AGENCIA, COLUNA_OPERADOR, Tabela, numerica } from '../componentes/Tabela';
 import {
   filtrarVisitas,
   opcoesDeFiltro,
@@ -50,12 +51,12 @@ function Conteudo({ dados, filtros }: ConteudoProps) {
           legenda="Resumo por dia"
           colunas={[
             'Dia',
-            'Atracações',
-            'Desatracações',
-            'Espera média na barra',
-            'Ocupação dos berços',
-            'Máximo na barra',
-            'Toneladas',
+            numerica('Atracações'),
+            numerica('Desatracações'),
+            numerica('Espera média'),
+            numerica('Ocupação'),
+            numerica('Máx. na barra'),
+            numerica('Toneladas'),
           ]}
           mensagemVazia="Ainda não há resumo diário neste período. Os dias aparecem aqui depois de cada dia de coleta."
           linhas={dias.map((dia) => ({
@@ -88,13 +89,13 @@ function Conteudo({ dados, filtros }: ConteudoProps) {
             COLUNA_OPERADOR,
             'Terminal',
             'Berço',
-            'Chegou à barra',
-            'Atracou',
-            'Desatracou',
-            'Espera na barra',
-            'Tempo atracado',
+            numerica('Chegou à barra'),
+            numerica('Atracou'),
+            numerica('Desatracou'),
+            numerica('Espera na barra'),
+            numerica('Tempo atracado'),
             'Carga',
-            'Toneladas',
+            numerica('Toneladas'),
           ]}
           mensagemVazia={
             temFiltroDeCategoria(filtros) ? 'Nenhuma visita para esses filtros neste período.' : 'Nenhuma visita neste período.'
@@ -104,9 +105,9 @@ function Conteudo({ dados, filtros }: ConteudoProps) {
             return {
               chave: `${visita.duv ?? 'sem-duv'}-${String(indice)}`,
               celulas: [
-                visita.navio ?? SEM_VALOR,
-                visita.agencia ?? SEM_VALOR,
-                visita.operador ?? SEM_VALOR,
+                <TextoLongo texto={visita.navio} />,
+                <TextoLongo texto={visita.agencia} />,
+                <TextoLongo texto={visita.operador} />,
                 visita.terminal ?? SEM_VALOR,
                 visita.berco ?? SEM_VALOR,
                 formatarDataHora(visita.chegou_barra),
@@ -114,7 +115,7 @@ function Conteudo({ dados, filtros }: ConteudoProps) {
                 formatarDataHora(visita.desatracou),
                 formatarHoras(visita.espera_barra_h),
                 formatarHoras(visita.tempo_atracado_h),
-                mercadorias.length === 0 ? SEM_VALOR : mercadorias.join('; '),
+                <TextoLongo texto={mercadorias.length === 0 ? null : mercadorias.join('; ')} />,
                 formatarNumero(toneladasDaVisita(visita, filtros)),
               ],
             };

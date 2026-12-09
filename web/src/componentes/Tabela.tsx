@@ -6,20 +6,27 @@ export interface LinhaTabela {
   celulas: ReactNode[];
 }
 
-export interface ColunaComDica {
+export interface ColunaDetalhada {
   rotulo: string;
-  dica: string;
+  nomeCompleto?: string;
+  dica?: string;
+  numerica?: boolean;
 }
 
-export type Coluna = string | ColunaComDica;
+export type Coluna = string | ColunaDetalhada;
 
-export const COLUNA_AGENCIA: ColunaComDica = {
+export function numerica(rotulo: string): ColunaDetalhada {
+  return { rotulo, numerica: true };
+}
+
+export const COLUNA_AGENCIA: ColunaDetalhada = {
   rotulo: 'Agência',
   dica: 'Empresa que representa o navio no porto.',
 };
 
-export const COLUNA_OPERADOR: ColunaComDica = {
-  rotulo: 'Operador portuário',
+export const COLUNA_OPERADOR: ColunaDetalhada = {
+  rotulo: 'Operador',
+  nomeCompleto: 'Operador portuário',
   dica: 'Empresa que faz a carga e a descarga do navio, por exemplo MULTILIFT.',
 };
 
@@ -34,6 +41,10 @@ function rotuloDa(coluna: Coluna): string {
   return typeof coluna === 'string' ? coluna : coluna.rotulo;
 }
 
+function ehNumerica(coluna: Coluna | undefined): boolean {
+  return coluna !== undefined && typeof coluna !== 'string' && coluna.numerica === true;
+}
+
 export function Tabela({ legenda, colunas, linhas, mensagemVazia = 'Nenhum item para mostrar.' }: Props) {
   return (
     <div className="tabela-rolagem" role="region" aria-label={legenda} tabIndex={0}>
@@ -42,9 +53,11 @@ export function Tabela({ legenda, colunas, linhas, mensagemVazia = 'Nenhum item 
         <thead>
           <tr>
             {colunas.map((coluna) => (
-              <th key={rotuloDa(coluna)} scope="col" aria-label={rotuloDa(coluna)}>
+              <th key={rotuloDa(coluna)} scope="col" aria-label={rotuloDa(coluna)} className={ehNumerica(coluna) ? 'num' : undefined}>
                 {rotuloDa(coluna)}
-                {typeof coluna !== 'string' && <Dica rotulo={coluna.rotulo} texto={coluna.dica} />}
+                {typeof coluna !== 'string' && coluna.dica !== undefined && (
+                  <Dica rotulo={coluna.nomeCompleto ?? coluna.rotulo} texto={coluna.dica} />
+                )}
               </th>
             ))}
           </tr>
@@ -58,7 +71,9 @@ export function Tabela({ legenda, colunas, linhas, mensagemVazia = 'Nenhum item 
             linhas.map((linha) => (
               <tr key={linha.chave}>
                 {linha.celulas.map((celula, indice) => (
-                  <td key={`${linha.chave}-${String(indice)}`}>{celula}</td>
+                  <td key={`${linha.chave}-${String(indice)}`} className={ehNumerica(colunas[indice]) ? 'num' : undefined}>
+                    {celula}
+                  </td>
                 ))}
               </tr>
             ))

@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import type { DadosAgora } from '../dados/tipos';
 import { CAMPOS_EMPRESA, Filtros } from '../componentes/Filtros';
-import { ROTULO_SITUACAO_ITEM } from '../componentes/rotulos';
-import { COLUNA_AGENCIA, COLUNA_OPERADOR, Tabela } from '../componentes/Tabela';
+import { Etiqueta, Progresso, TextoLongo } from '../componentes/Celulas';
+import { ROTULO_SITUACAO_ITEM, TOM_SITUACAO_ITEM } from '../componentes/rotulos';
+import { COLUNA_AGENCIA, COLUNA_OPERADOR, Tabela, numerica } from '../componentes/Tabela';
 import { opcoesDeFiltro, type Filtros as EstadoFiltros } from '../dominio/filtros';
-import { formatarDataHora, formatarPorcentagem, SEM_VALOR } from '../dominio/formato';
+import { formatarDataHora } from '../dominio/formato';
 import { linhaDoTempoDaEmpresa } from '../dominio/linhaDoTempo';
 
 interface Props {
@@ -28,9 +29,9 @@ export function LinhaDoTempo({ agora, filtros, onFiltros }: Props) {
           'Situação',
           COLUNA_AGENCIA,
           COLUNA_OPERADOR,
-          'Atracou / atracação prevista',
-          'Saída prevista',
-          'Progresso',
+          numerica('Atracação'),
+          numerica('Saída prevista'),
+          numerica('Progresso'),
         ]}
         mensagemVazia={
           filtros.empresa === null ? 'Nenhuma ocupação programada na última coleta.' : 'Nenhuma ocupação para essa empresa.'
@@ -39,13 +40,13 @@ export function LinhaDoTempo({ agora, filtros, onFiltros }: Props) {
           chave: `${item.berco}-${item.inicio}-${String(indice)}`,
           celulas: [
             item.berco,
-            item.navio ?? SEM_VALOR,
-            ROTULO_SITUACAO_ITEM[item.situacao],
-            item.agencia ?? SEM_VALOR,
-            item.operador ?? SEM_VALOR,
+            <TextoLongo texto={item.navio} />,
+            <Etiqueta texto={ROTULO_SITUACAO_ITEM[item.situacao]} tom={TOM_SITUACAO_ITEM[item.situacao]} />,
+            <TextoLongo texto={item.agencia} />,
+            <TextoLongo texto={item.operador} />,
             formatarDataHora(item.inicio),
             formatarDataHora(item.fim),
-            formatarPorcentagem(item.progresso === null ? null : Math.round(item.progresso)),
+            <Progresso valor={item.progresso === null ? null : Math.round(item.progresso)} />,
           ],
         }))}
       />
