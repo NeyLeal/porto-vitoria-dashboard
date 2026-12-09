@@ -65,7 +65,7 @@
     },
     {
       "berco": "202",
-      "descricao": "STHAITES",
+      "descricao": "STAITHES",
       "fim": "2026-12-12T15:26:00-03:00",
       "inicio": "2026-12-11T05:00:00-03:00",
       "tipo": "atracacao"
@@ -145,6 +145,13 @@
       "descricao": "SAPURA JADE",
       "fim": "2026-12-10T04:00:00-03:00",
       "inicio": "2026-12-08T09:05:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "909",
+      "descricao": "WILDEBEEST",
+      "fim": "2026-12-13T00:00:00-03:00",
+      "inicio": "2026-12-10T06:02:00-03:00",
       "tipo": "atracacao"
     }
   ],
@@ -438,8 +445,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-09T12:50:27-03:00",
-  "fonte_atualizada_em": "2026-12-09T12:50:29-03:00",
+  "coletado_em": "2026-12-09T13:35:13-03:00",
+  "fonte_atualizada_em": "2026-12-09T13:35:15-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -861,6 +868,36 @@
       "terminal": "Capuaba"
     },
     {
+      "agencia": "PROAMAR SERVICOS MARITIMOS LTDA",
+      "atracacao": null,
+      "atracou_em": null,
+      "bandeira": "Brasil",
+      "berco": "909",
+      "cais": "Terminal de Bento Ferreira (Zemax)",
+      "calado_chegada": "5/5",
+      "calado_saida": "5/5",
+      "cargas": [
+        {
+          "embalagem": null,
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegada_barra": null,
+      "comprimento_m": 93,
+      "duv": "807/2026",
+      "eta": "2026-12-10T06:00:00-03:00",
+      "navio": "WILDEBEEST",
+      "operador": null,
+      "programacao": null,
+      "progresso_pct": null,
+      "saida_prevista": "2026-12-13T00:00:00-03:00",
+      "situacao": "esperado",
+      "terminal": "Outros"
+    },
+    {
       "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
       "atracacao": null,
       "atracou_em": null,
@@ -912,7 +949,7 @@
       "comprimento_m": 180,
       "duv": "564752026",
       "eta": "2026-12-11T04:00:00-03:00",
-      "navio": "STHAITES",
+      "navio": "STAITHES",
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026056475",
       "progresso_pct": 0,
@@ -1390,9 +1427,9 @@
     "bercos_disponiveis": 11,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
-    "esperados": 23,
+    "esperados": 24,
     "na_barra": 1
   },
-  "verificado_em": "2026-12-09T12:50:27-03:00",
+  "verificado_em": "2026-12-09T13:35:13-03:00",
   "versao": 1
 }
