@@ -1,0 +1,941 @@
+{
+  "mes": "2026-12",
+  "versao": 1,
+  "visitas": [
+    {
+      "agencia": "MARINHA DE GUERRA",
+      "atracou": "2026-12-09T07:25:00-03:00",
+      "bandeira": "Brasil",
+      "berco": "102",
+      "cais": "Vitoria",
+      "cargas": [
+        {
+          "embalagem": null,
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        },
+        {
+          "embalagem": null,
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegou_barra": "2026-12-09T06:00:00-03:00",
+      "comprimento_m": 56,
+      "desatracou": null,
+      "duv": "2165-0/2026",
+      "espera_barra_h": 1.4,
+      "eta": null,
+      "navio": "MACAÉ",
+      "operador": null,
+      "progresso_max_pct": null,
+      "situacao_atual": "atracado",
+      "tempo_atracado_h": null,
+      "terminal": "Vitória",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "atracou": "2026-12-08T09:55:00-03:00",
+      "bandeira": "Panamá",
+      "berco": "906",
+      "cais": "Terminal Ilha Principe (Flexibrás)",
+      "cargas": [
+        {
+          "embalagem": "Outras",
+          "mercadoria": "Carga Geral Offshore",
+          "operacao": "desembarque",
+          "quantidade": 2000,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": "2026-12-08T07:00:00-03:00",
+      "comprimento_m": 146,
+      "desatracou": null,
+      "duv": "450692026",
+      "espera_barra_h": 2.9,
+      "eta": null,
+      "navio": "SAPURA JADE",
+      "operador": "POSEIDON MARÍTIMA LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "atracado",
+      "tempo_atracado_h": null,
+      "terminal": "Outros",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "atracou": "2026-12-08T19:35:00-03:00",
+      "bandeira": "Brasil",
+      "berco": "103",
+      "cais": "Vitoria",
+      "cargas": [
+        {
+          "embalagem": "Outras",
+          "mercadoria": "Carga Geral Offshore",
+          "operacao": "desembarque",
+          "quantidade": 2000,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": "2026-12-08T15:00:00-03:00",
+      "comprimento_m": 146,
+      "desatracou": null,
+      "duv": "528472026",
+      "espera_barra_h": 4.6,
+      "eta": null,
+      "navio": "SAPURA TOPAZIO (REB)",
+      "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "atracado",
+      "tempo_atracado_h": null,
+      "terminal": "Vitória",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
+      "atracou": null,
+      "bandeira": "Brasil",
+      "berco": "207",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Carga Solta",
+          "mercadoria": "Automovel",
+          "operacao": "desembarque",
+          "quantidade": 0,
+          "unidade": "un"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 180,
+      "desatracou": null,
+      "duv": "531372026",
+      "espera_barra_h": null,
+      "eta": "2026-12-19T04:00:00-03:00",
+      "navio": "VIKING BRASILIA",
+      "operador": "POSEIDON OPERADORA PORTUÁRIA LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
+      "atracou": null,
+      "bandeira": "Cingapura",
+      "berco": "202",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Granel Sólido",
+          "mercadoria": "Fertilizantes não especificados",
+          "operacao": "desembarque",
+          "quantidade": 25000,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 229,
+      "desatracou": null,
+      "duv": "546392026",
+      "espera_barra_h": null,
+      "eta": "2026-12-18T22:00:00-03:00",
+      "navio": "ALLIANCE DIVA",
+      "operador": "TVV TERMINAL DE VILA VELHA S.A",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
+      "atracou": null,
+      "bandeira": "Itália",
+      "berco": "207",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Carga Solta",
+          "mercadoria": "Automovel",
+          "operacao": "desembarque",
+          "quantidade": 10,
+          "unidade": "un"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 214,
+      "desatracou": null,
+      "duv": "555782026",
+      "espera_barra_h": null,
+      "eta": "2026-12-29T06:00:00-03:00",
+      "navio": "GRANDE NIGERIA",
+      "operador": "POSEIDON OPERADORA PORTUÁRIA LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "PENNANT ALL FLAGS AGENCIAMENTO LTDA",
+      "atracou": "2026-12-08T03:20:00-03:00",
+      "bandeira": "Brasil",
+      "berco": "203",
+      "cais": "Terminal TVV",
+      "cargas": [
+        {
+          "embalagem": "Carga Solta",
+          "mercadoria": "Tubos de ferro ou aço",
+          "operacao": "embarque",
+          "quantidade": 1385,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": "2026-12-07T21:30:00-03:00",
+      "comprimento_m": 127,
+      "desatracou": null,
+      "duv": "559612026",
+      "espera_barra_h": 5.8,
+      "eta": null,
+      "navio": "UAL COLOGNE",
+      "operador": "TVV TERMINAL DE VILA VELHA S.A",
+      "progresso_max_pct": 0,
+      "situacao_atual": "atracado",
+      "tempo_atracado_h": null,
+      "terminal": "TVV",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "WILSON SONS SHIPPING SERVICES LTDA",
+      "atracou": null,
+      "bandeira": "Libéria",
+      "berco": "201",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Granel Sólido",
+          "mercadoria": "Fertilizantes não especificados",
+          "operacao": "desembarque",
+          "quantidade": 7000,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 180,
+      "desatracou": null,
+      "duv": "562022026",
+      "espera_barra_h": null,
+      "eta": "2026-12-14T20:00:00-03:00",
+      "navio": "ECO AVALON",
+      "operador": "TVV TERMINAL DE VILA VELHA S.A",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "HMS BRASIL AGENCIAMENTOS MARITIMOS LTDA",
+      "atracou": null,
+      "bandeira": "Bahamas",
+      "berco": "201",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Granel Sólido",
+          "mercadoria": "Malte",
+          "operacao": "desembarque",
+          "quantidade": 4000,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 190,
+      "desatracou": null,
+      "duv": "563982026",
+      "espera_barra_h": null,
+      "eta": "2026-12-20T08:00:00-03:00",
+      "navio": "DRAWSKO",
+      "operador": "BUAIZ SA INDÚSTRIA E COMÉRCIO",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "WILSON SONS SHIPPING SERVICES LTDA",
+      "atracou": null,
+      "bandeira": "Brasil",
+      "berco": "201",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Granel Sólido",
+          "mercadoria": "Malte",
+          "operacao": "desembarque",
+          "quantidade": 6000,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 180,
+      "desatracou": null,
+      "duv": "564752026",
+      "espera_barra_h": null,
+      "eta": "2026-12-11T04:00:00-03:00",
+      "navio": "STHAITES",
+      "operador": "TVV TERMINAL DE VILA VELHA S.A",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
+      "atracou": null,
+      "bandeira": "Malta",
+      "berco": "207",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Granel Sólido",
+          "mercadoria": "Fertilizantes não especificados",
+          "operacao": "desembarque",
+          "quantidade": 25174,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 190,
+      "desatracou": null,
+      "duv": "565042026",
+      "espera_barra_h": null,
+      "eta": "2026-12-21T05:00:00-03:00",
+      "navio": "SAKAR",
+      "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
+      "atracou": null,
+      "bandeira": "Brasil",
+      "berco": "201",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Granel Sólido",
+          "mercadoria": "Ferro gusa",
+          "operacao": "embarque",
+          "quantidade": 25000,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 200,
+      "desatracou": null,
+      "duv": "567252026",
+      "espera_barra_h": null,
+      "eta": "2026-12-16T20:00:00-03:00",
+      "navio": "SW SUNBRIGHT",
+      "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "WILHELMSEN PORT SERVICES BRASIL LTDA",
+      "atracou": null,
+      "bandeira": "Panamá",
+      "berco": "207",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Carga Solta",
+          "mercadoria": "Automovel",
+          "operacao": "desembarque",
+          "quantidade": 1141,
+          "unidade": "un"
+        },
+        {
+          "embalagem": "Carga Solta",
+          "mercadoria": "Maquinas e equipamentos industriais",
+          "operacao": "desembarque",
+          "quantidade": 257,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 200,
+      "desatracou": null,
+      "duv": "567992026",
+      "espera_barra_h": null,
+      "eta": "2026-12-10T06:00:00-03:00",
+      "navio": "MORNING CAROL",
+      "operador": "POSEIDON OPERADORA PORTUÁRIA LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA.",
+      "atracou": null,
+      "bandeira": "Panamá",
+      "berco": "203",
+      "cais": "Terminal TVV",
+      "cargas": [
+        {
+          "embalagem": "Conteiner 20",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        },
+        {
+          "embalagem": "DIVERSOS",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegou_barra": "2026-12-07T17:00:00-03:00",
+      "comprimento_m": 227,
+      "desatracou": null,
+      "duv": "568582026",
+      "espera_barra_h": null,
+      "eta": null,
+      "navio": "GREEN KOTKA",
+      "operador": "TVV TERMINAL DE VILA VELHA S.A",
+      "progresso_max_pct": 0,
+      "situacao_atual": "na_barra",
+      "tempo_atracado_h": null,
+      "terminal": "TVV",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
+      "atracou": null,
+      "bandeira": "Libéria",
+      "berco": "905",
+      "cais": "Terminal Paul / VPORTS",
+      "cargas": [
+        {
+          "embalagem": "Granel Líquido",
+          "mercadoria": "Óleo diesel",
+          "operacao": "desembarque",
+          "quantidade": 20100,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 183,
+      "desatracou": null,
+      "duv": "574482026",
+      "espera_barra_h": null,
+      "eta": "2026-12-11T02:00:00-03:00",
+      "navio": "VORIAS",
+      "operador": "OTAMERICA TERMINAIS LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Paul",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "HMS BRASIL AGENCIAMENTOS MARITIMOS LTDA",
+      "atracou": null,
+      "bandeira": "Panamá",
+      "berco": "202",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Granel Sólido",
+          "mercadoria": "Malte",
+          "operacao": "desembarque",
+          "quantidade": 8100,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 145,
+      "desatracou": null,
+      "duv": "574562026",
+      "espera_barra_h": null,
+      "eta": "2026-12-15T08:00:00-03:00",
+      "navio": "DAHLIA",
+      "operador": "BUAIZ SA INDÚSTRIA E COMÉRCIO",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
+      "atracou": null,
+      "bandeira": "Cingapura",
+      "berco": "905",
+      "cais": "Terminal Paul / VPORTS",
+      "cargas": [
+        {
+          "embalagem": "Outras",
+          "mercadoria": "Óleo diesel",
+          "operacao": "desembarque",
+          "quantidade": 16000,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 183,
+      "desatracou": null,
+      "duv": "574602026",
+      "espera_barra_h": null,
+      "eta": "2026-12-10T00:00:00-03:00",
+      "navio": "MAERSK KATALIN",
+      "operador": "OTAMERICA TERMINAIS LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Paul",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA 02.378.779/0009-66",
+      "atracou": "2026-12-08T10:10:00-03:00",
+      "bandeira": "Brasil",
+      "berco": "204",
+      "cais": "Terminal TVV",
+      "cargas": [
+        {
+          "embalagem": "Conteiner 20",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegou_barra": "2026-12-08T04:00:00-03:00",
+      "comprimento_m": 209,
+      "desatracou": null,
+      "duv": "575602026",
+      "espera_barra_h": 6.2,
+      "eta": null,
+      "navio": "LOG-IN DISCOVERY (REB S/L)",
+      "operador": "TVV TERMINAL DE VILA VELHA S.A",
+      "progresso_max_pct": 0,
+      "situacao_atual": "atracado",
+      "tempo_atracado_h": null,
+      "terminal": "TVV",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "WILSON SONS SHIPPING SERVICES LTDA",
+      "atracou": "2026-12-07T10:55:00-03:00",
+      "bandeira": "Brasil",
+      "berco": "202",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Amarrados",
+          "mercadoria": "Bobinas de aços inoxidáveis",
+          "operacao": "embarque",
+          "quantidade": 9664,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": "2026-12-06T22:00:00-03:00",
+      "comprimento_m": 180,
+      "desatracou": null,
+      "duv": "577532026",
+      "espera_barra_h": 12.9,
+      "eta": null,
+      "navio": "ETHRA GOLD",
+      "operador": "MULTILIFT LOGÍSTICA LTDA",
+      "progresso_max_pct": 59.64,
+      "situacao_atual": "atracado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "atracou": null,
+      "bandeira": "Brasil",
+      "berco": "101",
+      "cais": "Vitoria",
+      "cargas": [
+        {
+          "embalagem": null,
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 30,
+      "desatracou": null,
+      "duv": "581602026",
+      "espera_barra_h": null,
+      "eta": "2026-12-09T15:00:00-03:00",
+      "navio": "TS DESEJADO",
+      "operador": null,
+      "progresso_max_pct": null,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Vitória",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "atracou": null,
+      "bandeira": "Brasil",
+      "berco": "101",
+      "cais": "Vitoria",
+      "cargas": [
+        {
+          "embalagem": "Outras",
+          "mercadoria": "Carga Geral Offshore",
+          "operacao": "desembarque",
+          "quantidade": 2000,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 60,
+      "desatracou": null,
+      "duv": "581642026",
+      "espera_barra_h": null,
+      "eta": "2026-12-09T15:00:00-03:00",
+      "navio": "BALSA TS6",
+      "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Vitória",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "UNIPORT AGÊNCIA MARÍTIMA LTDA EPP",
+      "atracou": null,
+      "bandeira": "Noruega",
+      "berco": "207",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Granel Líquido",
+          "mercadoria": "Soda Caustica (Hidróxido Sódio)",
+          "operacao": "desembarque",
+          "quantidade": 6000,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 170,
+      "desatracou": null,
+      "duv": "581752026",
+      "espera_barra_h": null,
+      "eta": "2026-12-16T01:00:00-03:00",
+      "navio": "BOW AGATHE",
+      "operador": "LIQUIPORT VILA VELHA S/A",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
+      "atracou": null,
+      "bandeira": "Antígua e Barbuda",
+      "berco": "202",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Outras",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 139,
+      "desatracou": null,
+      "duv": "583532026",
+      "espera_barra_h": null,
+      "eta": "2026-12-20T00:00:00-03:00",
+      "navio": "ELLA",
+      "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
+      "progresso_max_pct": null,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "atracou": null,
+      "bandeira": "Brasil",
+      "berco": "102",
+      "cais": "Vitoria",
+      "cargas": [
+        {
+          "embalagem": null,
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 27,
+      "desatracou": null,
+      "duv": "584402026",
+      "espera_barra_h": null,
+      "eta": "2026-12-09T14:00:00-03:00",
+      "navio": "TS PEREGRINO",
+      "operador": null,
+      "progresso_max_pct": null,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Vitória",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "atracou": null,
+      "bandeira": "Brasil",
+      "berco": "102",
+      "cais": "Vitoria",
+      "cargas": [
+        {
+          "embalagem": "Outras",
+          "mercadoria": "Carga Geral Offshore",
+          "operacao": "desembarque",
+          "quantidade": 2000,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 60,
+      "desatracou": null,
+      "duv": "584422026",
+      "espera_barra_h": null,
+      "eta": "2026-12-09T14:00:00-03:00",
+      "navio": "TS 8",
+      "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Vitória",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "FERTIMPORT S/A",
+      "atracou": null,
+      "bandeira": "Brasil",
+      "berco": "202",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Granel Sólido",
+          "mercadoria": "Fertilizantes não especificados",
+          "operacao": "desembarque",
+          "quantidade": 2000,
+          "unidade": "t"
+        },
+        {
+          "embalagem": "Granel Sólido",
+          "mercadoria": "Nitrabor",
+          "operacao": "desembarque",
+          "quantidade": 8353,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 200,
+      "desatracou": null,
+      "duv": "584672026",
+      "espera_barra_h": null,
+      "eta": "2026-12-13T23:00:00-03:00",
+      "navio": "SSI VIGILANT",
+      "operador": "LOG CONSULTING LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "UNIMAR AGENCIAMENTOS MARITIMOS LTDA",
+      "atracou": null,
+      "bandeira": "Panamá",
+      "berco": "207",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Outras",
+          "mercadoria": "Automovel",
+          "operacao": "desembarque",
+          "quantidade": 1697,
+          "unidade": "un"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 200,
+      "desatracou": null,
+      "duv": "584852026",
+      "espera_barra_h": null,
+      "eta": "2026-12-21T06:00:00-03:00",
+      "navio": "BRASILIA HIGHWAY",
+      "operador": "LOG CONSULTING LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA.",
+      "atracou": null,
+      "bandeira": "Libéria",
+      "berco": "203",
+      "cais": "Terminal TVV",
+      "cargas": [
+        {
+          "embalagem": "DIVERSOS",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        },
+        {
+          "embalagem": "Conteiner 20",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 225,
+      "desatracou": null,
+      "duv": "585592026",
+      "espera_barra_h": null,
+      "eta": "2026-12-12T02:00:00-03:00",
+      "navio": "GREEN VITORIA",
+      "operador": "LOG CONSULTING LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "TVV",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "WILHELMSEN PORT SERVICES BRASIL LTDA",
+      "atracou": null,
+      "bandeira": "Libéria",
+      "berco": "207",
+      "cais": "Capuaba",
+      "cargas": [
+        {
+          "embalagem": "Granel Sólido",
+          "mercadoria": "Concentrado de Espudomênio",
+          "operacao": "embarque",
+          "quantidade": 13000,
+          "unidade": "t"
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 200,
+      "desatracou": null,
+      "duv": "587222026",
+      "espera_barra_h": null,
+      "eta": "2026-12-22T12:00:00-03:00",
+      "navio": "LANGLOIS FUJIMARU",
+      "operador": "MULTILIFT LOGÍSTICA LTDA",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "Capuaba",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    },
+    {
+      "agencia": "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA",
+      "atracou": null,
+      "bandeira": "Brasil",
+      "berco": "204",
+      "cais": "Terminal TVV",
+      "cargas": [
+        {
+          "embalagem": "Conteiner 20",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegou_barra": null,
+      "comprimento_m": 182,
+      "desatracou": null,
+      "duv": "587382026",
+      "espera_barra_h": null,
+      "eta": "2026-12-13T21:00:00-03:00",
+      "navio": "LOG-IN PANTANAL (REB)",
+      "operador": "TVV TERMINAL DE VILA VELHA S.A",
+      "progresso_max_pct": 0,
+      "situacao_atual": "esperado",
+      "tempo_atracado_h": null,
+      "terminal": "TVV",
+      "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
+      "visto_ultimo_em": "2026-12-09T11:33:14-03:00"
+    }
+  ]
+}

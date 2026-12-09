@@ -1,0 +1,37 @@
+{
+  "fontes": {
+    "atracados": {
+      "falhas_seguidas": 0,
+      "status": "ok",
+      "ultimo_ok": "2026-12-09T11:33:14-03:00"
+    },
+    "barra": {
+      "falhas_seguidas": 0,
+      "status": "ok",
+      "ultimo_ok": "2026-12-09T11:33:14-03:00"
+    },
+    "bercos_agenda": {
+      "falhas_seguidas": 0,
+      "status": "ok",
+      "ultimo_ok": "2026-12-09T11:33:14-03:00"
+    },
+    "bercos_agora": {
+      "falhas_seguidas": 0,
+      "status": "ok",
+      "ultimo_ok": "2026-12-09T11:33:14-03:00"
+    },
+    "esperados": {
+      "falhas_seguidas": 0,
+      "status": "ok",
+      "ultimo_ok": "2026-12-09T11:33:14-03:00"
+    },
+    "lineup": {
+      "falhas_seguidas": 0,
+      "status": "ok",
+      "ultimo_ok": "2026-12-09T11:33:14-03:00"
+    }
+  },
+  "ultima_coleta": "2026-12-09T11:33:14-03:00",
+  "ultima_com_mudanca": "2026-12-09T11:33:14-03:00",
+  "versao": 1
+}
