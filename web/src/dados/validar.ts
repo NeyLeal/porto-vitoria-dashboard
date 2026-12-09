@@ -13,6 +13,7 @@ import {
 import type {
   Berco,
   Carga,
+  CargaMovimentada,
   DadosAgora,
   DadosColeta,
   DiaIndicadores,
@@ -20,12 +21,14 @@ import type {
   FonteColeta,
   HoraBercos,
   IndiceDados,
+  Movimentacao,
   Navio,
   Resumo,
   Situacao,
   StatusBerco,
   StatusFonte,
   TipoAgenda,
+  UnidadeMovimentacao,
   Visita,
 } from './tipos';
 
@@ -35,6 +38,7 @@ const SITUACOES: readonly string[] = ['atracado', 'na_barra', 'esperado'];
 const STATUS_BERCO: readonly string[] = ['disponivel', 'atracado', 'manutencao', 'indisponivel'];
 const TIPOS_AGENDA: readonly string[] = ['atracacao', 'manutencao', 'indisponivel'];
 const STATUS_FONTE: readonly string[] = ['ok', 'falhou', 'layout_mudou'];
+const UNIDADES_MOVIMENTACAO: readonly string[] = ['t', 'un'];
 const PADRAO_MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 const PADRAO_DIA = /^\d{4}-\d{2}-\d{2}$/;
 const PADRAO_DATA_HORA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
@@ -132,6 +136,57 @@ function validarCargas(valor: unknown): Carga[] {
   return cargas;
 }
 
+function validarCargaMovimentada(item: unknown): CargaMovimentada | null {
+  if (!ehObjeto(item)) {
+    return null;
+  }
+  const mercadoria = texto(item['mercadoria']);
+  const total = numero(item['total']);
+  const movimentado = numero(item['movimentado']);
+  const restante = numero(item['restante']);
+  if (mercadoria === null || total === null || movimentado === null || restante === null) {
+    return null;
+  }
+  return {
+    mercadoria,
+    operador: texto(item['operador']),
+    total,
+    movimentado,
+    restante,
+    progresso_pct: numero(item['progresso_pct'], 0, 100),
+  };
+}
+
+function validarMovimentacao(valor: unknown): Movimentacao | null {
+  if (!ehObjeto(valor)) {
+    return null;
+  }
+  const total = numero(valor['total']);
+  const movimentado = numero(valor['movimentado']);
+  const restante = numero(valor['restante']);
+  if (total === null || movimentado === null || restante === null) {
+    return null;
+  }
+  const unidade = valor['unidade'];
+  const cargas: CargaMovimentada[] = [];
+  if (Array.isArray(valor['cargas'])) {
+    for (const item of (valor['cargas'] as unknown[]).slice(0, MAX_CARGAS)) {
+      const carga = validarCargaMovimentada(item);
+      if (carga !== null) {
+        cargas.push(carga);
+      }
+    }
+  }
+  return {
+    unidade: typeof unidade === 'string' && UNIDADES_MOVIMENTACAO.includes(unidade) ? (unidade as UnidadeMovimentacao) : null,
+    total,
+    movimentado,
+    restante,
+    progresso_pct: numero(valor['progresso_pct'], 0, 100),
+    cargas,
+  };
+}
+
 function validarNavio(item: unknown): Navio | null {
   if (!ehObjeto(item)) {
     return null;
@@ -157,6 +212,7 @@ function validarNavio(item: unknown): Navio | null {
     atracou_em: dataHora(item['atracou_em']),
     saida_prevista: dataHora(item['saida_prevista']),
     progresso_pct: porcentagem(item['progresso_pct']),
+    movimentacao: validarMovimentacao(item['movimentacao']),
     cargas: validarCargas(item['cargas']),
   };
 }

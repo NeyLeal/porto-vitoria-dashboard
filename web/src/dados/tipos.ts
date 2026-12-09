@@ -10,6 +10,26 @@ export interface Carga {
   embalagem: string | null;
 }
 
+export type UnidadeMovimentacao = 't' | 'un';
+
+export interface CargaMovimentada {
+  mercadoria: string;
+  operador: string | null;
+  total: number;
+  movimentado: number;
+  restante: number;
+  progresso_pct: number | null;
+}
+
+export interface Movimentacao {
+  unidade: UnidadeMovimentacao | null;
+  total: number;
+  movimentado: number;
+  restante: number;
+  progresso_pct: number | null;
+  cargas: CargaMovimentada[];
+}
+
 export interface Navio {
   duv: string | null;
   situacao: Situacao;
@@ -27,6 +47,7 @@ export interface Navio {
   atracou_em: string | null;
   saida_prevista: string | null;
   progresso_pct: number | null;
+  movimentacao?: Movimentacao | null;
   cargas: Carga[];
 }
 

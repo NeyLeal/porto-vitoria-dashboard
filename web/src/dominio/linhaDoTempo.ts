@@ -1,4 +1,4 @@
-import type { DadosAgora, Navio, TipoAgenda } from '../dados/tipos';
+import type { DadosAgora, Movimentacao, Navio, TipoAgenda } from '../dados/tipos';
 import { filtrarPorEmpresa } from './filtros';
 
 export type SituacaoItem = 'atracado' | 'programado' | 'manutencao' | 'indisponivel';
@@ -12,6 +12,7 @@ export interface ItemLinhaDoTempo {
   inicio: string;
   fim: string;
   progresso: number | null;
+  movimentacao: Movimentacao | null;
 }
 
 const SITUACAO_DA_AGENDA: Record<TipoAgenda, SituacaoItem> = {
@@ -53,6 +54,7 @@ export function montarLinhaDoTempo(agora: DadosAgora): ItemLinhaDoTempo[] {
       inicio: navio.atracou_em,
       fim: navio.saida_prevista,
       progresso: navio.progresso_pct,
+      movimentacao: navio.movimentacao ?? null,
     });
   }
   for (const evento of agora.agenda_bercos) {
@@ -69,6 +71,7 @@ export function montarLinhaDoTempo(agora: DadosAgora): ItemLinhaDoTempo[] {
       inicio: evento.inicio,
       fim: evento.fim,
       progresso: null,
+      movimentacao: null,
     });
   }
   return itens.sort(

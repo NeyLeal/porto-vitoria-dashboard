@@ -156,6 +156,74 @@ export function criarAgoraComProgressos(): Record<string, unknown> {
   return agora;
 }
 
+interface MovimentacaoExemplo {
+  unidade: string | null;
+  total: number;
+  movimentado: number;
+  restante: number;
+  progresso_pct: number;
+  cargas: Record<string, unknown>[];
+}
+
+function cargaMovimentada(mercadoria: string, total: number, movimentado: number): Record<string, unknown> {
+  return {
+    mercadoria,
+    operador: 'OPERADOR EXEMPLO',
+    total,
+    movimentado,
+    restante: total - movimentado,
+    progresso_pct: Math.round((movimentado / total) * 1000) / 10,
+  };
+}
+
+export function movimentacaoExemplo(
+  unidade: string | null,
+  total: number,
+  movimentado: number,
+  cargas: Record<string, unknown>[] = [],
+): MovimentacaoExemplo {
+  return {
+    unidade,
+    total,
+    movimentado,
+    restante: total - movimentado,
+    progresso_pct: Math.round((movimentado / total) * 1000) / 10,
+    cargas,
+  };
+}
+
+export const MOVIMENTACOES_EXEMPLO: Record<string, MovimentacaoExemplo | null> = {
+  simples: movimentacaoExemplo('t', 9664, 7590, [cargaMovimentada('Celulose', 9664, 7590)]),
+  varias: movimentacaoExemplo('t', 9664, 5764 + 1000, [
+    cargaMovimentada('Celulose', 9664, 5764),
+    cargaMovimentada('Carga Geral com um nome de mercadoria muito comprido para caber na célula da tabela', 3000, 1000),
+  ]),
+  concluida: movimentacaoExemplo('t', 4000, 4000),
+  unidades: movimentacaoExemplo('un', 120, 45),
+  semUnidade: movimentacaoExemplo(null, 500, 250),
+  nula: null,
+};
+
+export function criarAgoraComMovimentacao(): Record<string, unknown> {
+  const agora = criarAgora();
+  const atracados = Object.entries(MOVIMENTACOES_EXEMPLO).map(([nome, movimentacao], indice) =>
+    navio({
+      duv: `30${String(indice)}`,
+      situacao: 'atracado',
+      navio: `NAVIO MOVIMENTACAO ${nome.toUpperCase()}`,
+      berco: `30${String(indice)}`,
+      terminal: 'Vitória',
+      atracou_em: '2026-12-09T07:00:00-03:00',
+      saida_prevista: '2026-12-10T05:00:00-03:00',
+      progresso_pct: movimentacao === null ? 30 : movimentacao.progresso_pct,
+      movimentacao,
+      cargas: [carga('embarque', 'Celulose', 1000)],
+    }),
+  );
+  agora['navios'] = [...atracados, ...(agora['navios'] as Record<string, unknown>[])];
+  return agora;
+}
+
 export function criarAgoraComHorizontes(): Record<string, unknown> {
   const agora = criarAgora();
   const esperados = [

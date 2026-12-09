@@ -553,7 +553,7 @@ tbody tr:hover td {
   appearance: none;
   flex: none;
   width: 72px;
-  height: 8px;
+  height: 10px;
   border: 0;
   border-radius: 999px;
   overflow: hidden;
@@ -565,12 +565,84 @@ tbody tr:hover td {
 }
 
 .progresso-barra::-webkit-progress-value {
-  background: var(--destaque);
+  background: linear-gradient(90deg, var(--destaque), var(--destaque-escuro));
   border-radius: 999px;
 }
 
 .progresso-barra::-moz-progress-bar {
-  background: var(--destaque);
+  background: linear-gradient(90deg, var(--destaque), var(--destaque-escuro));
+  border-radius: 999px;
+}
+
+.progresso-barra[value="100"]::-webkit-progress-value {
+  background: linear-gradient(90deg, #16a34a, #14532d);
+}
+
+.progresso-barra[value="100"]::-moz-progress-bar {
+  background: linear-gradient(90deg, #16a34a, #14532d);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progresso-barra::-webkit-progress-value {
+    transition: width 0.4s ease;
+  }
+}
+
+.progresso-celula {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.progresso-linha {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-1);
+  font-size: 0.8125rem;
+  color: var(--texto-suave);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.progresso-movimentado {
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.progresso-concluido {
+  color: #14532d;
+  font-weight: 600;
+}
+
+.progresso-visto {
+  width: 14px;
+  height: 14px;
+}
+
+.progresso-cargas {
+  font-size: 0.8125rem;
+  color: var(--texto-suave);
+  text-align: right;
+}
+
+.progresso-cargas summary {
+  cursor: pointer;
+  color: var(--destaque-escuro);
+  font-weight: 600;
+}
+
+.progresso-cargas ul {
+  margin: var(--espaco-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progresso-cargas li {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .faixa {

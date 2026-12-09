@@ -3,7 +3,7 @@ import type { DadosAgora } from '../dados/tipos';
 import { CAMPOS_EMPRESA, Filtros } from '../componentes/Filtros';
 import { Etiqueta, Progresso, TextoLongo } from '../componentes/Celulas';
 import { ROTULO_SITUACAO_ITEM, TOM_SITUACAO_ITEM } from '../componentes/rotulos';
-import { COLUNA_AGENCIA, COLUNA_OPERADOR, Tabela, numerica } from '../componentes/Tabela';
+import { COLUNA_AGENCIA, COLUNA_OPERADOR, COLUNA_PROGRESSO, Tabela, numerica } from '../componentes/Tabela';
 import { opcoesDeFiltro, type Filtros as EstadoFiltros } from '../dominio/filtros';
 import { formatarDataHora } from '../dominio/formato';
 import { linhaDoTempoDaEmpresa } from '../dominio/linhaDoTempo';
@@ -31,7 +31,7 @@ export function LinhaDoTempo({ agora, filtros, onFiltros }: Props) {
           COLUNA_OPERADOR,
           numerica('Atracação'),
           numerica('Saída prevista'),
-          numerica('Progresso'),
+          COLUNA_PROGRESSO,
         ]}
         mensagemVazia={
           filtros.empresa === null ? 'Nenhuma ocupação programada na última coleta.' : 'Nenhuma ocupação para essa empresa.'
@@ -46,7 +46,7 @@ export function LinhaDoTempo({ agora, filtros, onFiltros }: Props) {
             <TextoLongo texto={item.operador} />,
             formatarDataHora(item.inicio),
             formatarDataHora(item.fim),
-            <Progresso valor={item.progresso === null ? null : Math.round(item.progresso)} />,
+            <Progresso valor={item.progresso === null ? null : Math.round(item.progresso)} movimentacao={item.movimentacao} />,
           ],
         }))}
       />

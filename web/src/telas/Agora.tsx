@@ -12,7 +12,7 @@ import {
   listarSentidos,
   resumirCargas,
 } from '../componentes/rotulos';
-import { COLUNA_AGENCIA, COLUNA_OPERADOR, Tabela, numerica } from '../componentes/Tabela';
+import { COLUNA_AGENCIA, COLUNA_OPERADOR, COLUNA_PROGRESSO, Tabela, numerica } from '../componentes/Tabela';
 import { filtrarNavios, opcoesDeFiltro, type Filtros as EstadoFiltros } from '../dominio/filtros';
 import { formatarDataHora, SEM_VALOR } from '../dominio/formato';
 
@@ -67,7 +67,7 @@ export function Agora({ agora, filtros, onFiltros }: Props) {
             'Terminal',
             'Berço',
             'Carga',
-            numerica('Progresso'),
+            COLUNA_PROGRESSO,
             numerica('Previsão'),
           ]}
           mensagemVazia="Nenhum navio corresponde aos filtros."
@@ -85,7 +85,7 @@ export function Agora({ agora, filtros, onFiltros }: Props) {
               navio.terminal ?? SEM_VALOR,
               navio.berco ?? SEM_VALOR,
               <TextoLongo texto={resumirCargas(navio.cargas)} />,
-              <Progresso valor={navio.progresso_pct} />,
+              <Progresso valor={navio.progresso_pct} movimentacao={navio.movimentacao} />,
               formatarDataHora(navio.situacao === 'esperado' ? navio.eta : navio.saida_prevista),
             ],
           }))}

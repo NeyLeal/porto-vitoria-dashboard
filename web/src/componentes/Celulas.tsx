@@ -1,4 +1,15 @@
 import { formatarPorcentagem, SEM_VALOR } from '../dominio/formato';
+import type { Movimentacao } from '../dados/tipos';
+import {
+  concluida,
+  porcentagemDe,
+  temQuantidades,
+  textoAcessivel,
+  textoDaCarga,
+  partesMovimentado,
+  textoRestante,
+} from '../dominio/movimentacao';
+import { IconeVisto } from './Icones';
 import { ROTULO_SENTIDO, TOM_SENTIDO, type Sentido } from './rotulos';
 
 export type TomEtiqueta = 'azul' | 'amarelo' | 'verde' | 'cinza' | 'roxo' | 'verde-agua' | 'pessego';
@@ -41,21 +52,75 @@ export function Situacao({ texto, tom, sentidos }: PropsSituacao) {
 
 interface PropsProgresso {
   valor: number | null;
+  movimentacao?: Movimentacao | null;
 }
 
-export function Progresso({ valor }: PropsProgresso) {
-  if (valor === null) {
+function Quantidades({ movimentacao }: { movimentacao: Movimentacao }) {
+  const cargas = movimentacao.cargas;
+  const partes = partesMovimentado(movimentacao);
+  return (
+    <>
+      <span className="progresso-linha">
+        <strong className="progresso-movimentado">{partes.movimentado}</strong>
+        {partes.restoDoTexto}
+      </span>
+      {concluida(movimentacao) ? (
+        <span className="progresso-linha progresso-concluido">
+          <IconeVisto className="progresso-visto" />
+          Concluído
+        </span>
+      ) : (
+        <span className="progresso-linha">{textoRestante(movimentacao)}</span>
+      )}
+      {cargas.length > 1 && (
+        <details className="progresso-cargas">
+          <summary>{cargas.length} cargas</summary>
+          <ul>
+            {cargas.map((carga, indice) => {
+              const linha = textoDaCarga(carga.mercadoria, { ...carga, unidade: movimentacao.unidade });
+              return (
+                <li key={`${carga.mercadoria}-${String(indice)}`} title={linha}>
+                  {linha}
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
+    </>
+  );
+}
+
+export function Progresso({ valor, movimentacao }: PropsProgresso) {
+  const detalhada = temQuantidades(movimentacao) ? movimentacao : null;
+  const porcentagem = detalhada === null ? valor : porcentagemDe(detalhada, valor);
+  if (porcentagem === null) {
     return (
       <span className="progresso">
         <span className="progresso-texto">{SEM_VALOR}</span>
       </span>
     );
   }
-  const limitado = Math.min(100, Math.max(0, valor));
-  return (
+  const limitado = Math.min(100, Math.max(0, porcentagem));
+  const barra = (
     <span className="progresso">
-      <progress className="progresso-barra" max={100} value={limitado} aria-label="Progresso" />
-      <span className="progresso-texto">{formatarPorcentagem(valor)}</span>
+      <progress
+        className="progresso-barra"
+        max={100}
+        value={limitado}
+        aria-label="Progresso"
+        aria-valuetext={detalhada === null ? undefined : textoAcessivel(detalhada, porcentagem)}
+      />
+      <span className="progresso-texto">{formatarPorcentagem(porcentagem)}</span>
+    </span>
+  );
+  if (detalhada === null) {
+    return barra;
+  }
+  return (
+    <span className="progresso-celula">
+      {barra}
+      <Quantidades movimentacao={detalhada} />
     </span>
   );
 }
