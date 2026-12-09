@@ -92,6 +92,15 @@ A cobertura mínima é 85%. Os testes usam amostras reais em `tests/amostras/` e
 
 `.github/workflows/coletar.yml` roda nos minutos 7, 22, 37 e 52 de cada hora e também sob demanda (aba Actions, workflow `coletar`, botão Run workflow, ou `gh workflow run coletar`). Como o sinal de vida muda a cada execução, há um commit por execução; ele só é feito se algo em `dados/` mudou, com a mensagem `chore(dados): coleta AAAA-MM-DD HH:MM`. Se o coletor sair com código diferente de zero, os dados bons são publicados e o job termina em falha.
 
+#### Coleta encadeada
+
+O agendamento do GitHub pode descartar disparos. Por isso, no fim de cada execução (inclusive quando a coleta falha), o workflow espera até completar 15 minutos desde o início do job e dispara a próxima execução com `gh workflow run coletar --ref main`. Não dispara se já houver outra execução do `coletar` em fila ou rodando. O job tem limite de 25 minutos e usa só o `github.token`, com as permissões `contents: write` e `actions: write`.
+
+- Parar o encadeamento: `gh variable set COLETA_ENCADEADA --body false`
+- Religar: `gh variable set COLETA_ENCADEADA --body true` e `gh workflow run coletar`
+
+Sem a variável, o encadeamento fica ligado.
+
 ### Estrutura de `dados/`
 
 Todos os arquivos têm `"versao": 1`, datas ISO com `-03:00` e `null` para valores ausentes.
