@@ -7,6 +7,7 @@ import {
   BASE_TESTE,
   CARGA_HTML,
   criarAgora,
+  criarAgoraComHorizontes,
   criarAgoraComVerificacao,
   criarAgoraMalicioso,
   criarVisitas,
@@ -14,7 +15,7 @@ import {
   rotasCompletas,
   urlDaEntrada,
 } from '../fixtures/dados';
-import { abrirLista, escolherNaLista, pesquisarNaLista } from './ajudas';
+import { abrirLista, botaoDaLista, escolherNaLista, pesquisarNaLista } from './ajudas';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -322,7 +323,133 @@ describe('atualização periódica', () => {
 });
 
 describe('tela Fila', () => {
-  it('lista a barra por espera e as chegadas dos próximos 7 dias', async () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  function tabelaDeChegadas(nome: string): HTMLElement {
+    return screen.getByRole('table', { name: nome });
+  }
+
+  it('abre com Período em 30 dias, título, contagem e horizonte', async () => {
+    window.location.hash = '#/fila';
+    montar({ ...rotasCompletas(), 'agora.json': criarAgoraComHorizontes() });
+    await screen.findByRole('table', { name: 'Navios esperados nos próximos 30 dias' });
+    expect(screen.getByRole('heading', { name: 'Chegadas previstas nos próximos 30 dias' })).toBeInTheDocument();
+    expect(botaoDaLista('Período')).toHaveTextContent('Próximos 30 dias');
+    expect(screen.getByText('4 navios previstos')).toBeInTheDocument();
+    expect(screen.getByText('Previsões disponíveis até 09/03 (90 dias).')).toBeInTheDocument();
+  });
+
+  it('oferece as cinco opções de período', async () => {
+    window.location.hash = '#/fila';
+    montar();
+    await screen.findByRole('heading', { name: 'Fila' });
+    await abrirLista(userEvent.setup(), 'Período');
+    expect(screen.getAllByRole('option').map((opcao) => opcao.textContent)).toEqual([
+      'Próximos 7 dias',
+      'Próximos 15 dias',
+      'Próximos 30 dias',
+      'Próximos 60 dias',
+      'Tudo o que houver',
+    ]);
+  });
+
+  it('troca o período e atualiza título, legenda, contagem e linhas', async () => {
+    window.location.hash = '#/fila';
+    montar({ ...rotasCompletas(), 'agora.json': criarAgoraComHorizontes() });
+    await screen.findByRole('heading', { name: 'Fila' });
+    const usuario = userEvent.setup();
+    await escolherNaLista(usuario, 'Período', 'Próximos 7 dias');
+    expect(screen.getByRole('heading', { name: 'Chegadas previstas nos próximos 7 dias' })).toBeInTheDocument();
+    expect(within(tabelaDeChegadas('Navios esperados nos próximos 7 dias')).getAllByRole('row')).toHaveLength(3);
+    expect(screen.getByText('2 navios previstos')).toBeInTheDocument();
+    await escolherNaLista(usuario, 'Período', 'Tudo o que houver');
+    expect(screen.getByRole('heading', { name: 'Todas as chegadas previstas' })).toBeInTheDocument();
+    expect(within(tabelaDeChegadas('Todos os navios esperados')).getAllByRole('row')).toHaveLength(7);
+    expect(screen.getByText('6 navios previstos')).toBeInTheDocument();
+  });
+
+  it('guarda a escolha e a restaura ao reabrir a tela', async () => {
+    window.location.hash = '#/fila';
+    const { unmount } = montar();
+    await screen.findByRole('heading', { name: 'Fila' });
+    await escolherNaLista(userEvent.setup(), 'Período', 'Próximos 15 dias');
+    expect(window.localStorage.getItem('painel.fila.periodo')).toBe('15');
+    unmount();
+    montar();
+    await screen.findByRole('table', { name: 'Navios esperados nos próximos 15 dias' });
+    expect(botaoDaLista('Período')).toHaveTextContent('Próximos 15 dias');
+  });
+
+  it('volta ao padrão de 30 dias quando o valor guardado é inválido', async () => {
+    window.localStorage.setItem('painel.fila.periodo', '<img src=x>');
+    window.location.hash = '#/fila';
+    montar();
+    await screen.findByRole('table', { name: 'Navios esperados nos próximos 30 dias' });
+  });
+
+  it('informa sem erro que as previsões acabam antes do fim do período escolhido', async () => {
+    window.location.hash = '#/fila';
+    montar();
+    await screen.findByRole('heading', { name: 'Fila' });
+    await escolherNaLista(userEvent.setup(), 'Período', 'Próximos 60 dias');
+    expect(screen.getByText(/Previsões disponíveis até 20\/12 \(10 dias\)\./)).toBeInTheDocument();
+    expect(screen.getByText(/As previsões vão só até 20\/12, antes do fim do período escolhido\./)).toBeInTheDocument();
+    expect(screen.getByText('3 navios previstos')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('sem esperados com eta, avisa que não há previsões e mostra a mensagem vazia do período', async () => {
+    window.location.hash = '#/fila';
+    const agora = criarAgora();
+    agora['navios'] = (agora['navios'] as Record<string, unknown>[]).filter((navio) => navio['situacao'] !== 'esperado');
+    montar({ ...rotasCompletas(), 'agora.json': agora });
+    expect(await screen.findByText('Não há previsões disponíveis.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma chegada prevista para os próximos 30 dias.')).toBeInTheDocument();
+    expect(screen.getByText('0 navios previstos')).toBeInTheDocument();
+  });
+
+  it('lista Todos os terminais e os terminais dos navios', async () => {
+    window.location.hash = '#/fila';
+    montar();
+    await screen.findByRole('heading', { name: 'Fila' });
+    await abrirLista(userEvent.setup(), 'Terminal');
+    expect(screen.getAllByRole('option').map((opcao) => opcao.textContent)).toEqual(['Todos os terminais', 'Capuaba', 'TVV', 'Vitória']);
+  });
+
+  it('filtra Na barra e as chegadas por terminal sem mudar o período', async () => {
+    window.location.hash = '#/fila';
+    montar({ ...rotasCompletas(), 'agora.json': criarAgoraComHorizontes() });
+    await screen.findByRole('heading', { name: 'Fila' });
+    await escolherNaLista(userEvent.setup(), 'Terminal', 'Capuaba');
+    const barra = screen.getByRole('table', { name: 'Navios na barra com horas de espera' });
+    expect(within(barra).getAllByRole('row')).toHaveLength(2);
+    expect(within(barra).getByText('GRAN VIA')).toBeInTheDocument();
+    expect(screen.getByText('1 navio na barra')).toBeInTheDocument();
+    expect(within(tabelaDeChegadas('Navios esperados nos próximos 30 dias')).getAllByRole('row')).toHaveLength(4);
+    expect(screen.getByText('3 navios previstos')).toBeInTheDocument();
+    expect(botaoDaLista('Período')).toHaveTextContent('Próximos 30 dias');
+  });
+
+  it('combina Terminal e Empresa nas duas tabelas', async () => {
+    window.location.hash = '#/fila';
+    montar();
+    await screen.findByRole('heading', { name: 'Fila' });
+    const usuario = userEvent.setup();
+    await escolherNaLista(usuario, 'Terminal', 'TVV');
+    await escolherNaLista(usuario, 'Empresa', 'MULTILIFT LOGÍSTICA LTDA');
+    const barra = screen.getByRole('table', { name: 'Navios na barra com horas de espera' });
+    expect(within(barra).getAllByRole('row')).toHaveLength(2);
+    expect(within(barra).getByText('ATLANTIC STAR')).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma chegada prevista para os próximos 30 dias.')).toBeInTheDocument();
+  });
+
+  it('lista a barra por espera e as chegadas dos próximos 30 dias', async () => {
     window.location.hash = '#/fila';
     montar();
     const barra = await screen.findByRole('table', { name: 'Navios na barra com horas de espera' });
@@ -332,9 +459,9 @@ describe('tela Fila', () => {
     expect(linhas[1]).toHaveTextContent('24 h');
     expect(linhas[2]).toHaveTextContent('GRAN VIA');
     expect(linhas[2]).toHaveTextContent('6 h');
-    const chegadas = screen.getByRole('table', { name: 'Navios esperados nos próximos 7 dias' });
-    expect(within(chegadas).getAllByRole('row')).toHaveLength(3);
-    expect(within(chegadas).queryByText('TARDIO')).toBeNull();
+    const chegadas = screen.getByRole('table', { name: 'Navios esperados nos próximos 30 dias' });
+    expect(within(chegadas).getAllByRole('row')).toHaveLength(4);
+    expect(within(chegadas).getByText('TARDIO')).toBeInTheDocument();
   });
 
   it('mostra Agência e Operador nas duas tabelas', async () => {
@@ -344,7 +471,7 @@ describe('tela Fila', () => {
     expect(within(barra).getByRole('button', { name: 'O que é Agência' })).toBeInTheDocument();
     expect(within(barra).getByRole('button', { name: 'O que é Operador portuário' })).toBeInTheDocument();
     expect(within(barra).getByText('ATLANTIC STAR').closest('tr')).toHaveTextContent('MULTILIFT LOGÍSTICA LTDA');
-    const chegadas = screen.getByRole('table', { name: 'Navios esperados nos próximos 7 dias' });
+    const chegadas = screen.getByRole('table', { name: 'Navios esperados nos próximos 30 dias' });
     expect(within(chegadas).getByRole('button', { name: 'O que é Operador portuário' })).toBeInTheDocument();
   });
 
@@ -356,8 +483,9 @@ describe('tela Fila', () => {
     const barra = screen.getByRole('table', { name: 'Navios na barra com horas de espera' });
     expect(within(barra).getAllByRole('row')).toHaveLength(2);
     expect(within(barra).getByText('ATLANTIC STAR')).toBeInTheDocument();
-    expect(screen.getByText('Nenhuma chegada prevista para os próximos 7 dias.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Terminal/ })).toBeNull();
+    expect(screen.getByText('Nenhuma chegada prevista para os próximos 30 dias.')).toBeInTheDocument();
+    expect(screen.getByText('1 navio na barra')).toBeInTheDocument();
+    expect(screen.getByText('0 navios previstos')).toBeInTheDocument();
   });
 
   it('mostra mensagem quando não há navios na barra', async () => {
@@ -366,7 +494,7 @@ describe('tela Fila', () => {
     agora['navios'] = [];
     montar({ ...rotasCompletas(), 'agora.json': agora });
     expect(await screen.findByText('Nenhum navio na barra agora.')).toBeInTheDocument();
-    expect(screen.getByText('Nenhuma chegada prevista para os próximos 7 dias.')).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma chegada prevista para os próximos 30 dias.')).toBeInTheDocument();
   });
 });
 

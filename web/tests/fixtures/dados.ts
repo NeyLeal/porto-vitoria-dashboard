@@ -156,6 +156,26 @@ export function criarAgoraComProgressos(): Record<string, unknown> {
   return agora;
 }
 
+export function criarAgoraComHorizontes(): Record<string, unknown> {
+  const agora = criarAgora();
+  const esperados = [
+    ['2001', 'CHEGADA VINTE DIAS', '2026-12-29T14:00:00-03:00'],
+    ['2002', 'CHEGADA QUARENTA E CINCO DIAS', '2027-01-23T14:00:00-03:00'],
+    ['2003', 'CHEGADA NOVENTA DIAS', '2027-03-09T14:00:00-03:00'],
+  ].map(([duv, nome, eta]) =>
+    navio({
+      duv,
+      situacao: 'esperado',
+      navio: nome,
+      terminal: 'Capuaba',
+      eta,
+      cargas: [carga('embarque', 'Café', 300)],
+    }),
+  );
+  agora['navios'] = [...(agora['navios'] as Record<string, unknown>[]), ...esperados];
+  return agora;
+}
+
 export const VERIFICADO_ISO = '2026-12-09T13:50:00-03:00';
 
 export function criarAgoraComVerificacao(verificadoEm: string | null = VERIFICADO_ISO): Record<string, unknown> {

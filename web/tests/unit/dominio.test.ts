@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { validarAgora, validarDiario, validarVisitas } from '../../src/dados/validar';
 import { coletaAtrasada, descreverTempoRelativo, instanteVerificado, minutosDesde } from '../../src/dominio/atualizacao';
-import { chegadasProximos7Dias, horasDeEspera, naBarraComEspera } from '../../src/dominio/fila';
+import { chegadasNoPeriodo, horasDeEspera, naBarraComEspera } from '../../src/dominio/fila';
+import { PERIODO_FILA_PADRAO } from '../../src/dominio/periodoFila';
 import {
   cargasCorrespondentes,
   filtrarNavios,
@@ -122,8 +123,12 @@ describe('fila', () => {
     expect(fila[0]?.horasEspera).toBe(24);
   });
 
-  it('lista só as chegadas dos próximos 7 dias em ordem', () => {
-    expect(chegadasProximos7Dias(agora.navios, AGORA_MS).map((navio) => navio.navio)).toEqual(['ARTEMIS', 'NORDIC']);
+  it('lista as chegadas do período padrão em ordem', () => {
+    expect(chegadasNoPeriodo(agora.navios, AGORA_MS, PERIODO_FILA_PADRAO).map((navio) => navio.navio)).toEqual([
+      'ARTEMIS',
+      'NORDIC',
+      'TARDIO',
+    ]);
   });
 });
 

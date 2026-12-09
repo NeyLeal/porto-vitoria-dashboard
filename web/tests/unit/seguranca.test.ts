@@ -12,6 +12,7 @@ function listar(pasta: string): string[] {
   });
 }
 
+const PREFERENCIAS = join(RAIZ_WEB, 'src', 'dados', 'preferencias.ts');
 const fontes = listar(join(RAIZ_WEB, 'src')).filter((caminho) => /\.(ts|tsx)$/.test(caminho));
 
 describe('código-fonte', () => {
@@ -30,9 +31,16 @@ describe('código-fonte', () => {
     ['localStorage', /\blocalStorage\b/],
     ['sessionStorage', /\bsessionStorage\b/],
     ['document.cookie', /document\s*\.\s*cookie/],
-  ])('não usa %s', (_nome, padrao) => {
+  ])('não usa %s', (nome, padrao) => {
     const achados = fontes.filter((caminho) => padrao.test(readFileSync(caminho, 'utf8')));
-    expect(achados).toEqual([]);
+    expect(achados).toEqual(nome === 'localStorage' ? [PREFERENCIAS] : []);
+  });
+
+  it('guarda no localStorage só o período da Fila, com valor validado contra a lista', () => {
+    const texto = readFileSync(PREFERENCIAS, 'utf8');
+    expect(texto.match(/localStorage\.(get|set|remove)Item\(/g)).toHaveLength(2);
+    expect(texto).toContain("'painel.fila.periodo'");
+    expect(texto).toContain('periodoFilaValido(');
   });
 
   it('não carrega recursos de terceiros fixos no código além dos links do rodapé', () => {

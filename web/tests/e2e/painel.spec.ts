@@ -7,6 +7,7 @@ import {
   BASE_TESTE,
   CARGA_HTML,
   criarAgora,
+  criarAgoraComHorizontes,
   criarAgoraComProgressos,
   criarAgoraComVerificacao,
   criarAgoraMalicioso,
@@ -398,6 +399,119 @@ test.describe('alinhamento do progresso', () => {
   });
 });
 
+test.describe('Fila', () => {
+  const rotasHorizontes = (): Rotas => ({ ...rotasCompletas(), 'agora.json': criarAgoraComHorizontes() });
+
+  test('abre com Período em 30 dias, título, contagem e horizonte', async ({ page }) => {
+    await preparar(page, rotasHorizontes());
+    await abrir(page, '#/fila');
+    await expect(page.getByRole('button', { name: /^Período/ })).toContainText('Próximos 30 dias');
+    await expect(page.getByRole('heading', { level: 3, name: 'Chegadas previstas nos próximos 30 dias' })).toBeVisible();
+    await expect(page.getByText('4 navios previstos')).toBeVisible();
+    await expect(page.getByText('Previsões disponíveis até 09/03 (90 dias).')).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Navios esperados nos próximos 30 dias' })).toBeVisible();
+  });
+
+  test('o Período tem as cinco opções e troca textos e contagem, incluindo Tudo', async ({ page }) => {
+    await preparar(page, rotasHorizontes());
+    await abrir(page, '#/fila');
+    await page.getByRole('button', { name: /^Período/ }).click();
+    await expect(page.getByRole('option')).toHaveText([
+      'Próximos 7 dias',
+      'Próximos 15 dias',
+      'Próximos 30 dias',
+      'Próximos 60 dias',
+      'Tudo o que houver',
+    ]);
+    await page.getByRole('option', { name: 'Próximos 15 dias', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 3, name: 'Chegadas previstas nos próximos 15 dias' })).toBeVisible();
+    await expect(page.getByText('3 navios previstos')).toBeVisible();
+    await escolher(page, 'Período', 'Tudo o que houver');
+    await expect(page.getByRole('heading', { level: 3, name: 'Todas as chegadas previstas' })).toBeVisible();
+    await expect(page.getByText('6 navios previstos')).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Todos os navios esperados' })).toBeVisible();
+  });
+
+  test('a escolha do período continua depois de recarregar e valor inválido volta ao padrão', async ({ page }) => {
+    await preparar(page, rotasHorizontes());
+    await abrir(page, '#/fila');
+    await escolher(page, 'Período', 'Próximos 7 dias');
+    await page.reload();
+    await expect(page.getByRole('button', { name: /^Período/ })).toContainText('Próximos 7 dias');
+    await expect(page.getByText('2 navios previstos')).toBeVisible();
+    await page.evaluate(() => {
+      window.localStorage.setItem('painel.fila.periodo', 'qualquer coisa');
+    });
+    await page.reload();
+    await expect(page.getByRole('button', { name: /^Período/ })).toContainText('Próximos 30 dias');
+  });
+
+  test('avisa sem estilo de erro quando o período passa do horizonte', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/fila');
+    await escolher(page, 'Período', 'Próximos 60 dias');
+    const linha = page.getByText(/As previsões vão só até 20\/12/);
+    await expect(linha).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    const cor = await linha.evaluate((elemento) => getComputedStyle(elemento).color);
+    expect(cor).not.toMatch(/^rgb\(2[0-9]{2}, [0-9]{1,2}, [0-9]{1,2}\)$/);
+  });
+
+  test('o filtro Terminal vale para Na barra e para as chegadas', async ({ page }) => {
+    await preparar(page, rotasHorizontes());
+    await abrir(page, '#/fila');
+    await expect(page.getByRole('button', { name: /^Terminal/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Empresa/ })).toBeVisible();
+    await page.getByRole('button', { name: /^Terminal/ }).click();
+    await expect(page.getByRole('option')).toHaveText(['Todos os terminais', 'Capuaba', 'TVV', 'Vitória']);
+    await page.getByRole('option', { name: 'Capuaba', exact: true }).click();
+    await expect(page.getByText('1 navio na barra')).toBeVisible();
+    await expect(page.getByText('3 navios previstos')).toBeVisible();
+    const barra = page.getByRole('table', { name: 'Navios na barra com horas de espera' });
+    await expect(barra.getByText('GRAN VIA')).toBeVisible();
+    await expect(barra.getByText('ATLANTIC STAR')).toHaveCount(0);
+  });
+
+  test('o Terminal escolhido na Fila vale também no Agora e volta ao limpar', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/fila');
+    await escolher(page, 'Terminal', 'TVV');
+    await page.getByRole('link', { name: 'Agora' }).click();
+    await expect(page.getByText('2 navios na lista')).toBeVisible();
+    await escolher(page, 'Terminal', 'Todos os terminais');
+    await expect(page.getByText('7 navios na lista')).toBeVisible();
+  });
+
+  for (const largura of [390, 1280]) {
+    test(`filtros e linha de horizonte cabem sem rolagem horizontal em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page, rotasHorizontes());
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/fila');
+      await escolher(page, 'Período', 'Próximos 60 dias');
+      const medidas = await page.evaluate(() => {
+        const horizonte = document.querySelector('.horizonte')?.getBoundingClientRect();
+        return {
+          sobra: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          direita: horizonte?.right ?? 0,
+          janela: window.innerWidth,
+        };
+      });
+      expect(medidas.sobra).toBeLessThanOrEqual(0);
+      expect(medidas.direita).toBeLessThanOrEqual(medidas.janela);
+    });
+  }
+
+  test('sem violações sérias de acessibilidade com a lista de Período aberta', async ({ page }) => {
+    await preparar(page, rotasHorizontes());
+    await abrir(page, '#/fila');
+    await page.getByRole('button', { name: /^Período/ }).click();
+    await expect(page.getByRole('combobox', { name: 'Pesquisar em Período' })).toBeFocused();
+    const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    const graves = resultado.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
+});
+
 test.describe('capturas', () => {
   const pasta = process.env['CAPTURAS_DIR'];
   test.skip(pasta === undefined, 'defina CAPTURAS_DIR para gerar as capturas');
@@ -417,6 +531,18 @@ test.describe('capturas', () => {
         await page.setViewportSize({ width: largura, height: altura });
         await abrir(page, tela.hash);
         await page.screenshot({ path: join(pasta ?? '.', `captura-progresso-${nome}-${tela.nome}.png`), fullPage: true });
+      });
+    }
+    for (const periodo of [{ rotulo: 'Próximos 30 dias', nome: '30' }, { rotulo: 'Tudo o que houver', nome: 'tudo' }]) {
+      test(`captura ${nome} da Fila com período ${periodo.nome}`, async ({ page }) => {
+        await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComHorizontes() });
+        await page.setViewportSize({ width: largura, height: altura });
+        await abrir(page, '#/fila');
+        if (periodo.nome !== '30') {
+          await escolher(page, 'Período', periodo.rotulo);
+        }
+        await expect(page.getByRole('button', { name: /^Período/ })).toContainText(periodo.rotulo);
+        await page.screenshot({ path: join(pasta ?? '.', `captura-fila-${periodo.nome}-${nome}.png`), fullPage: true });
       });
     }
     test(`captura ${nome} com a lista aberta`, async ({ page }) => {
