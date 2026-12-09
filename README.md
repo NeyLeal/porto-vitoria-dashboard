@@ -100,7 +100,7 @@ A cobertura mínima é 85%. Os testes usam amostras reais em `tests/amostras/` e
 
 #### Coleta encadeada
 
-O agendamento do GitHub pode descartar disparos. Por isso, no fim de cada execução (inclusive quando a coleta falha), o workflow espera até completar 15 minutos desde o início do job e dispara a próxima execução com `gh workflow run coletar --ref main`. Não dispara se já houver outra execução do `coletar` em fila ou rodando. O job tem limite de 25 minutos e usa só o `github.token`, com as permissões `contents: write` e `actions: write`.
+O workflow tem dois jobs. O job `coletar` (limite de 10 minutos, permissão `contents: write`) lê as fontes, publica os dados e termina em segundos; se a coleta tiver problema, ele falha na hora e a falha aparece logo na aba Actions. O job `encadear` (limite de 20 minutos, permissão só `actions: write`) roda depois, mesmo quando a coleta falha, e espera de propósito até completar 15 minutos desde o início da coleta antes de disparar a próxima com `gh workflow run coletar --ref main`. O agendamento do GitHub pode descartar disparos, e é por isso que existe o encadeamento. Não dispara se já houver outra execução do `coletar` em fila ou rodando. Essa espera não gasta nada em repositório público, pois os minutos do Actions são gratuitos nele. Cada job tem só as permissões de que precisa, e o `github.token` é o único credencial usado.
 
 - Parar o encadeamento: `gh variable set COLETA_ENCADEADA --body false`
 - Religar: `gh variable set COLETA_ENCADEADA --body true` e `gh workflow run coletar`
