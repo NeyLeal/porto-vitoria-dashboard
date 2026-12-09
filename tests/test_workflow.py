@@ -22,7 +22,7 @@ def test_permissoes_minimas_e_concorrencia_sem_cancelar() -> None:
     assert re.search(r"^permissions:\s*\n\s+contents: write\s*$", TEXTO, re.MULTILINE)
     assert TEXTO.count("permissions:") == 1
     assert "cancel-in-progress: false" in TEXTO
-    assert "timeout-minutes: 10" in TEXTO
+    assert "timeout-minutes: 25" in TEXTO
 
 
 def test_concorrencia_agrupa_coletas_sem_cancelar_a_em_andamento() -> None:
@@ -54,3 +54,31 @@ def test_publica_so_dados_sem_forcar_e_falha_o_job_quando_a_fonte_falha() -> Non
     assert re.search(r"if: steps\.coleta\.outputs\.codigo != '0'\s*\n\s*run: exit 1", TEXTO)
     assert "actions/checkout@11d5960a326750d5838078e36cf38b85af677262" in TEXTO
     assert not re.search(r"uses: \S+@v\d", TEXTO)
+
+
+def test_encadeia_a_proxima_coleta_mesmo_com_falha_e_respeita_a_chave() -> None:
+    passo = TEXTO.split("- name: Encadear a próxima coleta")[1].split("- name: Falhar")[0]
+    assert "if: always() && vars.COLETA_ENCADEADA != 'false'" in passo
+    assert "GH_TOKEN: ${{ github.token }}" in passo
+    assert "gh workflow run coletar --ref main" in passo
+    assert "INICIO + 900" in passo
+    assert TEXTO.index("- name: Encadear") < TEXTO.index("- name: Falhar")
+
+
+def test_encadeamento_nao_dispara_com_outra_coleta_em_fila_ou_rodando() -> None:
+    passo = TEXTO.split("- name: Encadear a próxima coleta")[1].split("- name: Falhar")[0]
+    assert "for estado in queued in_progress" in passo
+    assert 'gh run list --workflow coletar --status "$estado"' in passo
+    assert "databaseId != ${RUN_ID}" in passo
+    assert 'if [ "$pendentes" -eq 0 ]' in passo
+
+
+def test_inicio_do_job_e_registrado_antes_do_encadeamento() -> None:
+    assert TEXTO.index("id: inicio") < TEXTO.index("- name: Baixar")
+    assert "steps.inicio.outputs.epoca" in TEXTO
+
+
+def test_coverage_ignorado_e_nao_rastreado() -> None:
+    raiz = Path(__file__).parent.parent
+    linhas = (raiz / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert ".coverage" in linhas

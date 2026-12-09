@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: coletar
@@ -15,8 +16,12 @@ concurrency:
 jobs:
   coletar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
+      - name: Registrar o início
+        id: inicio
+        run: echo "epoca=$(date +%s)" >> "$GITHUB_OUTPUT"
+
       - name: Baixar o repositório
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -48,6 +53,28 @@ jobs:
             git commit -m "chore(dados): coleta $(TZ=America/Sao_Paulo date +'%Y-%m-%d %H:%M')"
             git pull --rebase origin main
             git push origin HEAD:main
+          fi
+
+      - name: Encadear a próxima coleta
+        if: always() && vars.COLETA_ENCADEADA != 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          INICIO: ${{ steps.inicio.outputs.epoca }}
+        run: |
+          agora=$(date +%s)
+          alvo=$((INICIO + 900))
+          if [ "$agora" -lt "$alvo" ]; then
+            sleep $((alvo - agora))
+          fi
+          pendentes=0
+          for estado in queued in_progress; do
+            total=$(gh run list --workflow coletar --status "$estado" --json databaseId --jq "[.[] | select(.databaseId != ${RUN_ID})] | length")
+            pendentes=$((pendentes + total))
+          done
+          if [ "$pendentes" -eq 0 ]; then
+            gh workflow run coletar --ref main
           fi
 
       - name: Falhar quando a coleta teve problema
