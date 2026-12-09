@@ -19,6 +19,7 @@ CAMPOS_DO_LINEUP = (
     "saida_prevista",
     "atracou_em",
     "progresso_pct",
+    "movimentacao",
 )
 _PROGRAMACAO = re.compile(r"^\d{10}$")
 _DUV = re.compile(r"^(\d+)(\d{4})$")
@@ -64,6 +65,7 @@ def navio_de_pcn(pcn: NavioPcn, situacao: str) -> Json:
         "atracou_em": pcn.data_1 if atracado else None,
         "saida_prevista": pcn.data_2 if atracado else None,
         "progresso_pct": None,
+        "movimentacao": None,
         "cargas": pcn.cargas,
     }
 
@@ -104,6 +106,50 @@ def _indexar_lineup(
     return por_programacao, por_nome
 
 
+def _movimentacao_da_carga(carga: Json) -> Json:
+    quantidade = carga.get("quantidade")
+    percentual = carga.get("progresso_pct")
+    total = quantidade if isinstance(quantidade, int | float) and quantidade > 0 else None
+    limitado = min(percentual, 100) if percentual is not None else None
+    movimentado = restante = None
+    if total is not None and limitado is not None:
+        movimentado = round(total * limitado / 100)
+        restante = max(total - movimentado, 0)
+    return {
+        "mercadoria": carga.get("mercadoria"),
+        "operador": normalizar_empresa(carga.get("operador")),
+        "total": total,
+        "movimentado": movimentado,
+        "restante": restante,
+        "progresso_pct": limitado,
+    }
+
+
+def _unidade_das_cargas(cargas: list[Json]) -> str | None:
+    unidades = {c.get("unidade") for c in cargas if c.get("quantidade") is not None}
+    if len(unidades) == 1:
+        unica = next(iter(unidades))
+        return unica if isinstance(unica, str) else None
+    return None
+
+
+def montar_movimentacao(linha: NavioLineup, cargas_pcn: list[Json]) -> Json | None:
+    cargas = [_movimentacao_da_carga(carga) for carga in linha.cargas]
+    validas = [c for c in cargas if c["movimentado"] is not None]
+    if not validas:
+        return None
+    total = sum(c["total"] for c in validas)
+    movimentado = sum(c["movimentado"] for c in validas)
+    return {
+        "unidade": _unidade_das_cargas(cargas_pcn),
+        "total": total,
+        "movimentado": movimentado,
+        "restante": sum(c["restante"] for c in validas),
+        "progresso_pct": round(movimentado / total * 100, 2),
+        "cargas": cargas,
+    }
+
+
 def _enriquecer_com_lineup(navios: list[Json], linhas: list[NavioLineup]) -> None:
     por_programacao, por_nome = _indexar_lineup(linhas)
     for navio in navios:
@@ -122,6 +168,7 @@ def _enriquecer_com_lineup(navios: list[Json], linhas: list[NavioLineup]) -> Non
         else:
             navio["eta"] = navio["eta"] or linha.fundeio
         navio["progresso_pct"] = linha.progresso_pct
+        navio["movimentacao"] = montar_movimentacao(linha, navio["cargas"])
 
 
 def _completar_com_anterior(navios: list[Json], anterior: Json | None) -> None:
