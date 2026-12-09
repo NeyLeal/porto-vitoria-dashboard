@@ -525,13 +525,23 @@ tbody tr:hover td {
 }
 
 .progresso {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--espaco-2);
+}
+
+.progresso-texto {
+  flex: none;
+  min-width: 6ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .progresso-barra {
   appearance: none;
+  flex: none;
   width: 72px;
   height: 8px;
   border: 0;

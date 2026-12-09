@@ -7,6 +7,7 @@ import {
   BASE_TESTE,
   CARGA_HTML,
   criarAgora,
+  criarAgoraComProgressos,
   criarAgoraComVerificacao,
   criarAgoraMalicioso,
   rotasCompletas,
@@ -314,7 +315,7 @@ test.describe('marca', () => {
     await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveCount(1);
     await expect(page.locator('link[rel="icon"][type="image/png"]')).toHaveCount(1);
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
-    await expect(page).toHaveTitle(/^🚢 Painel do Porto de Vitória$/);
+    await expect(page).toHaveTitle('Painel do Porto de Vitória');
     const logo = page.locator('header svg.logo');
     await expect(logo).toBeVisible();
     await expect(logo).toHaveAttribute('aria-hidden', 'true');
@@ -332,6 +333,71 @@ test.describe('marca', () => {
   });
 });
 
+test.describe('alinhamento do progresso', () => {
+  const TELAS_PROGRESSO = [
+    { hash: '#/agora', tabela: 'Navios por situação' },
+    { hash: '#/linha-do-tempo', tabela: 'Ocupação dos berços' },
+  ];
+  for (const largura of [1280, 390]) {
+    for (const tela of TELAS_PROGRESSO) {
+      test(`alinha barra e número em todas as linhas de ${tela.hash.slice(2)} em ${String(largura)}px`, async ({ page }) => {
+        await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComProgressos() });
+        await page.setViewportSize({ width: largura, height: 900 });
+        await abrir(page, tela.hash);
+        const tabela = page.getByRole('table', { name: tela.tabela });
+        await expect(tabela).toBeVisible();
+        const blocos = tabela.locator('.progresso');
+        const total = await blocos.count();
+        expect(total).toBeGreaterThanOrEqual(5);
+        const barrasEsquerda: number[] = [];
+        const textosDireita: number[] = [];
+        const larguras: number[] = [];
+        let semValor = 0;
+        for (let i = 0; i < total; i += 1) {
+          const bloco = blocos.nth(i);
+          const caixaTexto = await bloco.locator('.progresso-texto').boundingBox();
+          expect(caixaTexto).not.toBeNull();
+          textosDireita.push((caixaTexto?.x ?? 0) + (caixaTexto?.width ?? 0));
+          const barra = bloco.locator('progress');
+          if ((await barra.count()) === 0) {
+            semValor += 1;
+            await expect(bloco.locator('.progresso-texto')).toHaveText('—');
+            continue;
+          }
+          const caixaBarra = await barra.boundingBox();
+          expect(caixaBarra).not.toBeNull();
+          barrasEsquerda.push(caixaBarra?.x ?? 0);
+          larguras.push(caixaBarra?.width ?? 0);
+          const lacuna = (caixaTexto?.x ?? 0) - ((caixaBarra?.x ?? 0) + (caixaBarra?.width ?? 0));
+          expect(lacuna).toBeGreaterThan(0);
+          const alturaTexto = await bloco.locator('.progresso-texto').evaluate((e) => e.getClientRects().length);
+          expect(alturaTexto).toBe(1);
+        }
+        expect(semValor).toBeGreaterThanOrEqual(1);
+        expect(barrasEsquerda.length).toBeGreaterThanOrEqual(4);
+        for (const x of barrasEsquerda) {
+          expect(Math.abs(x - (barrasEsquerda[0] ?? 0))).toBeLessThanOrEqual(0.5);
+        }
+        for (const x of textosDireita) {
+          expect(Math.abs(x - (textosDireita[0] ?? 0))).toBeLessThanOrEqual(0.5);
+        }
+        for (const l of larguras) {
+          expect(Math.abs(l - (larguras[0] ?? 0))).toBeLessThanOrEqual(0.5);
+        }
+      });
+    }
+  }
+
+  test('mostra 59,6% inteiro em Agora', async ({ page }) => {
+    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComProgressos() });
+    await abrir(page, '#/agora');
+    const texto = page.getByRole('table', { name: 'Navios por situação' }).locator('.progresso-texto', { hasText: '59,6%' });
+    await expect(texto).toBeVisible();
+    const medidas = await texto.evaluate((e) => ({ rolagem: e.scrollWidth, cliente: e.clientWidth }));
+    expect(medidas.rolagem).toBeLessThanOrEqual(medidas.cliente);
+  });
+});
+
 test.describe('capturas', () => {
   const pasta = process.env['CAPTURAS_DIR'];
   test.skip(pasta === undefined, 'defina CAPTURAS_DIR para gerar as capturas');
@@ -343,6 +409,14 @@ test.describe('capturas', () => {
         await abrir(page, tela.hash);
         await expect(page.getByRole('heading', { level: 2, name: tela.titulo })).toBeVisible();
         await page.screenshot({ path: join(pasta ?? '.', `captura-${nome}-${tela.hash.slice(2)}.png`), fullPage: true });
+      });
+    }
+    for (const tela of [{ hash: '#/agora', nome: 'agora' }, { hash: '#/linha-do-tempo', nome: 'linha-do-tempo' }]) {
+      test(`captura ${nome} do progresso em ${tela.nome}`, async ({ page }) => {
+        await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComProgressos() });
+        await page.setViewportSize({ width: largura, height: altura });
+        await abrir(page, tela.hash);
+        await page.screenshot({ path: join(pasta ?? '.', `captura-progresso-${nome}-${tela.nome}.png`), fullPage: true });
       });
     }
     test(`captura ${nome} com a lista aberta`, async ({ page }) => {
