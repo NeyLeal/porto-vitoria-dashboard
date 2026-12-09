@@ -68,7 +68,7 @@ Ações usadas, fixadas por SHA completo:
 
 ## Coletor de dados
 
-O coletor lê seis páginas públicas da Vports (navios atracados, na barra e esperados, lineup, painel de berços e agenda de berços), normaliza os dados e grava arquivos JSON em `dados/`. Um workflow do GitHub Actions roda a cada 15 minutos, nos minutos 7, 22, 37 e 52 de cada hora (fora dos minutos de pico do GitHub), e publica em `main`.
+O coletor lê seis páginas públicas da Vports (navios atracados, na barra e esperados, lineup, painel de berços e agenda de berços), normaliza os dados e grava arquivos JSON em `dados/`. Um workflow do GitHub Actions roda a cada 15 minutos, nos minutos 7, 22, 37 e 52 de cada hora (fora dos minutos de pico do GitHub), e publica em `main`. A agenda dos berços pede à Vports o período de hoje até 30 dias à frente (`DIAS_AGENDA` em `coletor/fontes.py`; 30 é o máximo aceito pela fonte), e `agenda_bercos` em `agora.json` guarda todos os eventos desse período, sem corte.
 
 ### Rodar localmente
 

@@ -1,10 +1,11 @@
 import copy
+import json
 
 import httpx
 
 from coletor.consolidacao import montar_agora, programacao_da_duv
 from coletor.fontes import ResultadoFonte, coletar_todas
-from tests.conftest import AGORA, Servidor, sem_pausa
+from tests.conftest import AGORA, Servidor, ler_amostra, sem_pausa
 from tests.contrato import validar_agora
 
 
@@ -30,6 +31,26 @@ def test_agora_das_amostras_segue_o_contrato(cliente: httpx.Client) -> None:
     assert len(agora["bercos"]) == 18
     assert len(agora["agenda_bercos"]) == 21
     assert agora["fontes"] == dict.fromkeys(agora["fontes"], "ok")
+
+
+def test_agenda_com_eventos_alem_de_sete_dias_chega_ordenada_sem_corte(
+    cliente: httpx.Client, servidor: Servidor
+) -> None:
+    corpo = json.loads(ler_amostra("agenda.json"))
+    modelo = corpo["eventos"][0]
+    distantes = [
+        {**modelo, "dt_inicio": "2026-12-25 08:00:00", "dt_fim": "2026-12-26 08:00:00"},
+        {**modelo, "dt_inicio": "2026-12-20 08:00:00", "dt_fim": "2026-12-21 08:00:00"},
+    ]
+    corpo["eventos"] = [*corpo["eventos"], *distantes]
+    servidor.respostas["bercos_agenda"] = json.dumps(corpo).encode()
+    agora = montar_agora(resultados(cliente), None, AGORA)
+    agenda = agora["agenda_bercos"]
+    assert len(agenda) == 23
+    assert any(e["inicio"].startswith("2026-12-25") for e in agenda)
+    assert any(e["inicio"].startswith("2026-12-20") for e in agenda)
+    assert agenda == sorted(agenda, key=lambda e: (e["berco"], e["inicio"], e["descricao"] or ""))
+    validar_agora(agora)
 
 
 def test_navios_sem_duplicidade_e_ordenados_por_situacao(cliente: httpx.Client) -> None:
