@@ -118,12 +118,14 @@ Todos os arquivos têm `"versao": 1`, datas ISO com `-03:00` e `null` para valor
 
 ## Worker (login e API)
 
-O painel passa a ser servido por um Cloudflare Worker chamado `porto`, com acesso só por usuário e senha. O código fica em `worker/` (TypeScript, Node 22 ou mais novo) e segue o contrato `api-v2` (rotas `POST /api/login`, `POST /api/logout`, `GET /api/sessao`, `GET /api/acessos` e `GET /api/agora`). Neste momento `GET /api/agora` responde `503 sem_dados`.
+O painel passa a ser servido por um Cloudflare Worker chamado `porto`, com acesso só por usuário e senha. O código fica em `worker/` (TypeScript, Node 22 ou mais novo) e segue o contrato `api-v2` (rotas `POST /api/login`, `POST /api/logout`, `GET /api/sessao`, `GET /api/acessos` e `GET /api/agora`). `GET /api/agora` entrega o `agora.json` v2 montado pela coleta do próprio Worker e responde `503 sem_dados` até a primeira coleta gravar dados.
 
 - **Login:** usuário e senha, sessão de 12 horas em cookie `sessao` (HttpOnly, Secure, SameSite=Strict), bloqueio de 15 minutos após 5 falhas seguidas por nome de usuário.
-- **Senhas:** PBKDF2-SHA256 com sal aleatório de 16 bytes e 100.000 iterações. Não existe tela de cadastro nem "esqueci a senha".
+- **Senhas:** PBKDF2-SHA256 com sal aleatório de 16 bytes e 10.000 iterações (o plano gratuito limita a CPU a 10 ms por execução; as contas aceitam de 10.000 a 100.000 iterações). Não existe tela de cadastro nem "esqueci a senha".
 - **Log de acesso:** cada tentativa grava data e hora, usuário digitado, resultado, IP (`CF-Connecting-IP`) e navegador, por 90 dias. Só administradores leem, em `GET /api/acessos?dias=7` (1 a 90).
-- **Armazenamento:** um Durable Object com SQLite (tentativas, sessões encerradas e log), sem rota pública.
+- **Armazenamento:** um Durable Object com SQLite (tentativas, sessões encerradas, log e dados da coleta), sem rota pública.
+- **Coleta:** um gatilho agendado (`*/5 * * * *`, em `wrangler.jsonc`) lê uma fonte pública do VPorts por execução, em rodízio circular entre as seis (atracados, na barra, esperados, lineup, berços agora e agenda de berços). Cada fonte é relida a cada 30 minutos. Se o conteúdo for igual ao da leitura anterior (comparado por hash SHA-256), não é interpretado de novo. A coleta não usa nenhum secret e só acessa endereços fixos em `https://service.vports.com.br` (redirecionamentos são recusados, limite de 8 MB e 20 s por download, duas tentativas).
+- **Dados parciais:** na primeira coleta, o rodízio ainda não leu todas as fontes; `/api/agora` já responde com o que existe e marca as demais em `fontes` como `falhou` até serem lidas (até 30 minutos). Fonte com falha ou layout novo mantém o último dado bom e aparece em `fontes` como `falhou` ou `layout_mudou`. `verificado_em` só avança quando uma fonte é lida com sucesso.
 
 ### Segredos do Worker
 
@@ -166,6 +168,16 @@ npm run usuario -- remover ana
 - `definir` cria o usuário ou troca a senha. Sem `--admin` nem `--sem-admin`, o perfil atual é mantido (novo usuário não é admin).
 - A lista completa fica em `worker/.usuarios.json` (só hashes, fora do Git). Guarde esse arquivo: cada comando republica a lista inteira a partir dele.
 - Remover ou rebaixar vale na próxima requisição; o cookie antigo deixa de funcionar.
+- **Antes do deploy desta versão:** usuários criados antes (com 100.000 iterações) continuam válidos, mas cada login deles gasta cerca de dez vezes mais CPU e pode estourar o limite de 10 ms do plano gratuito. Recrie todos pelo comando acima (`npm run usuario -- definir <nome>`), que já gera o hash com 10.000 iterações, antes de publicar. A conta fica recusada se tiver menos de 10.000 ou mais de 100.000 iterações.
+
+### Medir a CPU
+
+```powershell
+cd worker
+npm run medir-cpu
+```
+
+Mede, em Node e com `process.cpuUsage`, o gasto de CPU do login, da leitura de cada fonte, da consolidação e da resposta de `/api/agora`, e compara cada etapa com o limite de 10 ms. É uma estimativa local, não a CPU cobrada em produção.
 
 ### Deploy
 
