@@ -73,15 +73,15 @@
     {
       "berco": "202",
       "descricao": "ETHRA GOLD",
-      "fim": "2026-12-10T11:00:00-03:00",
+      "fim": "2026-12-11T03:40:00-03:00",
       "inicio": "2026-12-07T10:20:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "202",
       "descricao": "STAITHES",
-      "fim": "2026-12-12T15:26:00-03:00",
-      "inicio": "2026-12-11T05:00:00-03:00",
+      "fim": "2026-12-12T16:41:00-03:00",
+      "inicio": "2026-12-11T06:15:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -199,7 +199,7 @@
     {
       "berco": "905",
       "descricao": "MAERSK KATALIN",
-      "fim": "2026-12-15T06:00:00-03:00",
+      "fim": "2026-12-15T05:00:00-03:00",
       "inicio": "2026-12-13T17:00:00-03:00",
       "tipo": "atracacao"
     },
@@ -508,8 +508,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-10T08:02:18-03:00",
-  "fonte_atualizada_em": "2026-12-10T08:02:19-03:00",
+  "coletado_em": "2026-12-10T08:17:26-03:00",
+  "fonte_atualizada_em": "2026-12-10T08:17:28-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -562,7 +562,7 @@
       "operador": "MULTILIFT LOGÍSTICA LTDA",
       "programacao": "2026057753",
       "progresso_pct": 85.33,
-      "saida_prevista": "2026-12-10T11:00:00-03:00",
+      "saida_prevista": "2026-12-11T03:40:00-03:00",
       "situacao": "atracado",
       "terminal": "Capuaba"
     },
@@ -885,53 +885,6 @@
       "terminal": "TVV"
     },
     {
-      "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
-      "atracacao": null,
-      "atracou_em": null,
-      "bandeira": "Cingapura",
-      "berco": "905",
-      "cais": "Terminal Paul / VPORTS",
-      "calado_chegada": "7/7",
-      "calado_saida": "6/6",
-      "cargas": [
-        {
-          "embalagem": "Outras",
-          "mercadoria": "Óleo diesel",
-          "operacao": "desembarque",
-          "quantidade": 16000,
-          "unidade": "t"
-        }
-      ],
-      "chegada_barra": "2026-12-10T00:00:00-03:00",
-      "comprimento_m": 183,
-      "duv": "574602026",
-      "eta": null,
-      "movimentacao": {
-        "cargas": [
-          {
-            "mercadoria": "Óleo diesel",
-            "movimentado": 0,
-            "operador": "OTAMERICA",
-            "progresso_pct": 0,
-            "restante": 16000,
-            "total": 16000
-          }
-        ],
-        "movimentado": 0,
-        "progresso_pct": 0.0,
-        "restante": 16000,
-        "total": 16000,
-        "unidade": "t"
-      },
-      "navio": "MAERSK KATALIN",
-      "operador": "OTAMERICA TERMINAIS LTDA",
-      "programacao": "2026057460",
-      "progresso_pct": 0,
-      "saida_prevista": "2026-12-15T06:00:00-03:00",
-      "situacao": "na_barra",
-      "terminal": "Paul"
-    },
-    {
       "agencia": "WILHELMSEN PORT SERVICES BRASIL LTDA",
       "atracacao": null,
       "atracou_em": null,
@@ -1129,7 +1082,7 @@
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026056475",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-12T15:26:00-03:00",
+      "saida_prevista": "2026-12-12T16:41:00-03:00",
       "situacao": "esperado",
       "terminal": "Capuaba"
     },
@@ -1186,6 +1139,53 @@
       "saida_prevista": "2026-12-16T04:00:00-03:00",
       "situacao": "esperado",
       "terminal": "TVV"
+    },
+    {
+      "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
+      "atracacao": null,
+      "atracou_em": null,
+      "bandeira": "Cingapura",
+      "berco": "905",
+      "cais": "Terminal Paul / VPORTS",
+      "calado_chegada": "7/7",
+      "calado_saida": "6/6",
+      "cargas": [
+        {
+          "embalagem": "Outras",
+          "mercadoria": "Óleo diesel",
+          "operacao": "desembarque",
+          "quantidade": 16000,
+          "unidade": "t"
+        }
+      ],
+      "chegada_barra": null,
+      "comprimento_m": 183,
+      "duv": "574602026",
+      "eta": "2026-12-12T03:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Óleo diesel",
+            "movimentado": 0,
+            "operador": "OTAMERICA",
+            "progresso_pct": 0,
+            "restante": 16000,
+            "total": 16000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 16000,
+        "total": 16000,
+        "unidade": "t"
+      },
+      "navio": "MAERSK KATALIN",
+      "operador": "OTAMERICA TERMINAIS LTDA",
+      "programacao": "2026057460",
+      "progresso_pct": 0,
+      "saida_prevista": "2026-12-15T05:00:00-03:00",
+      "situacao": "esperado",
+      "terminal": "Paul"
     },
     {
       "agencia": "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA",
@@ -1834,9 +1834,9 @@
     "bercos_disponiveis": 12,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
-    "esperados": 17,
-    "na_barra": 4
+    "esperados": 18,
+    "na_barra": 3
   },
-  "verificado_em": "2026-12-10T08:02:18-03:00",
+  "verificado_em": "2026-12-10T08:17:26-03:00",
   "versao": 1
 }
