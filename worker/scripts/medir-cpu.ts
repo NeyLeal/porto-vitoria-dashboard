@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { comporAgora } from "../src/coleta/composicao.ts";
 import { montarCorpo } from "../src/coleta/consolidacao.ts";
 import { FONTES, decodificar } from "../src/coleta/fontes.ts";
+import { interpretarLineup } from "../src/coleta/parserLineup.ts";
 import type { FonteId, StatusPorFonte } from "../src/coleta/tipos.ts";
 import { ITERACOES_PBKDF2 } from "../src/constantes.ts";
 import { derivarHash } from "../src/senha.ts";
@@ -12,6 +13,7 @@ import { derivarHash } from "../src/senha.ts";
 const AMOSTRAS = join(dirname(fileURLToPath(import.meta.url)), "..", "tests", "amostras");
 const REPETICOES = 500;
 const LIMITE_MS = 10;
+const META_MS = 5;
 const ARQUIVOS: Record<FonteId, string> = {
   atracados: "atracado.html",
   barra: "barra.html",
@@ -38,7 +40,12 @@ async function medir(etapa: string, repeticoes: number, tarefa: () => void | Pro
 }
 
 function formatar(medicao: Medicao): string {
-  const veredito = medicao.mediaMs <= LIMITE_MS ? "cabe" : "NAO CABE";
+  let veredito = "NAO CABE";
+  if (medicao.mediaMs <= META_MS) {
+    veredito = "cabe (meta)";
+  } else if (medicao.mediaMs <= LIMITE_MS) {
+    veredito = "cabe";
+  }
   return `${medicao.etapa.padEnd(42)} ${medicao.mediaMs.toFixed(2).padStart(7)} ms   ${veredito}`;
 }
 
@@ -49,6 +56,16 @@ async function principal(): Promise<void> {
   }
   const dados: Record<string, unknown> = {};
   const medicoes: Medicao[] = [];
+  for (const fonte of FONTES) {
+    const conteudo = bytes.get(fonte.id) ?? Buffer.alloc(0);
+    const inicioFrio = performance.now();
+    createHash("sha256").update(conteudo).digest("hex");
+    fonte.interpretar(decodificar(conteudo, fonte.codificacao));
+    medicoes.push({
+      etapa: `fonte ${fonte.id} (1a execucao a frio, relogio)`,
+      mediaMs: performance.now() - inicioFrio,
+    });
+  }
   const sal = new TextEncoder().encode("0123456789abcdef");
   medicoes.push(
     await medir(`login (PBKDF2 ${String(ITERACOES_PBKDF2)} iteracoes)`, REPETICOES, async () => {
@@ -69,6 +86,12 @@ async function principal(): Promise<void> {
       }),
     );
   }
+  const lineup = bytes.get("lineup") ?? Buffer.alloc(0);
+  medicoes.push(
+    await medir("referencia: lineup lendo o documento inteiro", REPETICOES, () => {
+      interpretarLineup(decodificar(lineup, "iso-8859-1"));
+    }),
+  );
   const status = Object.fromEntries(FONTES.map((fonte) => [fonte.id, "ok"])) as StatusPorFonte;
   let corpo = "";
   medicoes.push(

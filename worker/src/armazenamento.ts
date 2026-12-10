@@ -10,7 +10,8 @@ import {
 } from "./constantes.ts";
 import { comporAgora } from "./coleta/composicao.ts";
 import { QUANTIDADE_FONTES } from "./coleta/estado.ts";
-import type { EntradaColeta, EstadoColeta, LinhaFonte } from "./coleta/estado.ts";
+import type { EntradaColeta, EstadoColeta, FonteGuardada, InicioDaColeta, LinhaFonte } from "./coleta/estado.ts";
+import { escolherFonte } from "./coleta/rodizio.ts";
 import { removerControles, truncar } from "./normalizar.ts";
 
 const DIA_MS = 86400000;
@@ -56,6 +57,58 @@ export class Armazenamento extends DurableObject<Ambiente> {
       "CREATE TABLE IF NOT EXISTS coleta_estado (id INTEGER PRIMARY KEY CHECK (id = 1), ponteiro INTEGER NOT NULL, corpo TEXT, coletado_em TEXT, verificado_em TEXT)",
     );
     sql.exec("INSERT OR IGNORE INTO coleta_estado (id, ponteiro) VALUES (1, 0)");
+    const colunas = sql
+      .exec<{ name: string }>("SELECT name FROM pragma_table_info('coleta_estado')")
+      .toArray();
+    if (!colunas.some((coluna) => coluna.name === "extra_usado")) {
+      sql.exec("ALTER TABLE coleta_estado ADD COLUMN extra_usado INTEGER NOT NULL DEFAULT 0");
+    }
+  }
+
+  iniciarColeta(ids: string[]): InicioDaColeta {
+    return this.ctx.storage.transactionSync(() => {
+      const sql = this.ctx.storage.sql;
+      const estado = sql
+        .exec<{ ponteiro: number; extra_usado: number }>(
+          "SELECT ponteiro, extra_usado FROM coleta_estado WHERE id = 1",
+        )
+        .one();
+      const linhas = sql
+        .exec<{ id: string; hash: string | null; resultado: string | null; status: string; tem_dados: number }>(
+          "SELECT id, hash, resultado, status, dados IS NOT NULL AS tem_dados FROM coleta_fontes",
+        )
+        .toArray();
+      const comDados = new Set(linhas.filter((linha) => linha.tem_dados === 1).map((linha) => linha.id));
+      const semDados = new Set(ids.filter((id) => !comDados.has(id)));
+      const escolha = escolherFonte(ids, estado.ponteiro, estado.extra_usado === 1, semDados);
+      if (escolha.extra) {
+        sql.exec("UPDATE coleta_estado SET extra_usado = 1 WHERE id = 1");
+      } else {
+        this.avancarPonteiro();
+      }
+      const fonteId = ids[escolha.indice] ?? "";
+      const linha = linhas.find((item) => item.id === fonteId);
+      return {
+        fonteId,
+        anterior:
+          linha === undefined ? null : { hash: linha.hash, resultado: linha.resultado, status: linha.status },
+      };
+    });
+  }
+
+  fontesGuardadas(): FonteGuardada[] {
+    return this.ctx.storage.sql
+      .exec<FonteGuardada>("SELECT id, status, dados FROM coleta_fontes")
+      .toArray();
+  }
+
+  private avancarPonteiro(): void {
+    const sql = this.ctx.storage.sql;
+    sql.exec(
+      "UPDATE coleta_estado SET ponteiro = (ponteiro + 1) % ?, extra_usado = CASE WHEN (ponteiro + 1) % ? = 0 THEN 0 ELSE extra_usado END WHERE id = 1",
+      QUANTIDADE_FONTES,
+      QUANTIDADE_FONTES,
+    );
   }
 
   estadoColeta(): EstadoColeta {
@@ -93,10 +146,9 @@ export class Armazenamento extends DurableObject<Ambiente> {
       if (entrada.leuFonte) {
         sql.exec("UPDATE coleta_estado SET verificado_em = ? WHERE id = 1", entrada.agoraIso);
       }
-      sql.exec(
-        "UPDATE coleta_estado SET ponteiro = (ponteiro + 1) % ? WHERE id = 1",
-        QUANTIDADE_FONTES,
-      );
+      if (entrada.avancar !== false) {
+        this.avancarPonteiro();
+      }
     });
   }
 
