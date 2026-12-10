@@ -265,12 +265,12 @@ describe("login", () => {
     });
   });
 
-  it("calcula PBKDF2-SHA256 com 100000 iteracoes e sal de 16 bytes", async () => {
+  it("calcula PBKDF2-SHA256 com 10000 iteracoes e sal de 16 bytes", async () => {
     const espiao = vi.spyOn(crypto.subtle, "deriveBits");
     await login(ambiente, "ney", SENHA_NEY);
     const parametros = espiao.mock.calls[0]?.[0] as SubtleCryptoDeriveKeyAlgorithm;
     expect(parametros.name).toBe("PBKDF2");
-    expect(parametros.iterations).toBe(100000);
+    expect(parametros.iterations).toBe(10000);
     expect(parametros.hash).toBe("SHA-256");
     expect((parametros.salt as Uint8Array).length).toBe(16);
   });

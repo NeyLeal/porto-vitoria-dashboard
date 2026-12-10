@@ -17,5 +17,8 @@
   "durable_objects": {
     "bindings": [{ "name": "ARMAZENAMENTO", "class_name": "Armazenamento" }]
   },
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Armazenamento"] }]
 }

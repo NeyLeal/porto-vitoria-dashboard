@@ -8,6 +8,9 @@ import {
   MAXIMO_USUARIO,
   RETENCAO_LOG_DIAS,
 } from "./constantes.ts";
+import { comporAgora } from "./coleta/composicao.ts";
+import { QUANTIDADE_FONTES } from "./coleta/estado.ts";
+import type { EntradaColeta, EstadoColeta, LinhaFonte } from "./coleta/estado.ts";
 import { removerControles, truncar } from "./normalizar.ts";
 
 const DIA_MS = 86400000;
@@ -46,6 +49,67 @@ export class Armazenamento extends DurableObject<Ambiente> {
       "CREATE TABLE IF NOT EXISTS acessos (id INTEGER PRIMARY KEY AUTOINCREMENT, em INTEGER NOT NULL, usuario TEXT NOT NULL, resultado TEXT NOT NULL, ip TEXT, navegador TEXT)",
     );
     sql.exec("CREATE INDEX IF NOT EXISTS acessos_em ON acessos (em)");
+    sql.exec(
+      "CREATE TABLE IF NOT EXISTS coleta_fontes (id TEXT PRIMARY KEY, hash TEXT, resultado TEXT, status TEXT NOT NULL, dados TEXT)",
+    );
+    sql.exec(
+      "CREATE TABLE IF NOT EXISTS coleta_estado (id INTEGER PRIMARY KEY CHECK (id = 1), ponteiro INTEGER NOT NULL, corpo TEXT, coletado_em TEXT, verificado_em TEXT)",
+    );
+    sql.exec("INSERT OR IGNORE INTO coleta_estado (id, ponteiro) VALUES (1, 0)");
+  }
+
+  estadoColeta(): EstadoColeta {
+    const sql = this.ctx.storage.sql;
+    const estado = sql
+      .exec<{ ponteiro: number }>("SELECT ponteiro FROM coleta_estado WHERE id = 1")
+      .one();
+    const fontes = sql
+      .exec<LinhaFonte>("SELECT id, hash, resultado, status, dados FROM coleta_fontes")
+      .toArray();
+    return { ponteiro: estado.ponteiro, fontes };
+  }
+
+  gravarColeta(entrada: EntradaColeta): void {
+    this.ctx.storage.transactionSync(() => {
+      const sql = this.ctx.storage.sql;
+      sql.exec(
+        "INSERT INTO coleta_fontes (id, hash, resultado, status, dados) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET hash = COALESCE(excluded.hash, coleta_fontes.hash), resultado = COALESCE(excluded.resultado, coleta_fontes.resultado), status = excluded.status, dados = COALESCE(excluded.dados, coleta_fontes.dados)",
+        entrada.fonteId,
+        entrada.hash,
+        entrada.resultado,
+        entrada.status,
+        entrada.dados,
+      );
+      const atual = sql
+        .exec<{ corpo: string | null }>("SELECT corpo FROM coleta_estado WHERE id = 1")
+        .one();
+      if (entrada.corpo !== null && entrada.corpo !== atual.corpo) {
+        sql.exec(
+          "UPDATE coleta_estado SET corpo = ?, coletado_em = ? WHERE id = 1",
+          entrada.corpo,
+          entrada.agoraIso,
+        );
+      }
+      if (entrada.leuFonte) {
+        sql.exec("UPDATE coleta_estado SET verificado_em = ? WHERE id = 1", entrada.agoraIso);
+      }
+      sql.exec(
+        "UPDATE coleta_estado SET ponteiro = (ponteiro + 1) % ? WHERE id = 1",
+        QUANTIDADE_FONTES,
+      );
+    });
+  }
+
+  agoraAtual(): string | null {
+    const linha = this.ctx.storage.sql
+      .exec<{ corpo: string | null; coletado_em: string | null; verificado_em: string | null }>(
+        "SELECT corpo, coletado_em, verificado_em FROM coleta_estado WHERE id = 1",
+      )
+      .one();
+    if (linha.corpo === null || linha.coletado_em === null) {
+      return null;
+    }
+    return comporAgora(linha.corpo, linha.coletado_em, linha.verificado_em ?? linha.coletado_em);
   }
 
   private limparVencidos(agora: number): void {

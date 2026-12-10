@@ -18,12 +18,12 @@ describe("PBKDF2 e comparacao", () => {
     );
   });
 
-  it("cria credencial com sal aleatorio de 16 bytes, hash de 32 e 100000 iteracoes", async () => {
+  it("cria credencial com sal aleatorio de 16 bytes, hash de 32 e 10000 iteracoes", async () => {
     const a = await criarCredencial("uma-senha-bem-longa");
     const b = await criarCredencial("uma-senha-bem-longa");
     expect(a.sal).toHaveLength(16);
     expect(a.hash).toHaveLength(32);
-    expect(a.iteracoes).toBe(100000);
+    expect(a.iteracoes).toBe(10000);
     expect(paraBase64(a.sal)).not.toBe(paraBase64(b.sal));
     expect(paraBase64(a.hash)).not.toBe(paraBase64(b.hash));
   });

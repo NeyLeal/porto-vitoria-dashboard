@@ -1,5 +1,6 @@
 import type { Ambiente, MetaAcesso } from "./ambiente.ts";
 import { Armazenamento } from "./armazenamento.ts";
+import { executarColeta } from "./coleta/coletor.ts";
 import {
   LIMITE_CORPO_BYTES,
   MAXIMO_SENHA,
@@ -10,6 +11,7 @@ import {
 } from "./constantes.ts";
 import { comCabecalhosDeSeguranca, erro, formatarData } from "./http.ts";
 import { contarCaracteres, normalizarUsuario } from "./normalizar.ts";
+import { registrarFonte } from "./registro.ts";
 import { gastarHashSemUsuario, verificarSenha } from "./senha.ts";
 import {
   cookieApagado,
@@ -234,7 +236,11 @@ const dadosAtuais: Tratador = async (request, env) => {
   if (autenticado === null) {
     return erro(401, "sem_sessao");
   }
-  return erro(503, "sem_dados");
+  const corpo = await armazenamentoDe(env).agoraAtual();
+  if (corpo === null) {
+    return erro(503, "sem_dados");
+  }
+  return new Response(corpo, { headers: { "Content-Type": "application/json; charset=utf-8" } });
 };
 
 const ROTAS = new Map<string, { metodo: "GET" | "POST"; tratador: Tratador }>([
@@ -275,6 +281,13 @@ export default {
       return comCabecalhosDeSeguranca(resposta, api);
     } catch {
       return comCabecalhosDeSeguranca(erro(500, "erro_interno"), true);
+    }
+  },
+  async scheduled(_controle: ScheduledController, env: Ambiente): Promise<void> {
+    try {
+      await executarColeta(armazenamentoDe(env));
+    } catch {
+      registrarFonte("coleta", "erro", 0);
     }
   },
 } satisfies ExportedHandler<Ambiente>;
