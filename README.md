@@ -120,3 +120,58 @@ Todos os arquivos têm `"versao": 1`, datas ISO com `-03:00` e `null` para valor
 | `coleta.json` | Última coleta, última com mudança e saúde de cada fonte |
 | `indice.json` | Lista dos arquivos mensais e anuais existentes |
 
+
+## Worker (login e API)
+
+O painel passa a ser servido por um Cloudflare Worker chamado `porto`, com acesso só por usuário e senha. O código fica em `worker/` (TypeScript, Node 22 ou mais novo) e segue o contrato `api-v2` (rotas `POST /api/login`, `POST /api/logout`, `GET /api/sessao`, `GET /api/acessos` e `GET /api/agora`). Neste momento `GET /api/agora` responde `503 sem_dados`.
+
+- **Login:** usuário e senha, sessão de 12 horas em cookie `sessao` (HttpOnly, Secure, SameSite=Strict), bloqueio de 15 minutos após 5 falhas seguidas por nome de usuário.
+- **Senhas:** PBKDF2-SHA256 com sal aleatório de 16 bytes e 100.000 iterações. Não existe tela de cadastro nem "esqueci a senha".
+- **Log de acesso:** cada tentativa grava data e hora, usuário digitado, resultado, IP (`CF-Connecting-IP`) e navegador, por 90 dias. Só administradores leem, em `GET /api/acessos?dias=7` (1 a 90).
+- **Armazenamento:** um Durable Object com SQLite (tentativas, sessões encerradas e log), sem rota pública.
+
+### Segredos do Worker
+
+Ficam só no Cloudflare e nunca passam pelo GitHub nem pelo repositório:
+
+| Nome | Uso |
+| --- | --- |
+| `SESSAO_CHAVE` | Texto aleatório com pelo menos 32 bytes que assina o cookie. Sem ele ninguém entra |
+| `USUARIOS` | Lista JSON dos usuários com hash, sal, iterações e perfil. Publicada pelo comando `npm run usuario` |
+| `USUARIO_PORTO` e `SENHA_PORTO` | Reservados para a fonte do sindicato (item futuro) |
+
+A variável `ORIGEM_PERMITIDA` (`wrangler.jsonc`) guarda a única origem aceita em `POST`.
+
+### Rodar localmente
+
+```powershell
+cd worker
+npm ci
+Copy-Item .dev.vars.example .dev.vars
+npm run lint
+npm run typecheck
+npm test
+```
+
+`.dev.vars` está no `.gitignore`; edite-o só com valores de teste (nunca os secrets reais). Para ver o site pelo Worker, gere `web/dist` (`npm run build` em `web/`) e rode `npx wrangler dev`.
+
+### Criar, trocar e remover usuários
+
+O comando pede a senha duas vezes, sem mostrar na tela (mínimo de 12 caracteres), calcula o hash na sua máquina e publica o secret `USUARIOS` pelo `wrangler`, com o JSON enviado por entrada padrão (nunca por argumento). É preciso estar autenticado no Cloudflare (`npx wrangler login` ou `CLOUDFLARE_API_TOKEN` no terminal).
+
+```powershell
+cd worker
+npm run usuario -- definir ney --admin
+npm run usuario -- definir ana
+npm run usuario -- definir ana
+npm run usuario -- definir ney --sem-admin
+npm run usuario -- remover ana
+```
+
+- `definir` cria o usuário ou troca a senha. Sem `--admin` nem `--sem-admin`, o perfil atual é mantido (novo usuário não é admin).
+- A lista completa fica em `worker/.usuarios.json` (só hashes, fora do Git). Guarde esse arquivo: cada comando republica a lista inteira a partir dele.
+- Remover ou rebaixar vale na próxima requisição; o cookie antigo deixa de funcionar.
+
+### Deploy
+
+O deploy é feito pelo workflow `.github/workflows/worker.yml` a cada push na `main` com mudança em `worker/` ou `web/` (e manualmente por "Run workflow"). Ele monta o site, roda lint, tipos e testes do Worker e só então publica. Antes do primeiro deploy, crie no repositório (Settings, Secrets and variables, Actions) os secrets `CLOUDFLARE_API_TOKEN` (modelo "Edit Cloudflare Workers") e `CLOUDFLARE_ACCOUNT_ID`. Os secrets do Worker da tabela acima não entram no GitHub.

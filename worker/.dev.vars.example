@@ -1,0 +1,3 @@
+ORIGEM_PERMITIDA=http://localhost:8787
+SESSAO_CHAVE=troque-por-um-texto-aleatorio-com-pelo-menos-32-caracteres
+USUARIOS=[]

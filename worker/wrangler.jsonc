@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "porto",
+  "main": "src/index.ts",
+  "account_id": "dd6329832d51f1ad527b59a87f68a27e",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "vars": {
+    "ORIGEM_PERMITIDA": "https://porto.painelportovix.workers.dev"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "ARMAZENAMENTO", "class_name": "Armazenamento" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Armazenamento"] }]
+}

@@ -14,3 +14,6 @@ web/playwright-report/
 web/test-results/
 .coverage
 htmlcov/
+worker/.usuarios.json
+worker/.dev.vars
+worker/.wrangler/
