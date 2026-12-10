@@ -114,13 +114,6 @@
     },
     {
       "berco": "202",
-      "descricao": "DAHLIA",
-      "fim": "2026-12-18T01:00:00-03:00",
-      "inicio": "2026-12-16T02:04:00-03:00",
-      "tipo": "atracacao"
-    },
-    {
-      "berco": "202",
       "descricao": "DELOS II",
       "fim": "2026-12-21T20:00:00-03:00",
       "inicio": "2026-12-16T07:01:00-03:00",
@@ -191,9 +184,16 @@
     },
     {
       "berco": "207",
+      "descricao": "DAHLIA",
+      "fim": "2026-12-17T06:57:00-03:00",
+      "inicio": "2026-12-15T08:01:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "207",
       "descricao": "BOW AGATHE",
-      "fim": "2026-12-17T21:48:00-03:00",
-      "inicio": "2026-12-16T02:00:00-03:00",
+      "fim": "2026-12-19T03:45:00-03:00",
+      "inicio": "2026-12-17T07:57:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -234,8 +234,8 @@
     {
       "berco": "905",
       "descricao": "VORIAS",
-      "fim": "2026-12-13T16:00:00-03:00",
-      "inicio": "2026-12-11T02:01:00-03:00",
+      "fim": "2026-12-14T00:18:00-03:00",
+      "inicio": "2026-12-11T10:19:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -550,8 +550,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-10T11:04:21-03:00",
-  "fonte_atualizada_em": "2026-12-10T11:04:23-03:00",
+  "coletado_em": "2026-12-10T11:34:35-03:00",
+  "fonte_atualizada_em": "2026-12-10T11:34:37-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -1084,7 +1084,7 @@
       "operador": "OTAMERICA TERMINAIS LTDA",
       "programacao": "2026057448",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-13T16:00:00-03:00",
+      "saida_prevista": "2026-12-14T00:18:00-03:00",
       "situacao": "esperado",
       "terminal": "Paul"
     },
@@ -1553,7 +1553,7 @@
       "atracacao": null,
       "atracou_em": null,
       "bandeira": "Panamá",
-      "berco": "202",
+      "berco": "207",
       "cais": "Capuaba",
       "calado_chegada": "8/9",
       "calado_saida": "4/5",
@@ -1591,7 +1591,7 @@
       "operador": "BUAIZ SA INDÚSTRIA E COMÉRCIO",
       "programacao": "2026057456",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-18T01:00:00-03:00",
+      "saida_prevista": "2026-12-17T06:57:00-03:00",
       "situacao": "esperado",
       "terminal": "Capuaba"
     },
@@ -1692,7 +1692,7 @@
       "operador": "LIQUIPORT VILA VELHA S/A",
       "programacao": "2026058175",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-17T21:48:00-03:00",
+      "saida_prevista": "2026-12-19T03:45:00-03:00",
       "situacao": "esperado",
       "terminal": "Capuaba"
     },
@@ -2143,6 +2143,6 @@
     "esperados": 24,
     "na_barra": 2
   },
-  "verificado_em": "2026-12-10T11:19:25-03:00",
+  "verificado_em": "2026-12-10T11:34:35-03:00",
   "versao": 1
 }
