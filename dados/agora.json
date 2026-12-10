@@ -137,7 +137,7 @@
       "berco": "203",
       "descricao": "GREEN KOTKA",
       "fim": "2026-12-14T11:00:00-03:00",
-      "inicio": "2026-12-10T10:00:00-03:00",
+      "inicio": "2026-12-10T10:50:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -358,17 +358,17 @@
       "y": -20.32463
     },
     {
-      "atracacao": null,
-      "carga_sentido": null,
+      "atracacao": "2178-0/2026",
+      "carga_sentido": "Conteiner 20 / Desembarque, DIVERSOS / Desembarque",
       "codigo": "203",
       "fim": null,
-      "inicio": null,
+      "inicio": "2026-12-10T10:50:00-03:00",
       "motivo": null,
-      "navio": null,
+      "navio": "GREEN KOTKA",
       "nome": "203 - TVV (Produtos diversos)",
       "observacao": null,
       "porto": "3",
-      "status": "disponivel",
+      "status": "atracado",
       "terminal": "TVV",
       "x": -40.329949,
       "y": -20.324323
@@ -550,8 +550,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-10T18:09:23-03:00",
-  "fonte_atualizada_em": "2026-12-10T18:09:25-03:00",
+  "coletado_em": "2026-12-10T18:39:45-03:00",
+  "fonte_atualizada_em": "2026-12-10T18:39:47-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -974,8 +974,8 @@
     },
     {
       "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
-      "atracacao": null,
-      "atracou_em": null,
+      "atracacao": "2178-0/2026",
+      "atracou_em": "2026-12-10T11:35:00-03:00",
       "bandeira": "Panamá",
       "berco": "203",
       "cais": "Terminal TVV",
@@ -1023,7 +1023,7 @@
       "programacao": "2026056858",
       "progresso_pct": 0,
       "saida_prevista": "2026-12-14T11:00:00-03:00",
-      "situacao": "na_barra",
+      "situacao": "atracado",
       "terminal": "TVV"
     },
     {
@@ -2136,13 +2136,13 @@
     }
   ],
   "resumo": {
-    "atracados": 9,
-    "bercos_disponiveis": 10,
+    "atracados": 10,
+    "bercos_disponiveis": 9,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
     "esperados": 24,
-    "na_barra": 1
+    "na_barra": 0
   },
-  "verificado_em": "2026-12-10T18:24:44-03:00",
+  "verificado_em": "2026-12-10T18:39:45-03:00",
   "versao": 1
 }
