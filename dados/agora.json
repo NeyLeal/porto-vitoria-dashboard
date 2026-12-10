@@ -24,15 +24,36 @@
     {
       "berco": "102",
       "descricao": "TS 8",
-      "fim": "2026-12-11T16:00:00-03:00",
+      "fim": "2026-12-11T11:00:00-03:00",
       "inicio": "2026-12-09T16:40:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "102",
       "descricao": "TS PEREGRINO",
-      "fim": "2026-12-11T16:00:00-03:00",
+      "fim": "2026-12-11T11:00:00-03:00",
       "inicio": "2026-12-09T16:40:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "102",
+      "descricao": "SKANDI OLINDA",
+      "fim": "2026-12-16T14:00:00-03:00",
+      "inicio": "2026-12-11T13:00:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "102",
+      "descricao": "TS 5",
+      "fim": "2026-12-14T23:59:00-03:00",
+      "inicio": "2026-12-13T06:01:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "102",
+      "descricao": "TS ARROJADO",
+      "fim": "2026-12-14T23:59:00-03:00",
+      "inicio": "2026-12-13T06:01:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -135,6 +156,13 @@
     },
     {
       "berco": "204",
+      "descricao": "LOG-IN DISCOVERY (REB S/L)",
+      "fim": "2026-12-17T07:00:00-03:00",
+      "inicio": "2026-12-12T07:01:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "204",
       "descricao": "LOG-IN PANTANAL (REB)",
       "fim": "2026-12-15T23:00:00-03:00",
       "inicio": "2026-12-13T22:00:00-03:00",
@@ -157,7 +185,7 @@
     {
       "berco": "207",
       "descricao": "VIKING BRASILIA",
-      "fim": "2026-12-20T06:00:00-03:00",
+      "fim": "2026-12-19T14:23:00-03:00",
       "inicio": "2026-12-19T05:00:00-03:00",
       "tipo": "atracacao"
     },
@@ -508,8 +536,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-10T09:33:23-03:00",
-  "fonte_atualizada_em": "2026-12-10T09:33:25-03:00",
+  "coletado_em": "2026-12-10T09:48:33-03:00",
+  "fonte_atualizada_em": "2026-12-10T09:48:34-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -694,7 +722,7 @@
       "operador": null,
       "programacao": "2026058440",
       "progresso_pct": null,
-      "saida_prevista": "2026-12-11T16:00:00-03:00",
+      "saida_prevista": "2026-12-11T11:00:00-03:00",
       "situacao": "atracado",
       "terminal": "Vitória"
     },
@@ -741,7 +769,7 @@
       "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
       "programacao": "2026058442",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-11T16:00:00-03:00",
+      "saida_prevista": "2026-12-11T11:00:00-03:00",
       "situacao": "atracado",
       "terminal": "Vitória"
     },
@@ -1087,6 +1115,37 @@
       "terminal": "Capuaba"
     },
     {
+      "agencia": "WILSON SONS SHIPPING SERVICES LTDA",
+      "atracacao": null,
+      "atracou_em": null,
+      "bandeira": "Brasil",
+      "berco": "102",
+      "cais": "Vitoria",
+      "calado_chegada": "7/7",
+      "calado_saida": "7/7",
+      "cargas": [
+        {
+          "embalagem": null,
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegada_barra": null,
+      "comprimento_m": 140,
+      "duv": "534702026",
+      "eta": "2026-12-11T12:00:00-03:00",
+      "movimentacao": null,
+      "navio": "SKANDI OLINDA",
+      "operador": null,
+      "programacao": "2026053470",
+      "progresso_pct": null,
+      "saida_prevista": "2026-12-16T14:00:00-03:00",
+      "situacao": "esperado",
+      "terminal": "Vitória"
+    },
+    {
       "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
       "atracacao": null,
       "atracou_em": null,
@@ -1186,6 +1245,131 @@
       "saida_prevista": "2026-12-15T05:00:00-03:00",
       "situacao": "esperado",
       "terminal": "Paul"
+    },
+    {
+      "agencia": "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA",
+      "atracacao": null,
+      "atracou_em": null,
+      "bandeira": "Brasil",
+      "berco": "204",
+      "cais": "Terminal TVV",
+      "calado_chegada": "7/8",
+      "calado_saida": "9/10",
+      "cargas": [
+        {
+          "embalagem": "Conteiner 20",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegada_barra": null,
+      "comprimento_m": 209,
+      "duv": "587132026",
+      "eta": "2026-12-12T07:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Conteiner Vazio",
+            "movimentado": 0,
+            "operador": "TVV",
+            "progresso_pct": 0,
+            "restante": 5000,
+            "total": 5000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 5000,
+        "total": 5000,
+        "unidade": null
+      },
+      "navio": "LOG-IN DISCOVERY (REB S/L)",
+      "operador": "TVV TERMINAL DE VILA VELHA S.A",
+      "programacao": "2026058713",
+      "progresso_pct": 0,
+      "saida_prevista": "2026-12-17T07:00:00-03:00",
+      "situacao": "esperado",
+      "terminal": "TVV"
+    },
+    {
+      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "atracacao": null,
+      "atracou_em": null,
+      "bandeira": "Brasil",
+      "berco": "102",
+      "cais": "Vitoria",
+      "calado_chegada": "2/2",
+      "calado_saida": "2/2",
+      "cargas": [
+        {
+          "embalagem": null,
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegada_barra": null,
+      "comprimento_m": 26,
+      "duv": "590812026",
+      "eta": "2026-12-13T06:00:00-03:00",
+      "movimentacao": null,
+      "navio": "TS ARROJADO",
+      "operador": null,
+      "programacao": "2026059081",
+      "progresso_pct": null,
+      "saida_prevista": "2026-12-14T23:59:00-03:00",
+      "situacao": "esperado",
+      "terminal": "Vitória"
+    },
+    {
+      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "atracacao": null,
+      "atracou_em": null,
+      "bandeira": "Brasil",
+      "berco": "102",
+      "cais": "Vitoria",
+      "calado_chegada": "2/2",
+      "calado_saida": "2/2",
+      "cargas": [
+        {
+          "embalagem": "Outras",
+          "mercadoria": "Carvão (hulhas)",
+          "operacao": "desembarque",
+          "quantidade": 2000,
+          "unidade": "t"
+        }
+      ],
+      "chegada_barra": null,
+      "comprimento_m": 60,
+      "duv": "590822026",
+      "eta": "2026-12-13T06:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Carvão (hulhas)",
+            "movimentado": 0,
+            "operador": "LOTUS",
+            "progresso_pct": 0,
+            "restante": 2000,
+            "total": 2000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 2000,
+        "total": 2000,
+        "unidade": "t"
+      },
+      "navio": "TS 5",
+      "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
+      "programacao": "2026059082",
+      "progresso_pct": 0,
+      "saida_prevista": "2026-12-14T23:59:00-03:00",
+      "situacao": "esperado",
+      "terminal": "Vitória"
     },
     {
       "agencia": "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA",
@@ -1545,7 +1729,7 @@
           "embalagem": "Carga Solta",
           "mercadoria": "Automovel",
           "operacao": "desembarque",
-          "quantidade": 0,
+          "quantidade": 788,
           "unidade": "un"
         }
       ],
@@ -1553,12 +1737,28 @@
       "comprimento_m": 180,
       "duv": "531372026",
       "eta": "2026-12-19T04:00:00-03:00",
-      "movimentacao": null,
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Automovel",
+            "movimentado": 0,
+            "operador": "POSEIDON OPERADORA",
+            "progresso_pct": 0,
+            "restante": 788,
+            "total": 788
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 788,
+        "total": 788,
+        "unidade": "un"
+      },
       "navio": "VIKING BRASILIA",
       "operador": "POSEIDON OPERADORA PORTUÁRIA LTDA",
       "programacao": "2026053137",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-20T06:00:00-03:00",
+      "saida_prevista": "2026-12-19T14:23:00-03:00",
       "situacao": "esperado",
       "terminal": "Capuaba"
     },
@@ -1834,9 +2034,9 @@
     "bercos_disponiveis": 12,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
-    "esperados": 18,
+    "esperados": 22,
     "na_barra": 3
   },
-  "verificado_em": "2026-12-10T09:33:23-03:00",
+  "verificado_em": "2026-12-10T09:48:33-03:00",
   "versao": 1
 }
