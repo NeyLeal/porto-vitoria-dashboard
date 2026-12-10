@@ -23,7 +23,7 @@
     {
       "atracacoes": 0,
       "atracados_max": 10,
-      "desatracacoes": 0,
+      "desatracacoes": 1,
       "dia": "2026-12-10",
       "espera_media_barra_h": null,
       "esperados_max": 19,
