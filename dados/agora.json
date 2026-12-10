@@ -65,6 +65,13 @@
     },
     {
       "berco": "201",
+      "descricao": "STAITHES",
+      "fim": "2026-12-12T16:41:00-03:00",
+      "inicio": "2026-12-11T06:15:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "201",
       "descricao": "ECO AVALON",
       "fim": "2026-12-16T06:24:00-03:00",
       "inicio": "2026-12-14T21:00:00-03:00",
@@ -100,13 +107,6 @@
     },
     {
       "berco": "202",
-      "descricao": "STAITHES",
-      "fim": "2026-12-12T16:41:00-03:00",
-      "inicio": "2026-12-11T06:15:00-03:00",
-      "tipo": "atracacao"
-    },
-    {
-      "berco": "202",
       "descricao": "SSI VIGILANT",
       "fim": "2026-12-16T01:04:00-03:00",
       "inicio": "2026-12-14T00:00:00-03:00",
@@ -117,6 +117,13 @@
       "descricao": "DAHLIA",
       "fim": "2026-12-18T01:00:00-03:00",
       "inicio": "2026-12-16T02:04:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "202",
+      "descricao": "DELOS II",
+      "fim": "2026-12-21T20:00:00-03:00",
+      "inicio": "2026-12-16T07:01:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -145,6 +152,13 @@
       "descricao": "GREEN VITORIA",
       "fim": "2026-12-16T04:00:00-03:00",
       "inicio": "2026-12-14T12:00:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "203",
+      "descricao": "GREEN MUNGUBA",
+      "fim": "2026-12-28T00:00:00-03:00",
+      "inicio": "2026-12-16T00:01:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -242,7 +256,7 @@
       "berco": "909",
       "descricao": "WILDEBEEST",
       "fim": "2026-12-13T00:00:00-03:00",
-      "inicio": "2026-12-10T06:02:00-03:00",
+      "inicio": "2026-12-10T07:07:00-03:00",
       "tipo": "atracacao"
     }
   ],
@@ -520,24 +534,24 @@
       "y": -20.324168
     },
     {
-      "atracacao": null,
+      "atracacao": "2176-0/2026",
       "carga_sentido": null,
       "codigo": "909",
       "fim": null,
-      "inicio": null,
+      "inicio": "2026-12-10T07:07:00-03:00",
       "motivo": null,
-      "navio": null,
+      "navio": "WILDEBEEST",
       "nome": "909 - Terminal de Bento Ferreira",
       "observacao": null,
       "porto": "1326",
-      "status": "disponivel",
+      "status": "atracado",
       "terminal": "Outros",
       "x": -40.305365,
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-10T10:03:41-03:00",
-  "fonte_atualizada_em": "2026-12-10T10:03:43-03:00",
+  "coletado_em": "2026-12-10T10:18:47-03:00",
+  "fonte_atualizada_em": "2026-12-10T10:18:48-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -859,6 +873,44 @@
       "terminal": "Vitória"
     },
     {
+      "agencia": "PROAMAR SERVICOS MARITIMOS LTDA",
+      "atracacao": "2176-0/2026",
+      "atracou_em": "2026-12-10T07:31:00-03:00",
+      "bandeira": "Brasil",
+      "berco": "909",
+      "cais": "Terminal de Bento Ferreira (Zemax)",
+      "calado_chegada": "5/5",
+      "calado_saida": "5/5",
+      "cargas": [
+        {
+          "embalagem": null,
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        },
+        {
+          "embalagem": null,
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegada_barra": "2026-12-10T06:00:00-03:00",
+      "comprimento_m": 93,
+      "duv": "2176-0/2026",
+      "eta": null,
+      "movimentacao": null,
+      "navio": "WILDEBEEST",
+      "operador": null,
+      "programacao": null,
+      "progresso_pct": null,
+      "saida_prevista": "2026-12-13T00:00:00-03:00",
+      "situacao": "atracado",
+      "terminal": "Outros"
+    },
+    {
       "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
       "atracacao": null,
       "atracou_em": null,
@@ -975,37 +1027,6 @@
       "terminal": "Capuaba"
     },
     {
-      "agencia": "PROAMAR SERVICOS MARITIMOS LTDA",
-      "atracacao": null,
-      "atracou_em": null,
-      "bandeira": "Brasil",
-      "berco": "909",
-      "cais": "Terminal de Bento Ferreira (Zemax)",
-      "calado_chegada": "5/5",
-      "calado_saida": "5/5",
-      "cargas": [
-        {
-          "embalagem": null,
-          "mercadoria": null,
-          "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
-        }
-      ],
-      "chegada_barra": "2026-12-10T06:00:00-03:00",
-      "comprimento_m": 93,
-      "duv": "807/2026",
-      "eta": null,
-      "movimentacao": null,
-      "navio": "WILDEBEEST",
-      "operador": null,
-      "programacao": null,
-      "progresso_pct": null,
-      "saida_prevista": "2026-12-13T00:00:00-03:00",
-      "situacao": "na_barra",
-      "terminal": "Outros"
-    },
-    {
       "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
       "atracacao": null,
       "atracou_em": null,
@@ -1072,7 +1093,7 @@
       "atracacao": null,
       "atracou_em": null,
       "bandeira": "Brasil",
-      "berco": "202",
+      "berco": "201",
       "cais": "Capuaba",
       "calado_chegada": "6/6",
       "calado_saida": "6/6",
@@ -1575,6 +1596,60 @@
       "terminal": "Capuaba"
     },
     {
+      "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
+      "atracacao": null,
+      "atracou_em": null,
+      "bandeira": "Libéria",
+      "berco": "203",
+      "cais": "Terminal TVV",
+      "calado_chegada": "7/8",
+      "calado_saida": "6/7",
+      "cargas": [
+        {
+          "embalagem": "DIVERSOS",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        },
+        {
+          "embalagem": "Conteiner 20",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegada_barra": null,
+      "comprimento_m": 225,
+      "duv": "589952026",
+      "eta": "2026-12-16T00:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Conteiner Vazio",
+            "movimentado": 0,
+            "operador": "TVV",
+            "progresso_pct": 0,
+            "restante": 4560,
+            "total": 4560
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 4560,
+        "total": 4560,
+        "unidade": null
+      },
+      "navio": "GREEN MUNGUBA",
+      "operador": "LOG CONSULTING LTDA",
+      "programacao": "2026058995",
+      "progresso_pct": 0,
+      "saida_prevista": "2026-12-28T00:00:00-03:00",
+      "situacao": "esperado",
+      "terminal": "TVV"
+    },
+    {
       "agencia": "UNIPORT AGÊNCIA MARÍTIMA LTDA EPP",
       "atracacao": null,
       "atracou_em": null,
@@ -1618,6 +1693,37 @@
       "programacao": "2026058175",
       "progresso_pct": 0,
       "saida_prevista": "2026-12-17T21:48:00-03:00",
+      "situacao": "esperado",
+      "terminal": "Capuaba"
+    },
+    {
+      "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
+      "atracacao": null,
+      "atracou_em": null,
+      "bandeira": "Libéria",
+      "berco": "202",
+      "cais": "Capuaba",
+      "calado_chegada": "5/5",
+      "calado_saida": "9/9",
+      "cargas": [
+        {
+          "embalagem": "Outras",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegada_barra": null,
+      "comprimento_m": 181,
+      "duv": "589182026",
+      "eta": "2026-12-16T07:00:00-03:00",
+      "movimentacao": null,
+      "navio": "DELOS II",
+      "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
+      "programacao": "2026058918",
+      "progresso_pct": null,
+      "saida_prevista": "2026-12-21T20:00:00-03:00",
       "situacao": "esperado",
       "terminal": "Capuaba"
     },
@@ -2030,13 +2136,13 @@
     }
   ],
   "resumo": {
-    "atracados": 7,
-    "bercos_disponiveis": 12,
+    "atracados": 8,
+    "bercos_disponiveis": 11,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
-    "esperados": 22,
-    "na_barra": 3
+    "esperados": 24,
+    "na_barra": 2
   },
-  "verificado_em": "2026-12-10T10:03:41-03:00",
+  "verificado_em": "2026-12-10T10:18:47-03:00",
   "versao": 1
 }

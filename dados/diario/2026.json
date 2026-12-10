@@ -21,12 +21,12 @@
       }
     },
     {
-      "atracacoes": 0,
+      "atracacoes": 1,
       "atracados_max": 10,
       "desatracacoes": 3,
       "dia": "2026-12-10",
-      "espera_media_barra_h": null,
-      "esperados_max": 22,
+      "espera_media_barra_h": 1.5,
+      "esperados_max": 24,
       "na_barra_max": 4,
       "ocupacao_bercos_pct": 39.4,
       "por_sentido": {},
