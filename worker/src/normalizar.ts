@@ -11,5 +11,5 @@ export function truncar(texto: string, maximo: number): string {
 }
 
 export function removerControles(texto: string): string {
-  return texto.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, "");
+  return texto.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, "");
 }

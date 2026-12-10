@@ -144,6 +144,10 @@ describe("wrangler.jsonc", () => {
     expect(producao.migrations).toEqual([{ tag: "v1", new_sqlite_classes: ["Armazenamento"] }]);
   });
 
+  it("agenda a coleta a cada cinco minutos", () => {
+    expect(producao.triggers).toEqual({ crons: ["*/5 * * * *"] });
+  });
+
   it("mantem a configuracao de teste igual a de producao fora do diretorio e da conta", () => {
     const resto = { ...producao };
     delete resto.account_id;

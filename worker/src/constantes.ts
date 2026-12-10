@@ -1,4 +1,6 @@
-export const ITERACOES_PBKDF2 = 100000;
+export const ITERACOES_PBKDF2 = 10000;
+export const MINIMO_ITERACOES_PBKDF2 = 10000;
+export const MAXIMO_ITERACOES_PBKDF2 = 100000;
 export const BYTES_SAL = 16;
 export const BYTES_HASH = 32;
 export const SESSAO_SEGUNDOS = 43200;

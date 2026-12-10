@@ -1,4 +1,4 @@
-import { BYTES_HASH, BYTES_SAL, ITERACOES_PBKDF2 } from "./constantes.ts";
+import { BYTES_HASH, BYTES_SAL, ITERACOES_PBKDF2, MINIMO_ITERACOES_PBKDF2 } from "./constantes.ts";
 import { textoParaBytes } from "./codificacao.ts";
 
 export interface Credencial {
@@ -35,10 +35,16 @@ export function iguaisEmTempoConstante(a: Uint8Array, b: Uint8Array): boolean {
   return diferenca === 0;
 }
 
-export async function criarCredencial(senha: string): Promise<Credencial> {
+export async function criarCredencial(
+  senha: string,
+  iteracoes: number = ITERACOES_PBKDF2,
+): Promise<Credencial> {
+  if (!Number.isInteger(iteracoes) || iteracoes < MINIMO_ITERACOES_PBKDF2) {
+    throw new RangeError("iteracoes abaixo do minimo");
+  }
   const sal = crypto.getRandomValues(new Uint8Array(BYTES_SAL));
-  const hash = await derivarHash(senha, sal, ITERACOES_PBKDF2);
-  return { hash, sal, iteracoes: ITERACOES_PBKDF2 };
+  const hash = await derivarHash(senha, sal, iteracoes);
+  return { hash, sal, iteracoes };
 }
 
 export async function verificarSenha(senha: string, credencial: Credencial): Promise<boolean> {

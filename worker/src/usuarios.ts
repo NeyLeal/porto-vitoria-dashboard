@@ -1,4 +1,10 @@
-import { BYTES_HASH, BYTES_SAL, ITERACOES_PBKDF2, MAXIMO_USUARIO } from "./constantes.ts";
+import {
+  BYTES_HASH,
+  BYTES_SAL,
+  MAXIMO_ITERACOES_PBKDF2,
+  MAXIMO_USUARIO,
+  MINIMO_ITERACOES_PBKDF2,
+} from "./constantes.ts";
 import { deBase64, paraBase64 } from "./codificacao.ts";
 import { contarCaracteres, normalizarUsuario } from "./normalizar.ts";
 import type { Credencial } from "./senha.ts";
@@ -34,7 +40,10 @@ function validarItem(item: unknown): UsuarioArmazenado {
     typeof hash !== "string" ||
     typeof sal !== "string" ||
     typeof admin !== "boolean" ||
-    iteracoes !== ITERACOES_PBKDF2
+    typeof iteracoes !== "number" ||
+    !Number.isInteger(iteracoes) ||
+    iteracoes < MINIMO_ITERACOES_PBKDF2 ||
+    iteracoes > MAXIMO_ITERACOES_PBKDF2
   ) {
     throw new ConfiguracaoInvalida();
   }

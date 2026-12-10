@@ -12,6 +12,9 @@
   "vars": {
     "ORIGEM_PERMITIDA": "https://porto.painelportovix.workers.dev"
   },
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
   "durable_objects": {
     "bindings": [{ "name": "ARMAZENAMENTO", "class_name": "Armazenamento" }]
   },

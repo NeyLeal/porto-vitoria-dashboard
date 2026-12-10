@@ -22,6 +22,10 @@ export default tseslint.config(
     },
   },
   {
+    files: ["src/registro.ts"],
+    rules: { "no-console": "off" },
+  },
+  {
     files: ["scripts/**/*.ts"],
     rules: { "no-console": "off" },
   },

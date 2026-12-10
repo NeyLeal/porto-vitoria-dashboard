@@ -7,7 +7,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p src && tsc --noEmit -p tests/worker",
     "test": "vitest run",
-    "usuario": "node scripts/usuario.ts"
+    "usuario": "node scripts/usuario.ts",
+    "medir-cpu": "node scripts/medir-cpu.ts"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.11.2",
