@@ -179,7 +179,7 @@
       "berco": "207",
       "descricao": "MORNING CAROL",
       "fim": "2026-12-11T03:40:00-03:00",
-      "inicio": "2026-12-10T09:47:00-03:00",
+      "inicio": "2026-12-10T11:20:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -406,17 +406,17 @@
       "y": -20.325081
     },
     {
-      "atracacao": null,
-      "carga_sentido": null,
+      "atracacao": "2177-0/2026",
+      "carga_sentido": "Carga Solta / Desembarque",
       "codigo": "207",
       "fim": null,
-      "inicio": null,
+      "inicio": "2026-12-10T11:20:00-03:00",
       "motivo": null,
-      "navio": null,
+      "navio": "MORNING CAROL",
       "nome": "207 - Dolfins Paul (Carga Geral)",
       "observacao": null,
       "porto": "2",
-      "status": "disponivel",
+      "status": "atracado",
       "terminal": "Paul",
       "x": -40.335856,
       "y": -20.324942
@@ -550,15 +550,15 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-10T13:51:19-03:00",
-  "fonte_atualizada_em": "2026-12-10T13:05:46-03:00",
+  "coletado_em": "2026-12-10T14:06:32-03:00",
+  "fonte_atualizada_em": "2026-12-10T14:06:34-03:00",
   "fontes": {
-    "atracados": "falhou",
-    "barra": "falhou",
-    "bercos_agenda": "falhou",
-    "bercos_agora": "falhou",
-    "esperados": "falhou",
-    "lineup": "falhou"
+    "atracados": "ok",
+    "barra": "ok",
+    "bercos_agenda": "ok",
+    "bercos_agora": "ok",
+    "esperados": "ok",
+    "lineup": "ok"
   },
   "navios": [
     {
@@ -911,63 +911,9 @@
       "terminal": "Outros"
     },
     {
-      "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
-      "atracacao": null,
-      "atracou_em": null,
-      "bandeira": "Panamá",
-      "berco": "203",
-      "cais": "Terminal TVV",
-      "calado_chegada": "8/9",
-      "calado_saida": "6/8",
-      "cargas": [
-        {
-          "embalagem": "Conteiner 20",
-          "mercadoria": null,
-          "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
-        },
-        {
-          "embalagem": "DIVERSOS",
-          "mercadoria": null,
-          "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
-        }
-      ],
-      "chegada_barra": "2026-12-07T17:00:00-03:00",
-      "comprimento_m": 227,
-      "duv": "568582026",
-      "eta": null,
-      "movimentacao": {
-        "cargas": [
-          {
-            "mercadoria": "Conteiner Vazio",
-            "movimentado": 0,
-            "operador": "TVV",
-            "progresso_pct": 0,
-            "restante": 2876,
-            "total": 2876
-          }
-        ],
-        "movimentado": 0,
-        "progresso_pct": 0.0,
-        "restante": 2876,
-        "total": 2876,
-        "unidade": null
-      },
-      "navio": "GREEN KOTKA",
-      "operador": "TVV TERMINAL DE VILA VELHA S.A",
-      "programacao": "2026056858",
-      "progresso_pct": 0,
-      "saida_prevista": "2026-12-14T11:00:00-03:00",
-      "situacao": "na_barra",
-      "terminal": "TVV"
-    },
-    {
       "agencia": "WILHELMSEN PORT SERVICES BRASIL LTDA",
-      "atracacao": null,
-      "atracou_em": null,
+      "atracacao": "2177-0/2026",
+      "atracou_em": "2026-12-10T11:30:00-03:00",
       "bandeira": "Panamá",
       "berco": "207",
       "cais": "Capuaba",
@@ -1023,8 +969,62 @@
       "programacao": "2026056799",
       "progresso_pct": 0,
       "saida_prevista": "2026-12-11T03:40:00-03:00",
-      "situacao": "na_barra",
+      "situacao": "atracado",
       "terminal": "Capuaba"
+    },
+    {
+      "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
+      "atracacao": null,
+      "atracou_em": null,
+      "bandeira": "Panamá",
+      "berco": "203",
+      "cais": "Terminal TVV",
+      "calado_chegada": "8/9",
+      "calado_saida": "6/8",
+      "cargas": [
+        {
+          "embalagem": "Conteiner 20",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        },
+        {
+          "embalagem": "DIVERSOS",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegada_barra": "2026-12-07T17:00:00-03:00",
+      "comprimento_m": 227,
+      "duv": "568582026",
+      "eta": null,
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Conteiner Vazio",
+            "movimentado": 0,
+            "operador": "TVV",
+            "progresso_pct": 0,
+            "restante": 2876,
+            "total": 2876
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 2876,
+        "total": 2876,
+        "unidade": null
+      },
+      "navio": "GREEN KOTKA",
+      "operador": "TVV TERMINAL DE VILA VELHA S.A",
+      "programacao": "2026056858",
+      "progresso_pct": 0,
+      "saida_prevista": "2026-12-14T11:00:00-03:00",
+      "situacao": "na_barra",
+      "terminal": "TVV"
     },
     {
       "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
@@ -2136,13 +2136,13 @@
     }
   ],
   "resumo": {
-    "atracados": 8,
-    "bercos_disponiveis": 11,
+    "atracados": 9,
+    "bercos_disponiveis": 10,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
     "esperados": 24,
-    "na_barra": 2
+    "na_barra": 1
   },
-  "verificado_em": "2026-12-10T13:20:57-03:00",
+  "verificado_em": "2026-12-10T14:06:32-03:00",
   "versao": 1
 }

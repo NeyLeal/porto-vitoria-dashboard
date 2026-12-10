@@ -21,17 +21,23 @@
       }
     },
     {
-      "atracacoes": 1,
+      "atracacoes": 2,
       "atracados_max": 10,
       "desatracacoes": 3,
       "dia": "2026-12-10",
-      "espera_media_barra_h": 1.5,
+      "espera_media_barra_h": 3.5,
       "esperados_max": 24,
       "na_barra_max": 4,
-      "ocupacao_bercos_pct": 39.3,
-      "por_sentido": {},
-      "toneladas_por_mercadoria": {},
-      "toneladas_por_terminal": {}
+      "ocupacao_bercos_pct": 39.6,
+      "por_sentido": {
+        "desembarque": 257
+      },
+      "toneladas_por_mercadoria": {
+        "Maquinas e equipamentos industriais": 257
+      },
+      "toneladas_por_terminal": {
+        "Capuaba": 257
+      }
     }
   ],
   "versao": 1
