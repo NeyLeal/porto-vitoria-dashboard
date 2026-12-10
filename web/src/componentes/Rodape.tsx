@@ -12,7 +12,7 @@ export function fontesComProblema(agora: DadosAgora | null): string[] {
   if (agora === null) {
     return [];
   }
-  return [...agora.fontes.entries()].filter(([, status]) => status !== 'ok').map(([nome]) => nome);
+  return [...agora.fontes.entries()].filter(([, status]) => status !== 'ok' && status !== 'sem_credencial').map(([nome]) => nome);
 }
 
 export function Rodape({ agora }: Props) {

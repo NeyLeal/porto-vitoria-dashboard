@@ -1,13 +1,10 @@
 import { ListaSuspensa, type OpcaoLista } from './ListaSuspensa';
-import { PERIODOS, type PeriodoId } from '../dominio/periodo';
 import type { Filtros as EstadoFiltros, FiltrosCategoria, OpcoesFiltro } from '../dominio/filtros';
 
-export type CampoFiltro = 'periodo' | 'terminal' | 'carga' | 'sentido' | 'empresa';
+export type CampoFiltro = 'terminal' | 'carga' | 'sentido' | 'empresa';
 
 export const CAMPOS_NAVIOS: readonly CampoFiltro[] = ['terminal', 'carga', 'sentido', 'empresa'];
-export const CAMPOS_HISTORICO: readonly CampoFiltro[] = ['periodo', 'terminal', 'carga', 'sentido', 'empresa'];
 export const CAMPOS_FILA: readonly CampoFiltro[] = ['terminal', 'empresa'];
-export const CAMPOS_EMPRESA: readonly CampoFiltro[] = ['empresa'];
 
 interface Props {
   filtros: EstadoFiltros;
@@ -27,16 +24,6 @@ export function Filtros({ filtros, opcoes, campos, onMudar }: Props) {
   };
   return (
     <form className="filtros" aria-label="Filtros" onSubmit={(evento) => { evento.preventDefault(); }}>
-      {campos.includes('periodo') && (
-        <ListaSuspensa
-          rotulo="Período"
-          valor={filtros.periodo}
-          opcoes={PERIODOS.map((periodo) => ({ valor: periodo.id, rotulo: periodo.rotulo }))}
-          onMudar={(valor) => {
-            onMudar({ ...filtros, periodo: valor as PeriodoId });
-          }}
-        />
-      )}
       {campos.includes('terminal') && (
         <ListaSuspensa
           rotulo="Terminal"

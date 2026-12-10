@@ -31,6 +31,11 @@ describe('código-fonte', () => {
     ['localStorage', /\blocalStorage\b/],
     ['sessionStorage', /\bsessionStorage\b/],
     ['document.cookie', /document\s*\.\s*cookie/],
+    ['indexedDB', /\bindexedDB\b/],
+    ['console', /\bconsole\s*\./],
+    ['XMLHttpRequest', /XMLHttpRequest/],
+    ['WebSocket', /\bWebSocket\b/],
+    ['sendBeacon', /sendBeacon/],
   ])('não usa %s', (nome, padrao) => {
     const achados = fontes.filter((caminho) => padrao.test(readFileSync(caminho, 'utf8')));
     expect(achados).toEqual(nome === 'localStorage' ? [PREFERENCIAS] : []);
@@ -45,8 +50,6 @@ describe('código-fonte', () => {
 
   it('não carrega recursos de terceiros fixos no código além dos links do rodapé', () => {
     const permitidos = new Set([
-      'https://raw.githubusercontent.com',
-      'https://api.github.com',
       'https://vports.com.br',
       'https://github.com/NeyLeal/porto-vitoria-dashboard',
     ]);
@@ -56,14 +59,39 @@ describe('código-fonte', () => {
     }
   });
 
-  it('não usa credenciais nas buscas', () => {
+  it('não cita as origens antigas de dados nem a variável de endereço', () => {
+    for (const caminho of fontes) {
+      const texto = readFileSync(caminho, 'utf8');
+      expect(texto).not.toMatch(/raw\.githubusercontent|api\.github\.com|VITE_DADOS_URL|__DADOS_URL__/);
+    }
+  });
+
+  it('o cliente da API usa só caminhos fixos, cookie do mesmo site, sem token e sem redirecionamento', () => {
     const cliente = readFileSync(join(RAIZ_WEB, 'src', 'dados', 'cliente.ts'), 'utf8');
-    expect(cliente).toContain("credentials: 'omit'");
+    expect(cliente).toContain("credentials: 'same-origin'");
     expect(cliente).toContain("referrerPolicy: 'no-referrer'");
-    const sha = readFileSync(join(RAIZ_WEB, 'src', 'dados', 'shaPrincipal.ts'), 'utf8');
-    expect(sha).toContain("credentials: 'omit'");
-    expect(sha).toContain("referrerPolicy: 'no-referrer'");
-    expect(sha).not.toMatch(/Authorization|token/i);
+    expect(cliente).toContain("cache: 'no-store'");
+    expect(cliente).toContain("redirect: 'error'");
+    expect(cliente).not.toMatch(/Authorization|token|Bearer/i);
+    expect(cliente).not.toMatch(/mode:/);
+    expect(cliente.match(/fetch\(/g)).toHaveLength(1);
+    const caminhos = [...cliente.matchAll(/CAMINHO_[A-Z]+ = '([^']+)'/g)].map((achado) => achado[1]);
+    expect(caminhos).toEqual(['/api/login', '/api/logout', '/api/sessao', '/api/agora', '/api/acessos']);
+  });
+
+  it('não lê parâmetros de redirecionamento da URL', () => {
+    for (const caminho of fontes) {
+      const texto = readFileSync(caminho, 'utf8');
+      expect(texto).not.toMatch(/location\.search|searchParams|useSearchParams|[?&](next|return|redirect)=/);
+      expect(texto).not.toMatch(/location\.(assign|replace)\(|location\.href\s*=/);
+    }
+  });
+
+  it('não guarda a senha nem a sessão em nenhum armazenamento', () => {
+    const entrada = [join(RAIZ_WEB, 'src', 'telas', 'Login.tsx'), join(RAIZ_WEB, 'src', 'App.tsx'), join(RAIZ_WEB, 'src', 'dados', 'cliente.ts')];
+    for (const caminho of entrada) {
+      expect(readFileSync(caminho, 'utf8')).not.toMatch(/Storage|indexedDB|document\.cookie/);
+    }
   });
 
   it('o index.html não tem scripts inline nem recursos externos', () => {

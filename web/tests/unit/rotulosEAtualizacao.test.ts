@@ -5,12 +5,9 @@ import {
   ROTULO_SENTIDO,
   TOM_SENTIDO,
   TOM_SITUACAO,
-  TOM_SITUACAO_ITEM,
 } from '../../src/componentes/rotulos';
 import type { Carga } from '../../src/dados/tipos';
 import {
-  atualizacaoNecessaria,
-  LIMITE_ATUALIZACAO_MIN,
   MENSAGEM_ERRO_ATUALIZACAO,
   mensagemAtualizadoEm,
   TITULO_BOTAO_ATUALIZAR,
@@ -62,26 +59,15 @@ describe('tom e rotulo do sentido', () => {
   });
 
   it('nao repete tom ja usado nas situacoes', () => {
-    const usados = new Set<string>([...Object.values(TOM_SITUACAO), ...Object.values(TOM_SITUACAO_ITEM)]);
+    const usados = new Set<string>(Object.values(TOM_SITUACAO));
     expect(usados.has(TOM_SENTIDO.embarque)).toBe(false);
     expect(usados.has(TOM_SENTIDO.desembarque)).toBe(false);
   });
 });
 
-describe('regra dos 20 minutos', () => {
-  it('usa uma constante única de 20 minutos', () => {
-    expect(LIMITE_ATUALIZACAO_MIN).toBe(20);
-    expect(TITULO_BOTAO_ATUALIZAR).toBe('Busca dados novos se a última atualização tiver mais de 20 min');
-  });
-
-  it('não atualiza com 20 minutos e atualiza com 21', () => {
-    expect(atualizacaoNecessaria(20)).toBe(false);
-    expect(atualizacaoNecessaria(21)).toBe(true);
-    expect(atualizacaoNecessaria(0)).toBe(false);
-  });
-
-  it('atualiza quando não há hora conhecida', () => {
-    expect(atualizacaoNecessaria(null)).toBe(true);
+describe('atualização manual', () => {
+  it('usa o título do botão sem regra de intervalo', () => {
+    expect(TITULO_BOTAO_ATUALIZAR).toBe('Busca agora os dados mais recentes');
   });
 
   it('usa mensagens curtas', () => {

@@ -7,9 +7,9 @@ Fonte dos dados: [Vports](https://vports.com.br) - informações públicas de pr
 
 ## Painel web
 
-Aplicação em React, TypeScript e Vite, na pasta `web/`, que lê os arquivos JSON da pasta `dados/` e mostra quatro telas: Agora, Fila, Linha do tempo e Histórico, todas em tabelas, sem gráficos. Endereço publicado: https://neyleal.github.io/porto-vitoria-dashboard/
+Aplicação em React, TypeScript e Vite, na pasta `web/`. Pede login (usuário e senha) e, depois de entrar, lê os dados pela API do Worker (`/api/*`, mesma origem) e mostra três telas em tabelas, sem gráficos: Agora, Fila e Acessos. A aba Acessos (registro de entradas, falhas, bloqueios e saídas) só aparece para administradores; a API é quem decide, o painel só esconde a aba.
 
-Uma faixa no cabeçalho, abaixo do título, mostra a hora em que os dados foram verificados, avisa quando a coleta está atrasada (mais de 60 minutos) e tem o botão "Atualizar agora". Ao clicar, se a última atualização tem mais de 20 minutos, o botão mostra "Atualizando…" e busca dados novos; depois (ou, se a última atualização é mais recente, sem fazer nenhum pedido) mostra "Dados atualizados em HH:MM" por alguns segundos. Em erro mostra "Falha ao atualizar", sem apagar os dados da tela. Como o CDN do GitHub guarda os arquivos por 5 minutos, o clique pergunta à API pública do GitHub qual é o commit atual de `main` e lê os arquivos por esse commit; se a API falhar ou estiver no limite (60 pedidos por hora por IP, no máximo 1 a cada 30 segundos), usa a recarga normal. A atualização automática de 5 minutos nunca usa a API. Nas tabelas, o sentido da carga aparece em etiquetas próprias embaixo da situação: Embarque em verde-água e Desembarque em pêssego, lado a lado quando há os dois. As tabelas mostram as colunas Agência e Operador portuário, e o filtro Empresa busca por qualquer um dos dois, sem diferenciar acento nem maiúsculas.
+Uma faixa no cabeçalho, abaixo do título, mostra a hora em que os dados foram verificados, avisa quando a coleta está atrasada (mais de 60 minutos) e tem o botão "Atualizar agora". Ao clicar, o botão mostra "Atualizando…", busca de novo `/api/agora` e mostra "Dados atualizados em HH:MM" por alguns segundos. Em erro mostra "Falha ao atualizar", sem apagar os dados da tela. Sessão expirada (401) volta ao login com aviso. O botão "Sair" encerra a sessão. Nas tabelas, o sentido da carga aparece em etiquetas próprias embaixo da situação: Embarque em verde-água e Desembarque em pêssego, lado a lado quando há os dois. As tabelas mostram as colunas Agência e Operador portuário, e o filtro Empresa busca por qualquer um dos dois, sem diferenciar acento nem maiúsculas.
 
 Os filtros (Período, Terminal, Tipo de carga, Sentido e Empresa) são listas suspensas com campo de pesquisa: ao abrir, o foco vai para a pesquisa, que ignora acento e maiúsculas; as setas, Enter e Esc funcionam e o padrão segue o WAI-ARIA (combobox e listbox). As tabelas têm cabeçalho fixo, números alinhados à direita, situação em etiquetas com texto e progresso em barra com porcentagem. O visual segue o WCAG 2.2 AA (contraste, alvos de toque, foco visível).
 
@@ -25,13 +25,7 @@ npm ci
 npm run dev
 ```
 
-Em desenvolvimento, o painel lê a pasta `dados/` do repositório pelo próprio servidor do Vite.
-
-### Variável de ambiente
-
-| Nome | Uso |
-| --- | --- |
-| `VITE_DADOS_URL` | Endereço base dos arquivos de dados. Em produção só aceita `https` e, se estiver vazia, usa `https://raw.githubusercontent.com/NeyLeal/porto-vitoria-dashboard/main/dados/`. Valor inválido interrompe o build. |
+Em desenvolvimento, o servidor do Vite repassa `/api` para `http://127.0.0.1:8787`; suba antes o Worker com `wrangler dev` (pasta `worker/`). O proxy existe só no `npm run dev`, nunca no build.
 
 ### Scripts
 
@@ -39,7 +33,7 @@ Em desenvolvimento, o painel lê a pasta `dados/` do repositório pelo próprio 
 | --- | --- |
 | `npm run dev` | Servidor de desenvolvimento |
 | `npm run build` | Confere os tipos e gera `web/dist` |
-| `npm run preview` | Serve o build em `http://127.0.0.1:4173/porto-vitoria-dashboard/` |
+| `npm run preview` | Serve o build em `http://127.0.0.1:4173/` |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript |
 | `npm test` | Testes unitários e de componente (Vitest) |
@@ -48,7 +42,7 @@ Em desenvolvimento, o painel lê a pasta `dados/` do repositório pelo próprio 
 
 ### Publicação
 
-O fluxo `.github/workflows/publicar.yml` publica no GitHub Pages a cada push na `main` que altere `web/**`, ou manualmente. Ele instala sem scripts, roda lint, tipos, testes e build, e só então publica. O Pages deve estar configurado com a origem "GitHub Actions". A variável `VITE_DADOS_URL` pode ser definida em Settings > Secrets and variables > Actions > Variables.
+O fluxo `.github/workflows/publicar.yml` publica no GitHub Pages a cada push na `main` que altere `web/**`, ou manualmente. Ele instala sem scripts, roda lint, tipos, testes e build, e só então publica. O Pages deve estar configurado com a origem "GitHub Actions". O painel só funciona atrás da API `/api/*` na mesma origem; o fluxo de publicação não foi alterado nesta tarefa.
 
 Ações usadas, fixadas por SHA completo:
 
@@ -61,10 +55,11 @@ Ações usadas, fixadas por SHA completo:
 
 ### Segurança
 
-- Textos dos dados nunca viram HTML.
-- O build injeta uma política de segurança de conteúdo (CSP) que só permite a própria origem, o endereço dos dados e, quando eles vêm do raw.githubusercontent.com, a API pública `api.github.com` usada pelo botão "Atualizar agora".
-- Os caminhos do `indice.json` são validados antes de qualquer busca e as respostas têm tamanho e quantidade limitados.
-- As buscas não enviam credenciais nem referrer.
+- Textos da API nunca viram HTML; mensagens de erro da API só aparecem se forem texto curto (até 200 caracteres).
+- O build injeta uma política de segurança de conteúdo (CSP) que só permite a própria origem: `default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'`.
+- A sessão vai em cookie `HttpOnly` definido pela API; o painel não guarda senha nem token em armazenamento, console ou URL, e limpa a senha depois de cada tentativa.
+- As chamadas usam caminhos fixos em `/api/`, `credentials: 'same-origin'`, sem referrer e sem seguir redirecionamentos, com limite de tamanho de resposta.
+- O build não gera mapas de código.
 
 ## Coletor de dados
 

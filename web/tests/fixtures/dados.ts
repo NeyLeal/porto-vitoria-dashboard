@@ -1,8 +1,6 @@
 export const AGORA_ISO = '2026-12-09T14:00:00-03:00';
 export const AGORA_MS = Date.parse(AGORA_ISO);
 
-export const BASE_TESTE = 'https://raw.githubusercontent.com/NeyLeal/porto-vitoria-dashboard/main/dados/';
-
 interface CargaExemplo {
   operacao: string;
   mercadoria: string;
@@ -36,13 +34,14 @@ function navio(campos: Record<string, unknown>): Record<string, unknown> {
     saida_prevista: null,
     progresso_pct: null,
     cargas: [],
+    conferencias: [],
     ...campos,
   };
 }
 
 export function criarAgora(): Record<string, unknown> {
   return {
-    versao: 1,
+    versao: 2,
     coletado_em: '2026-12-09T13:30:00-03:00',
     fonte_atualizada_em: '2026-12-09T13:11:01-03:00',
     resumo: {
@@ -131,7 +130,7 @@ export function criarAgora(): Record<string, unknown> {
       { berco: '104', inicio: '2026-12-09T08:00:00-03:00', fim: '2026-12-11T08:00:00-03:00', tipo: 'manutencao', descricao: 'Dragagem' },
       { berco: '101', inicio: '2026-12-10T06:00:00-03:00', fim: '2026-12-12T06:00:00-03:00', tipo: 'atracacao', descricao: 'ARTEMIS' },
     ],
-    fontes: { atracados: 'ok', barra: 'ok', esperados: 'ok', lineup: 'ok', bercos_agora: 'ok', bercos_agenda: 'ok' },
+    fontes: { atracados: 'ok', barra: 'ok', esperados: 'ok', lineup: 'ok', bercos_agora: 'ok', bercos_agenda: 'ok', sce: 'ok' },
   };
 }
 
@@ -250,128 +249,6 @@ export function criarAgoraComVerificacao(verificadoEm: string | null = VERIFICAD
   return { ...criarAgora(), verificado_em: verificadoEm };
 }
 
-export function criarColeta(): Record<string, unknown> {
-  return {
-    versao: 1,
-    ultima_coleta: '2026-12-09T13:30:00-03:00',
-    ultima_com_mudanca: '2026-12-09T13:30:00-03:00',
-    fontes: { atracados: { status: 'ok', ultimo_ok: '2026-12-09T13:30:00-03:00', falhas_seguidas: 0 } },
-  };
-}
-
-export function criarIndice(): Record<string, unknown> {
-  return { versao: 1, visitas: ['2026-12'], bercos: ['2026-12'], diario: [2026] };
-}
-
-export function criarVisitas(): Record<string, unknown> {
-  const visita = (campos: Record<string, unknown>): Record<string, unknown> => ({
-    duv: null,
-    navio: null,
-    agencia: 'AGENCIA EXEMPLO',
-    operador: 'OPERADOR EXEMPLO',
-    terminal: 'Vitória',
-    berco: '101',
-    cargas: [],
-    visto_primeiro_em: '2026-12-07T08:00:00-03:00',
-    chegou_barra: null,
-    atracou: null,
-    desatracou: null,
-    espera_barra_h: null,
-    tempo_atracado_h: null,
-    ...campos,
-  });
-  return {
-    versao: 1,
-    mes: '2026-12',
-    visitas: [
-      visita({
-        duv: '2001',
-        navio: 'NAVIO UM',
-        terminal: 'Vitória',
-        cargas: [carga('desembarque', 'Carga Geral Offshore', 2000)],
-        atracou: '2026-12-08T19:35:00-03:00',
-        espera_barra_h: 10,
-        tempo_atracado_h: 30,
-      }),
-      visita({
-        duv: '2002',
-        navio: 'NAVIO DOIS',
-        operador: 'MULTILIFT OPERADOR PORTUÁRIO LTDA',
-        terminal: 'TVV',
-        cargas: [carga('embarque', 'Celulose', 15000)],
-        atracou: '2026-12-08T22:00:00-03:00',
-        espera_barra_h: 20,
-        tempo_atracado_h: 40,
-      }),
-      visita({
-        duv: '2003',
-        navio: 'NAVIO TRES',
-        terminal: 'TVV',
-        cargas: [carga('desembarque', 'Fertilizante', 9000), carga('embarque', 'Celulose', 1000)],
-        atracou: '2026-12-09T05:00:00-03:00',
-        espera_barra_h: 5,
-        tempo_atracado_h: null,
-      }),
-    ],
-  };
-}
-
-export function criarBercosMes(): Record<string, unknown> {
-  return {
-    versao: 1,
-    mes: '2026-12',
-    horas: [
-      { hora: '2026-12-09T10:00:00-03:00', bercos: { '101': 'disponivel', '102': 'atracado', '103': 'atracado', '104': 'manutencao' } },
-      { hora: '2026-12-09T11:00:00-03:00', bercos: { '101': 'atracado', '102': 'atracado', '103': 'disponivel', '104': 'manutencao' } },
-      { hora: '2026-12-09T12:00:00-03:00', bercos: { '101': 'disponivel', '102': 'atracado', '103': 'disponivel', '104': 'manutencao' } },
-      { hora: '2026-12-09T13:00:00-03:00', bercos: { '101': 'disponivel', '102': 'disponivel', '103': 'disponivel', '104': 'manutencao' } },
-    ],
-  };
-}
-
-export function criarDiario(): Record<string, unknown> {
-  const dia = (campos: Record<string, unknown>): Record<string, unknown> => ({
-    atracados_max: 5,
-    na_barra_max: 2,
-    esperados_max: 10,
-    atracacoes: 3,
-    desatracacoes: 2,
-    espera_media_barra_h: null,
-    ocupacao_bercos_pct: 40,
-    toneladas_por_mercadoria: {},
-    toneladas_por_terminal: {},
-    por_sentido: {},
-    ...campos,
-  });
-  return {
-    versao: 1,
-    ano: 2026,
-    dias: [
-      dia({
-        dia: '2026-12-07',
-        espera_media_barra_h: 8,
-        toneladas_por_mercadoria: { Celulose: 30000, 'Carga Geral Offshore': 2000 },
-        toneladas_por_terminal: { TVV: 30000, Vitória: 2000 },
-        por_sentido: { embarque: 30000, desembarque: 2000 },
-      }),
-      dia({
-        dia: '2026-12-08',
-        espera_media_barra_h: 12,
-        toneladas_por_mercadoria: { Celulose: 10000, Fertilizante: 9000 },
-        toneladas_por_terminal: { TVV: 10000, Capuaba: 9000 },
-        por_sentido: { embarque: 10000, desembarque: 9000 },
-      }),
-      dia({
-        dia: '2026-12-09',
-        espera_media_barra_h: 10,
-        toneladas_por_mercadoria: { Celulose: 5000 },
-        toneladas_por_terminal: { TVV: 5000 },
-        por_sentido: { embarque: 5000 },
-      }),
-    ],
-  };
-}
-
 export const CARGA_HTML = '<img src=x onerror=alert(1)>';
 
 export function criarAgoraMalicioso(): Record<string, unknown> {
@@ -392,34 +269,64 @@ export function criarAgoraMalicioso(): Record<string, unknown> {
   return agora;
 }
 
+export const SENHA_FICTICIA = 'senha-ficticia-9X7';
+export const USUARIO_FICTICIO = 'operador.exemplo';
+
+export function criarSessao(admin = false, usuario = USUARIO_FICTICIO): Record<string, unknown> {
+  return { usuario, admin, expira_em: '2026-12-10T02:00:00Z' };
+}
+
+export function criarAcessos(): Record<string, unknown>[] {
+  return [
+    { em: '2026-12-09T13:00:00-03:00', usuario: 'operador.exemplo', ip: '192.0.2.10', navegador: 'Navegador Exemplo 1.0', resultado: 'entrou' },
+    { em: '2026-12-09T12:40:00-03:00', usuario: 'operador.exemplo', ip: '198.51.100.7', navegador: 'Navegador Exemplo 2.0', resultado: 'falhou' },
+    { em: '2026-12-09T12:10:00-03:00', usuario: 'outro.exemplo', ip: '203.0.113.5', navegador: 'Navegador Exemplo 3.0', resultado: 'bloqueado' },
+    { em: '2026-12-09T11:00:00-03:00', usuario: 'operador.exemplo', ip: '192.0.2.10', navegador: 'Navegador Exemplo 1.0', resultado: 'saiu' },
+  ];
+}
+
 export function resposta(corpo: unknown, status = 200): Response {
   return new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+}
+
+export function semCorpo(status = 204): Response {
+  return new Response(null, { status });
+}
+
+export function erroApi(status: number, erro: string, mensagem: string): Response {
+  return resposta({ erro, mensagem }, status);
 }
 
 export function urlDaEntrada(entrada: RequestInfo | URL): string {
   return entrada instanceof Request ? entrada.url : entrada instanceof URL ? entrada.href : entrada;
 }
 
+export function caminhoDaEntrada(entrada: RequestInfo | URL): string {
+  return new URL(urlDaEntrada(entrada), 'http://localhost').pathname;
+}
+
+export type Manipulador = (entrada: RequestInfo | URL, init?: RequestInit) => Response | Promise<Response>;
 export type Rotas = Record<string, unknown>;
 
-export function fetchPorRotas(rotas: Rotas, base = BASE_TESTE): (entrada: RequestInfo | URL) => Promise<Response> {
-  return (entrada) => {
-    const url = urlDaEntrada(entrada);
-    const caminho = url.startsWith(base) ? url.slice(base.length) : null;
-    if (caminho !== null && caminho in rotas) {
-      return Promise.resolve(resposta(rotas[caminho]));
+export function fetchPorRotas(rotas: Record<string, Manipulador>): (entrada: RequestInfo | URL, init?: RequestInit) => Promise<Response> {
+  return (entrada, init) => {
+    const url = new URL(urlDaEntrada(entrada), 'http://localhost');
+    const metodo = (init?.method ?? (entrada instanceof Request ? entrada.method : 'GET')).toUpperCase();
+    const manipulador = rotas[`${metodo} ${url.pathname}`];
+    if (manipulador === undefined) {
+      return Promise.resolve(new Response('nao encontrado', { status: 404 }));
     }
-    return Promise.resolve(new Response('nao encontrado', { status: 404 }));
+    return Promise.resolve(manipulador(entrada, init));
   };
 }
 
-export function rotasCompletas(): Rotas {
+export function rotasApi(opcoes: { admin?: boolean; logado?: boolean } = {}): Record<string, Manipulador> {
+  const admin = opcoes.admin ?? false;
   return {
-    'agora.json': criarAgora(),
-    'coleta.json': criarColeta(),
-    'indice.json': criarIndice(),
-    'visitas/2026-12.json': criarVisitas(),
-    'bercos/2026-12.json': criarBercosMes(),
-    'diario/2026.json': criarDiario(),
+    'GET /api/sessao': () => (opcoes.logado === false ? erroApi(401, 'nao_autenticado', 'Sessão inválida.') : resposta(criarSessao(admin))),
+    'POST /api/login': () => semCorpo(),
+    'POST /api/logout': () => semCorpo(),
+    'GET /api/agora': () => resposta(criarAgora()),
+    'GET /api/acessos': () => resposta({ acessos: criarAcessos() }),
   };
 }

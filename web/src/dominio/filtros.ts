@@ -1,5 +1,4 @@
-import type { Carga, Navio, Visita } from '../dados/tipos';
-import { diaDoInstante, type PeriodoId } from './periodo';
+import type { Carga, Navio } from '../dados/tipos';
 import { normalizarTexto } from './texto';
 
 export interface FiltrosCategoria {
@@ -9,22 +8,16 @@ export interface FiltrosCategoria {
   empresa: string | null;
 }
 
-export interface Filtros extends FiltrosCategoria {
-  periodo: PeriodoId;
-}
+export type Filtros = FiltrosCategoria;
 
 export interface ComEmpresas {
   agencia: string | null;
   operador: string | null;
 }
 
-export const FILTROS_INICIAIS: Filtros = { periodo: '30', terminal: null, carga: null, sentido: null, empresa: null };
+export const FILTROS_INICIAIS: Filtros = { terminal: null, carga: null, sentido: null, empresa: null };
 
-export function temFiltroDeCategoria(filtros: FiltrosCategoria): boolean {
-  return filtros.terminal !== null || filtros.carga !== null || filtros.sentido !== null || filtros.empresa !== null;
-}
-
-export function cargasCorrespondentes(cargas: readonly Carga[], filtros: Pick<FiltrosCategoria, 'carga' | 'sentido'>): Carga[] {
+function cargasCorrespondentes(cargas: readonly Carga[], filtros: Pick<FiltrosCategoria, 'carga' | 'sentido'>): Carga[] {
   return cargas.filter(
     (carga) =>
       (filtros.carga === null || carga.mercadoria === filtros.carga) &&
@@ -55,11 +48,6 @@ function correspondeEmpresa(item: ComEmpresas, alvo: string): boolean {
   return alvo === '' || contemBusca(item.agencia, alvo) || contemBusca(item.operador, alvo);
 }
 
-export function filtrarPorEmpresa<T extends ComEmpresas>(itens: readonly T[], busca: string | null): T[] {
-  const alvo = buscaNormalizada(busca);
-  return itens.filter((item) => correspondeEmpresa(item, alvo));
-}
-
 export function filtrarNavios(navios: readonly Navio[], filtros: FiltrosCategoria): Navio[] {
   const alvo = buscaNormalizada(filtros.empresa);
   return navios.filter(
@@ -68,29 +56,6 @@ export function filtrarNavios(navios: readonly Navio[], filtros: FiltrosCategori
       correspondeCargas(navio.cargas, filtros) &&
       correspondeEmpresa(navio, alvo),
   );
-}
-
-export function diaDaVisita(visita: Visita): string | null {
-  return diaDoInstante(visita.atracou ?? visita.visto_primeiro_em);
-}
-
-export function filtrarVisitas(
-  visitas: readonly Visita[],
-  filtros: FiltrosCategoria,
-  diaInicio: string | null,
-): Visita[] {
-  const alvo = buscaNormalizada(filtros.empresa);
-  return visitas.filter((visita) => {
-    const dia = diaDaVisita(visita);
-    if (diaInicio !== null && (dia === null || dia < diaInicio)) {
-      return false;
-    }
-    return (
-      correspondeTerminal(visita.terminal, filtros) &&
-      correspondeCargas(visita.cargas, filtros) &&
-      correspondeEmpresa(visita, alvo)
-    );
-  });
 }
 
 export interface OpcoesFiltro {
