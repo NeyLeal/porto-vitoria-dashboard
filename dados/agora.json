@@ -73,7 +73,7 @@
     {
       "berco": "202",
       "descricao": "ETHRA GOLD",
-      "fim": "2026-12-11T03:40:00-03:00",
+      "fim": "2026-12-11T10:19:00-03:00",
       "inicio": "2026-12-07T10:20:00-03:00",
       "tipo": "atracacao"
     },
@@ -508,8 +508,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-10T08:17:26-03:00",
-  "fonte_atualizada_em": "2026-12-10T08:17:28-03:00",
+  "coletado_em": "2026-12-10T08:32:34-03:00",
+  "fonte_atualizada_em": "2026-12-10T08:32:36-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -562,7 +562,7 @@
       "operador": "MULTILIFT LOGÍSTICA LTDA",
       "programacao": "2026057753",
       "progresso_pct": 85.33,
-      "saida_prevista": "2026-12-11T03:40:00-03:00",
+      "saida_prevista": "2026-12-11T10:19:00-03:00",
       "situacao": "atracado",
       "terminal": "Capuaba"
     },
@@ -1837,6 +1837,6 @@
     "esperados": 18,
     "na_barra": 3
   },
-  "verificado_em": "2026-12-10T08:17:26-03:00",
+  "verificado_em": "2026-12-10T08:32:34-03:00",
   "versao": 1
 }
