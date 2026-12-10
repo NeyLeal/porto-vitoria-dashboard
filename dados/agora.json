@@ -157,7 +157,7 @@
     {
       "berco": "204",
       "descricao": "LOG-IN DISCOVERY (REB S/L)",
-      "fim": "2026-12-11T03:40:00-03:00",
+      "fim": "2026-12-11T03:20:00-03:00",
       "inicio": "2026-12-08T09:45:00-03:00",
       "tipo": "atracacao"
     },
@@ -234,8 +234,8 @@
     {
       "berco": "905",
       "descricao": "VORIAS",
-      "fim": "2026-12-14T00:18:00-03:00",
-      "inicio": "2026-12-11T10:19:00-03:00",
+      "fim": "2026-12-14T01:18:00-03:00",
+      "inicio": "2026-12-11T11:19:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -550,8 +550,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-10T11:34:35-03:00",
-  "fonte_atualizada_em": "2026-12-10T11:34:37-03:00",
+  "coletado_em": "2026-12-10T12:04:58-03:00",
+  "fonte_atualizada_em": "2026-12-10T12:04:59-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -651,7 +651,7 @@
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026057560",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-11T03:40:00-03:00",
+      "saida_prevista": "2026-12-11T03:20:00-03:00",
       "situacao": "atracado",
       "terminal": "TVV"
     },
@@ -1084,7 +1084,7 @@
       "operador": "OTAMERICA TERMINAIS LTDA",
       "programacao": "2026057448",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-14T00:18:00-03:00",
+      "saida_prevista": "2026-12-14T01:18:00-03:00",
       "situacao": "esperado",
       "terminal": "Paul"
     },
@@ -2143,6 +2143,6 @@
     "esperados": 24,
     "na_barra": 2
   },
-  "verificado_em": "2026-12-10T11:49:43-03:00",
+  "verificado_em": "2026-12-10T12:04:58-03:00",
   "versao": 1
 }
