@@ -1,0 +1,25 @@
+{
+  "name": "porto-worker",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p src && tsc --noEmit -p tests/worker",
+    "test": "vitest run",
+    "usuario": "node scripts/usuario.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.11.2",
+    "@cloudflare/workers-types": "5.20261209.1",
+    "@eslint/js": "9.39.5",
+    "@types/node": "26.6.11",
+    "eslint": "9.39.5",
+    "globals": "17.15.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2",
+    "wrangler": "4.173.0",
+    "yaml": "2.9.1"
+  }
+}
