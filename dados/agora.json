@@ -2,13 +2,6 @@
   "agenda_bercos": [
     {
       "berco": "101",
-      "descricao": "ISLAND ENFORCER (REB)",
-      "fim": "2026-12-09T07:40:00-03:00",
-      "inicio": "2026-12-08T09:10:00-03:00",
-      "tipo": "atracacao"
-    },
-    {
-      "berco": "101",
       "descricao": "BALSA TS6",
       "fim": "2026-12-11T17:00:00-03:00",
       "inicio": "2026-12-09T17:35:00-03:00",
@@ -115,7 +108,7 @@
     {
       "berco": "203",
       "descricao": "UAL COLOGNE",
-      "fim": "2026-12-09T23:57:13-03:00",
+      "fim": "2026-12-10T00:12:24-03:00",
       "inicio": "2026-12-08T03:00:00-03:00",
       "tipo": "atracacao"
     },
@@ -145,13 +138,6 @@
       "descricao": "LOG-IN PANTANAL (REB)",
       "fim": "2026-12-15T23:00:00-03:00",
       "inicio": "2026-12-13T22:00:00-03:00",
-      "tipo": "atracacao"
-    },
-    {
-      "berco": "206",
-      "descricao": "GRANDE SIERRA LEONE",
-      "fim": "2026-12-09T01:20:00-03:00",
-      "inicio": "2026-12-08T14:10:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -522,8 +508,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-09T23:57:09-03:00",
-  "fonte_atualizada_em": "2026-12-09T23:57:11-03:00",
+  "coletado_em": "2026-12-10T00:12:20-03:00",
+  "fonte_atualizada_em": "2026-12-10T00:12:22-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -1048,10 +1034,10 @@
           "unidade": "t"
         }
       ],
-      "chegada_barra": null,
+      "chegada_barra": "2026-12-10T00:00:00-03:00",
       "comprimento_m": 183,
       "duv": "574602026",
-      "eta": "2026-12-10T00:00:00-03:00",
+      "eta": null,
       "movimentacao": {
         "cargas": [
           {
@@ -1074,7 +1060,7 @@
       "programacao": "2026057460",
       "progresso_pct": 0,
       "saida_prevista": "2026-12-15T06:00:00-03:00",
-      "situacao": "esperado",
+      "situacao": "na_barra",
       "terminal": "Paul"
     },
     {
@@ -1980,9 +1966,9 @@
     "bercos_disponiveis": 10,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
-    "esperados": 20,
-    "na_barra": 1
+    "esperados": 19,
+    "na_barra": 2
   },
-  "verificado_em": "2026-12-09T23:57:09-03:00",
+  "verificado_em": "2026-12-10T00:12:20-03:00",
   "versao": 1
 }
