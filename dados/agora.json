@@ -108,7 +108,7 @@
     {
       "berco": "203",
       "descricao": "UAL COLOGNE",
-      "fim": "2026-12-10T05:30:37-03:00",
+      "fim": "2026-12-10T05:45:50-03:00",
       "inicio": "2026-12-08T03:00:00-03:00",
       "tipo": "atracacao"
     },
@@ -206,7 +206,7 @@
     {
       "berco": "906",
       "descricao": "SAPURA JADE",
-      "fim": "2026-12-10T05:30:37-03:00",
+      "fim": "2026-12-10T05:45:50-03:00",
       "inicio": "2026-12-08T09:05:00-03:00",
       "tipo": "atracacao"
     },
@@ -508,8 +508,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-10T05:30:33-03:00",
-  "fonte_atualizada_em": "2026-12-10T05:30:35-03:00",
+  "coletado_em": "2026-12-10T05:45:47-03:00",
+  "fonte_atualizada_em": "2026-12-10T05:45:48-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -1931,6 +1931,6 @@
     "esperados": 19,
     "na_barra": 2
   },
-  "verificado_em": "2026-12-10T05:30:33-03:00",
+  "verificado_em": "2026-12-10T05:45:47-03:00",
   "versao": 1
 }
