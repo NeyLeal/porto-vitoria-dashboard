@@ -108,7 +108,7 @@
     {
       "berco": "203",
       "descricao": "UAL COLOGNE",
-      "fim": "2026-12-10T02:13:39-03:00",
+      "fim": "2026-12-10T02:28:52-03:00",
       "inicio": "2026-12-08T03:00:00-03:00",
       "tipo": "atracacao"
     },
@@ -508,8 +508,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-10T02:13:35-03:00",
-  "fonte_atualizada_em": "2026-12-10T02:13:37-03:00",
+  "coletado_em": "2026-12-10T02:28:47-03:00",
+  "fonte_atualizada_em": "2026-12-10T02:28:49-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -1969,6 +1969,6 @@
     "esperados": 19,
     "na_barra": 2
   },
-  "verificado_em": "2026-12-10T02:13:35-03:00",
+  "verificado_em": "2026-12-10T02:28:47-03:00",
   "versao": 1
 }
