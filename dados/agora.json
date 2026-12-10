@@ -508,8 +508,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-10T07:01:35-03:00",
-  "fonte_atualizada_em": "2026-12-10T07:01:36-03:00",
+  "coletado_em": "2026-12-10T07:47:14-03:00",
+  "fonte_atualizada_em": "2026-12-10T07:47:16-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -545,23 +545,23 @@
         "cargas": [
           {
             "mercadoria": "Bobinas de aços inoxidáveis",
-            "movimentado": 7590,
+            "movimentado": 8246,
             "operador": "Multilift",
-            "progresso_pct": 78.54,
-            "restante": 2074,
+            "progresso_pct": 85.33,
+            "restante": 1418,
             "total": 9664
           }
         ],
-        "movimentado": 7590,
-        "progresso_pct": 78.54,
-        "restante": 2074,
+        "movimentado": 8246,
+        "progresso_pct": 85.33,
+        "restante": 1418,
         "total": 9664,
         "unidade": "t"
       },
       "navio": "ETHRA GOLD",
       "operador": "MULTILIFT LOGÍSTICA LTDA",
       "programacao": "2026057753",
-      "progresso_pct": 78.54,
+      "progresso_pct": 85.33,
       "saida_prevista": "2026-12-10T11:00:00-03:00",
       "situacao": "atracado",
       "terminal": "Capuaba"
@@ -1837,6 +1837,6 @@
     "esperados": 17,
     "na_barra": 4
   },
-  "verificado_em": "2026-12-10T07:31:59-03:00",
+  "verificado_em": "2026-12-10T07:47:14-03:00",
   "versao": 1
 }
