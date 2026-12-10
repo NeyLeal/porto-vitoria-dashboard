@@ -1,35 +1,36 @@
 import { ErroDados } from './erros';
 import {
+  MAX_ACESSOS,
   MAX_AGENDA,
   MAX_BERCOS,
   MAX_CARGAS,
-  MAX_CHAVES,
-  MAX_DIAS,
-  MAX_HORAS,
-  MAX_ITENS_INDICE,
+  MAX_CONFERENCIAS,
   MAX_NAVIOS,
-  MAX_VISITAS_MES,
+  MAX_POROES,
+  MAX_PRODUCAO,
 } from './limites';
 import type {
+  Acesso,
   Berco,
   Carga,
   CargaMovimentada,
+  Conferencia,
   DadosAgora,
-  DadosColeta,
-  DiaIndicadores,
   EventoAgenda,
-  FonteColeta,
-  HoraBercos,
-  IndiceDados,
   Movimentacao,
   Navio,
+  PoraoConferencia,
+  ProducaoConferencia,
+  QuantidadeConferencia,
   Resumo,
+  ResultadoAcesso,
+  Sessao,
   Situacao,
   StatusBerco,
   StatusFonte,
   TipoAgenda,
+  TipoConferencia,
   UnidadeMovimentacao,
-  Visita,
 } from './tipos';
 
 type Objeto = Record<string, unknown>;
@@ -37,10 +38,10 @@ type Objeto = Record<string, unknown>;
 const SITUACOES: readonly string[] = ['atracado', 'na_barra', 'esperado'];
 const STATUS_BERCO: readonly string[] = ['disponivel', 'atracado', 'manutencao', 'indisponivel'];
 const TIPOS_AGENDA: readonly string[] = ['atracacao', 'manutencao', 'indisponivel'];
-const STATUS_FONTE: readonly string[] = ['ok', 'falhou', 'layout_mudou'];
+const STATUS_FONTE: readonly string[] = ['ok', 'falhou', 'layout_mudou', 'sem_credencial'];
+const TIPOS_CONFERENCIA: readonly string[] = ['volume', 'conteiner', 'veiculo'];
+const RESULTADOS_ACESSO: readonly string[] = ['entrou', 'falhou', 'bloqueado', 'saiu'];
 const UNIDADES_MOVIMENTACAO: readonly string[] = ['t', 'un'];
-const PADRAO_MES = /^\d{4}-(0[1-9]|1[0-2])$/;
-const PADRAO_DIA = /^\d{4}-\d{2}-\d{2}$/;
 const PADRAO_DATA_HORA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const MAX_NUMERO = 1e12;
 
@@ -90,30 +91,11 @@ function raiz(valor: unknown): Objeto {
   if (!ehObjeto(valor)) {
     throw new ErroDados('esquema', 'Dados fora do formato esperado.');
   }
-  if (valor['versao'] !== 1) {
+  if (valor['versao'] !== 2) {
     const informada = typeof valor['versao'] === 'number' ? String(valor['versao']) : 'ausente';
-    throw new ErroDados('versao', `Versão dos dados não suportada (${informada}); o painel entende a versão 1.`);
+    throw new ErroDados('versao', `Versão dos dados não suportada (${informada}); o painel entende a versão 2.`);
   }
   return valor;
-}
-
-function mapaNumerico(valor: unknown): Map<string, number> {
-  const mapa = new Map<string, number>();
-  if (!ehObjeto(valor)) {
-    return mapa;
-  }
-  const entradas = Object.entries(valor);
-  if (entradas.length > MAX_CHAVES) {
-    throw new ErroDados('limite', 'Dados acima do limite aceito: mapa com chaves demais.');
-  }
-  for (const [chave, quantidade] of entradas) {
-    const limpa = texto(chave, 100);
-    const numeroValido = numero(quantidade);
-    if (limpa !== null && numeroValido !== null) {
-      mapa.set(limpa, numeroValido);
-    }
-  }
-  return mapa;
 }
 
 function validarCargas(valor: unknown): Carga[] {
@@ -187,6 +169,76 @@ function validarMovimentacao(valor: unknown): Movimentacao | null {
   };
 }
 
+function quantidadeConferencia(valor: unknown): QuantidadeConferencia {
+  const origem = ehObjeto(valor) ? valor : {};
+  return { unidades: numero(origem['unidades']), kg: numero(origem['kg']) };
+}
+
+function validarPorao(item: unknown): PoraoConferencia | null {
+  if (!ehObjeto(item)) {
+    return null;
+  }
+  return {
+    porao: texto(item['porao'], 20),
+    porto_destino: texto(item['porto_destino'], 80),
+    carga: texto(item['carga'], 120),
+    planejado_kg: numero(item['planejado_kg']),
+    conferido_kg: numero(item['conferido_kg']),
+    saldo_kg: numero(item['saldo_kg'], -MAX_NUMERO),
+  };
+}
+
+function validarProducao(item: unknown): ProducaoConferencia | null {
+  if (!ehObjeto(item)) {
+    return null;
+  }
+  return {
+    data: texto(item['data'], 10),
+    periodo: texto(item['periodo'], 10),
+    porao: texto(item['porao'], 20),
+    unidades: numero(item['unidades']),
+    kg: numero(item['kg']),
+  };
+}
+
+function validarConferencia(item: unknown): Conferencia | null {
+  if (!ehObjeto(item)) {
+    return null;
+  }
+  const tipo = item['tipo'];
+  if (typeof tipo !== 'string' || !TIPOS_CONFERENCIA.includes(tipo)) {
+    return null;
+  }
+  const saldo = ehObjeto(item['saldo']) ? item['saldo'] : {};
+  return {
+    viagem: texto(item['viagem'], 40),
+    tipo: tipo as TipoConferencia,
+    encerrada: item['encerrada'] === true,
+    lido_em: dataHora(item['lido_em']),
+    ultima_requisicao: texto(item['ultima_requisicao'], 60),
+    previsto: quantidadeConferencia(item['previsto']),
+    realizado: quantidadeConferencia(item['realizado']),
+    saldo: {
+      unidades: numero(saldo['unidades'], -MAX_NUMERO),
+      kg: numero(saldo['kg'], -MAX_NUMERO),
+    },
+    progresso_pct: numero(item['progresso_pct'], 0, 100),
+    poroes: Array.isArray(item['poroes'])
+      ? coletarValidos((item['poroes'] as unknown[]).slice(0, MAX_POROES), validarPorao)
+      : [],
+    producao: Array.isArray(item['producao'])
+      ? coletarValidos((item['producao'] as unknown[]).slice(0, MAX_PRODUCAO), validarProducao)
+      : [],
+  };
+}
+
+function validarConferencias(valor: unknown): Conferencia[] {
+  if (!Array.isArray(valor)) {
+    return [];
+  }
+  return coletarValidos((valor as unknown[]).slice(0, MAX_CONFERENCIAS), validarConferencia);
+}
+
 function validarNavio(item: unknown): Navio | null {
   if (!ehObjeto(item)) {
     return null;
@@ -214,6 +266,7 @@ function validarNavio(item: unknown): Navio | null {
     progresso_pct: porcentagem(item['progresso_pct']),
     movimentacao: validarMovimentacao(item['movimentacao']),
     cargas: validarCargas(item['cargas']),
+    conferencias: validarConferencias(item['conferencias']),
   };
 }
 
@@ -318,128 +371,43 @@ export function validarAgora(bruto: unknown): DadosAgora {
   };
 }
 
-function validarVisita(item: unknown): Visita | null {
+function validarAcesso(item: unknown): Acesso | null {
   if (!ehObjeto(item)) {
     return null;
   }
+  const resultado = item['resultado'];
   return {
-    duv: texto(item['duv'], 40),
-    navio: texto(item['navio']),
-    agencia: texto(item['agencia']),
-    operador: texto(item['operador']),
-    terminal: texto(item['terminal'], 80),
-    berco: texto(item['berco'], 40),
-    cargas: validarCargas(item['cargas']),
-    visto_primeiro_em: dataHora(item['visto_primeiro_em']),
-    chegou_barra: dataHora(item['chegou_barra']),
-    atracou: dataHora(item['atracou']),
-    desatracou: dataHora(item['desatracou']),
-    espera_barra_h: numero(item['espera_barra_h'], 0, 100000),
-    tempo_atracado_h: numero(item['tempo_atracado_h'], 0, 100000),
+    em: dataHora(item['em']),
+    usuario: texto(item['usuario'], 64),
+    resultado:
+      typeof resultado === 'string' && RESULTADOS_ACESSO.includes(resultado) ? (resultado as ResultadoAcesso) : null,
+    ip: texto(item['ip'], 45),
+    navegador: texto(item['navegador'], 256),
   };
 }
 
-export function validarVisitas(bruto: unknown): Visita[] {
-  const origem = raiz(bruto);
-  return coletarValidos(lista(origem['visitas'], MAX_VISITAS_MES, 'visitas'), validarVisita);
+export function validarAcessos(bruto: unknown): Acesso[] {
+  if (!ehObjeto(bruto)) {
+    throw new ErroDados('esquema', 'Dados fora do formato esperado.');
+  }
+  return coletarValidos(lista(bruto['acessos'], MAX_ACESSOS, 'acessos'), validarAcesso);
 }
 
-function validarHora(item: unknown): HoraBercos | null {
-  if (!ehObjeto(item)) {
-    return null;
+export function validarSessao(bruto: unknown): Sessao {
+  if (!ehObjeto(bruto)) {
+    throw new ErroDados('esquema', 'Sessão fora do formato esperado.');
   }
-  const hora = dataHora(item['hora']);
-  if (hora === null || !ehObjeto(item['bercos'])) {
-    return null;
+  const usuario = bruto['usuario'];
+  const admin = bruto['admin'];
+  const expiraEm = bruto['expira_em'];
+  if (
+    typeof usuario !== 'string' ||
+    usuario.length < 1 ||
+    usuario.length > 64 ||
+    typeof admin !== 'boolean' ||
+    typeof expiraEm !== 'string'
+  ) {
+    throw new ErroDados('esquema', 'Sessão fora do formato esperado.');
   }
-  const entradas = Object.entries(item['bercos']);
-  if (entradas.length > MAX_BERCOS) {
-    throw new ErroDados('limite', 'Dados acima do limite aceito: berços por hora.');
-  }
-  const bercos = new Map<string, StatusBerco>();
-  for (const [codigo, status] of entradas) {
-    const limpo = texto(codigo, 40);
-    if (limpo !== null && typeof status === 'string' && STATUS_BERCO.includes(status)) {
-      bercos.set(limpo, status as StatusBerco);
-    }
-  }
-  return { hora, bercos };
-}
-
-export function validarBercosMes(bruto: unknown): HoraBercos[] {
-  const origem = raiz(bruto);
-  return coletarValidos(lista(origem['horas'], MAX_HORAS, 'horas'), validarHora);
-}
-
-function validarDia(item: unknown): DiaIndicadores | null {
-  if (!ehObjeto(item)) {
-    return null;
-  }
-  const dia = item['dia'];
-  if (typeof dia !== 'string' || !PADRAO_DIA.test(dia) || Number.isNaN(Date.parse(dia))) {
-    return null;
-  }
-  return {
-    dia,
-    espera_media_barra_h: numero(item['espera_media_barra_h'], 0, 100000),
-    ocupacao_bercos_pct: numero(item['ocupacao_bercos_pct'], 0, 100),
-    atracacoes: numero(item['atracacoes'], 0, 100000),
-    desatracacoes: numero(item['desatracacoes'], 0, 100000),
-    na_barra_max: numero(item['na_barra_max'], 0, 100000),
-    toneladas_por_mercadoria: mapaNumerico(item['toneladas_por_mercadoria']),
-    toneladas_por_terminal: mapaNumerico(item['toneladas_por_terminal']),
-    por_sentido: mapaNumerico(item['por_sentido']),
-  };
-}
-
-export function validarDiario(bruto: unknown): DiaIndicadores[] {
-  const origem = raiz(bruto);
-  return coletarValidos(lista(origem['dias'], MAX_DIAS, 'dias'), validarDia);
-}
-
-export function validarColeta(bruto: unknown): DadosColeta {
-  const origem = raiz(bruto);
-  const fontes = new Map<string, FonteColeta>();
-  if (ehObjeto(origem['fontes'])) {
-    for (const [chave, valor] of Object.entries(origem['fontes']).slice(0, 50)) {
-      const nome = texto(chave, 60);
-      if (nome !== null && ehObjeto(valor)) {
-        fontes.set(nome, {
-          status: texto(valor['status'], 30),
-          ultimo_ok: dataHora(valor['ultimo_ok']),
-          falhas_seguidas: numero(valor['falhas_seguidas'], 0, 100000),
-        });
-      }
-    }
-  }
-  return {
-    ultima_coleta: dataHora(origem['ultima_coleta']),
-    ultima_com_mudanca: dataHora(origem['ultima_com_mudanca']),
-    fontes,
-  };
-}
-
-export function validarIndice(bruto: unknown): IndiceDados {
-  const origem = raiz(bruto);
-  const meses = (valor: unknown, rotulo: string): string[] => {
-    if (!Array.isArray(valor)) {
-      return [];
-    }
-    return lista(valor, MAX_ITENS_INDICE, rotulo).filter(
-      (item): item is string => typeof item === 'string' && PADRAO_MES.test(item),
-    );
-  };
-  const anos = (valor: unknown): number[] => {
-    if (!Array.isArray(valor)) {
-      return [];
-    }
-    return lista(valor, MAX_ITENS_INDICE, 'diario').filter(
-      (item): item is number => typeof item === 'number' && Number.isInteger(item) && item >= 2000 && item <= 2100,
-    );
-  };
-  return {
-    visitas: meses(origem['visitas'], 'visitas'),
-    bercos: meses(origem['bercos'], 'bercos'),
-    diario: anos(origem['diario']),
-  };
+  return { usuario, admin, expira_em: expiraEm };
 }

@@ -1,19 +1,11 @@
 import type { TomEtiqueta } from './Celulas';
 import type { Carga, Situacao, StatusBerco } from '../dados/tipos';
 import { formatarNumero, SEM_VALOR } from '../dominio/formato';
-import type { SituacaoItem } from '../dominio/linhaDoTempo';
 
 export const ROTULO_SITUACAO: Record<Situacao, string> = {
   atracado: 'Atracado',
   na_barra: 'Na barra',
   esperado: 'Esperado',
-};
-
-export const ROTULO_SITUACAO_ITEM: Record<SituacaoItem, string> = {
-  atracado: 'Atracado',
-  programado: 'Atracação programada',
-  manutencao: 'Manutenção',
-  indisponivel: 'Indisponível',
 };
 
 export const ROTULO_STATUS_BERCO: Record<StatusBerco, string> = {
@@ -70,13 +62,6 @@ export const TOM_SITUACAO: Record<Situacao, TomEtiqueta> = {
   atracado: 'azul',
   na_barra: 'amarelo',
   esperado: 'roxo',
-};
-
-export const TOM_SITUACAO_ITEM: Record<SituacaoItem, TomEtiqueta> = {
-  atracado: 'azul',
-  programado: 'roxo',
-  manutencao: 'amarelo',
-  indisponivel: 'cinza',
 };
 
 export const TOM_STATUS_BERCO: Record<StatusBerco, TomEtiqueta> = {

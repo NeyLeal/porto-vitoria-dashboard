@@ -87,6 +87,7 @@ a {
 
 .cabecalho-topo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--espaco-4);
@@ -531,7 +532,8 @@ tbody tr:hover td {
   overflow: hidden;
   min-width: 8rem;
   max-width: 16rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  unicode-bidi: isolate;
 }
 
 .progresso {
@@ -580,6 +582,125 @@ tbody tr:hover td {
 
 .progresso-barra[value="100"]::-moz-progress-bar {
   background: linear-gradient(90deg, #16a34a, #14532d);
+}
+
+.cabecalho-sessao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espaco-2);
+  margin-left: auto;
+  min-width: 0;
+}
+
+.usuario {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+
+.sair {
+  background: transparent;
+  border-color: #ffffff;
+  min-width: 44px;
+}
+
+.sair:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--espaco-4);
+}
+
+.login-cartao {
+  width: 100%;
+  max-width: 24rem;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: var(--espaco-6);
+}
+
+.login-topo {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-3);
+  margin-bottom: var(--espaco-4);
+  color: var(--marinho);
+}
+
+.login-topo .logo {
+  color: var(--marinho);
+}
+
+.login-topo h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.login form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+}
+
+.login input {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  padding: 6px 10px;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-pequeno);
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+.campo-senha {
+  display: flex;
+  gap: var(--espaco-2);
+  align-items: stretch;
+}
+
+.campo-senha input {
+  flex: 1;
+  min-width: 0;
+}
+
+.campo-senha-botao {
+  flex: none;
+  background: var(--superficie);
+  color: var(--marinho);
+}
+
+.campo-senha-botao:hover {
+  background: var(--superficie-alt);
+}
+
+.login-erro {
+  margin: 0;
+  padding: var(--espaco-2) var(--espaco-3);
+  background: var(--erro-fundo);
+  color: #7f1d1d;
+  border-radius: var(--raio-pequeno);
+}
+
+.login-entrar {
+  width: 100%;
+}
+
+.login-entrar:disabled {
+  opacity: 0.7;
+  cursor: progress;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -791,10 +912,6 @@ tbody tr:hover td {
 
 .estado-vazio {
   background: #eff6ff;
-}
-
-.fonte-historico {
-  color: var(--texto-suave);
 }
 
 .rodape {

@@ -29,11 +29,6 @@ export function formatarDataHora(iso: string | null): string {
   return `${campo('day')}/${campo('month')}/${campo('year')} ${campo('hour')}:${campo('minute')}`;
 }
 
-export function formatarDiaCompleto(dia: string): string {
-  const [ano, mes, diaDoMes] = dia.split('-');
-  return ano === undefined || mes === undefined || diaDoMes === undefined ? dia : `${diaDoMes}/${mes}/${ano}`;
-}
-
 export function formatarNumero(valor: number | null): string {
   return valor === null ? SEM_VALOR : formatadorNumero.format(valor);
 }

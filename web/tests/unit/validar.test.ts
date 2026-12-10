@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ErroDados } from '../../src/dados/erros';
-import {
-  validarAgora,
-  validarBercosMes,
-  validarColeta,
-  validarDiario,
-  validarIndice,
-  validarVisitas,
-} from '../../src/dados/validar';
-import { CARGA_HTML, criarAgora, criarAgoraMalicioso, criarBercosMes, criarColeta, criarDiario, criarIndice, criarVisitas } from '../fixtures/dados';
+import { validarAcessos, validarAgora, validarSessao } from '../../src/dados/validar';
+import { CARGA_HTML, criarAcessos, criarAgora, criarAgoraMalicioso, criarSessao } from '../fixtures/dados';
 
 function falhaCom(funcao: () => unknown, tipo: string): void {
   try {
@@ -31,15 +24,16 @@ describe('validarAgora', () => {
     expect(agora.coletado_em).toBe('2026-12-09T13:30:00-03:00');
   });
 
-  it('rejeita versão diferente de 1 com mensagem clara', () => {
-    falhaCom(() => validarAgora({ ...criarAgora(), versao: 2 }), 'versao');
+  it('rejeita versão diferente de 2 com mensagem clara', () => {
+    falhaCom(() => validarAgora({ ...criarAgora(), versao: 1 }), 'versao');
+    falhaCom(() => validarAgora({ ...criarAgora(), versao: 3 }), 'versao');
     falhaCom(() => validarAgora({ ...criarAgora(), versao: undefined }), 'versao');
   });
 
   it('rejeita JSON fora do esquema mínimo', () => {
     falhaCom(() => validarAgora(null), 'esquema');
     falhaCom(() => validarAgora([]), 'esquema');
-    falhaCom(() => validarAgora({ versao: 1 }), 'esquema');
+    falhaCom(() => validarAgora({ versao: 2 }), 'esquema');
     falhaCom(() => validarAgora({ ...criarAgora(), navios: 'x' }), 'esquema');
     falhaCom(() => validarAgora({ ...criarAgora(), resumo: null }), 'esquema');
   });
@@ -88,79 +82,91 @@ describe('validarAgora', () => {
   });
 
   it('marca fonte com valor desconhecido como falha', () => {
-    const lido = validarAgora({ ...criarAgora(), fontes: { atracados: 'ok', barra: 'quebrada', lineup: 'layout_mudou' } });
+    const lido = validarAgora({ ...criarAgora(), fontes: { atracados: 'ok', barra: 'quebrada', lineup: 'layout_mudou', sce: 'sem_credencial' } });
+    expect(lido.fontes.get('sce')).toBe('sem_credencial');
     expect(lido.fontes.get('barra')).toBe('falhou');
     expect(lido.fontes.get('lineup')).toBe('layout_mudou');
   });
 });
 
-describe('validarVisitas, validarBercosMes, validarDiario e validarColeta', () => {
-  it('lêem os exemplos do contrato', () => {
-    expect(validarVisitas(criarVisitas())).toHaveLength(3);
-    const horas = validarBercosMes(criarBercosMes());
-    expect(horas).toHaveLength(4);
-    expect(horas[0]?.bercos.get('102')).toBe('atracado');
-    expect(validarDiario(criarDiario())).toHaveLength(3);
-    expect(validarColeta(criarColeta()).fontes.get('atracados')?.status).toBe('ok');
-  });
+describe('conferências do SCE em validarAgora', () => {
+  function agoraComConferencia(conferencia: unknown): ReturnType<typeof validarAgora> {
+    const agora = criarAgora();
+    (agora['navios'] as Record<string, unknown>[])[0]!['conferencias'] = [conferencia];
+    return validarAgora(agora);
+  }
 
-  it('rejeitam versão diferente e excesso de itens', () => {
-    falhaCom(() => validarVisitas({ ...criarVisitas(), versao: 2 }), 'versao');
-    falhaCom(() => validarVisitas({ versao: 1, visitas: new Array(10001).fill({}) as unknown[] }), 'limite');
-    falhaCom(() => validarDiario({ versao: 1, dias: new Array(401).fill({}) as unknown[] }), 'limite');
-    falhaCom(() => validarBercosMes({ versao: 1, horas: new Array(801).fill({}) as unknown[] }), 'limite');
-  });
-
-  it('trata chaves __proto__, constructor e toString como texto comum sem poluir Object.prototype', () => {
-    const bruto = JSON.parse(
-      '{"versao":1,"dias":[{"dia":"2026-12-09","toneladas_por_mercadoria":{"__proto__":10,"constructor":20,"toString":30,"prototype":5,"Celulose":40},"toneladas_por_terminal":{"__proto__":1},"por_sentido":{"__proto__":2}}]}',
-    ) as unknown;
-    const dias = validarDiario(bruto);
-    const mapa = dias[0]?.toneladas_por_mercadoria;
-    expect(mapa?.get('__proto__')).toBe(10);
-    expect(mapa?.get('constructor')).toBe(20);
-    expect(mapa?.get('toString')).toBe(30);
-    expect(mapa?.get('Celulose')).toBe(40);
-    expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
-    expect(Object.getPrototypeOf({})).toBe(Object.prototype);
-    expect(Object.keys(Object.prototype)).toEqual([]);
-  });
-
-  it('descarta valores numéricos inválidos nos mapas', () => {
-    const dias = validarDiario({
-      versao: 1,
-      dias: [
-        { dia: '2026-12-09', toneladas_por_mercadoria: { A: -1, B: 'NaN', C: 5, D: null }, ocupacao_bercos_pct: 250 },
-        { dia: 'hoje' },
-      ],
+  it('lê a conferência e limita porões e produção', () => {
+    const lido = agoraComConferencia({
+      viagem: '2026/1',
+      tipo: 'volume',
+      encerrada: false,
+      lido_em: '2026-12-09T13:00:00-03:00',
+      previsto: { unidades: null, kg: 1000 },
+      realizado: { unidades: null, kg: 400 },
+      saldo: { unidades: null, kg: 600 },
+      progresso_pct: 40,
+      poroes: new Array(300).fill({ porao: '1', carga: 'CARGA' }) as unknown[],
+      producao: new Array(2500).fill({ data: '2026-12-09', porao: '1', kg: 1 }) as unknown[],
     });
-    expect(dias).toHaveLength(1);
-    expect([...(dias[0]?.toneladas_por_mercadoria.entries() ?? [])]).toEqual([['C', 5]]);
-    expect(dias[0]?.ocupacao_bercos_pct).toBeNull();
+    const conferencia = lido.navios[0]?.conferencias[0];
+    expect(conferencia?.progresso_pct).toBe(40);
+    expect(conferencia?.poroes).toHaveLength(200);
+    expect(conferencia?.producao).toHaveLength(2000);
   });
 
-  it('rejeita mapa com chaves demais', () => {
-    const mapa = Object.fromEntries(Array.from({ length: 501 }, (_, i) => [`m${String(i)}`, 1]));
-    falhaCom(() => validarDiario({ versao: 1, dias: [{ dia: '2026-12-09', toneladas_por_mercadoria: mapa }] }), 'limite');
+  it('descarta conferência de tipo desconhecido e mantém lista vazia por padrão', () => {
+    expect(agoraComConferencia({ tipo: 'outro' }).navios[0]?.conferencias).toEqual([]);
+    expect(validarAgora(criarAgora()).navios[1]?.conferencias).toEqual([]);
+  });
+
+  it('limita o número de conferências por navio', () => {
+    const agora = criarAgora();
+    (agora['navios'] as Record<string, unknown>[])[0]!['conferencias'] = new Array(30).fill({ tipo: 'volume' }) as unknown[];
+    expect(validarAgora(agora).navios[0]?.conferencias).toHaveLength(20);
   });
 });
 
-describe('validarIndice', () => {
-  it('mantém só valores no formato esperado', () => {
-    const indice = validarIndice({
-      versao: 1,
-      visitas: ['2026-12', '../agora', '2026-12/../../x', 'https://evil.example/x', '2026-13', '__proto__', 2026, '2026-00'],
-      bercos: ['2026-11', '2026-1'],
-      diario: [2026, 2026.5, -1, 1999, 2101, '2026', 2030],
-    });
-    expect(indice.visitas).toEqual(['2026-12']);
-    expect(indice.bercos).toEqual(['2026-11']);
-    expect(indice.diario).toEqual([2026, 2030]);
+describe('validarAcessos', () => {
+  it('lê os registros e mantém HTML como texto', () => {
+    const lidos = validarAcessos({ acessos: [...criarAcessos(), { em: '2026-12-09T10:00:00-03:00', usuario: CARGA_HTML, ip: '<b>x</b>', navegador: '<script>1</script>', resultado: 'entrou' }] });
+    expect(lidos).toHaveLength(5);
+    expect(lidos[0]).toMatchObject({ usuario: 'operador.exemplo', ip: '192.0.2.10', resultado: 'entrou' });
+    expect(lidos[4]).toMatchObject({ usuario: CARGA_HTML, ip: '<b>x</b>', navegador: '<script>1</script>' });
   });
 
-  it('aceita o índice de exemplo e rejeita excesso de itens', () => {
-    expect(validarIndice(criarIndice()).visitas).toEqual(['2026-12']);
-    falhaCom(() => validarIndice({ versao: 1, visitas: new Array(1001).fill('2026-12') as unknown[] }), 'limite');
-    falhaCom(() => validarIndice({ versao: 3 }), 'versao');
+  it('troca resultado desconhecido por nulo e descarta itens que não são objetos', () => {
+    const lidos = validarAcessos({ acessos: [{ usuario: 'a', resultado: 'hackeado' }, 'texto', null] });
+    expect(lidos).toHaveLength(1);
+    expect(lidos[0]?.resultado).toBeNull();
+  });
+
+  it('rejeita mais de 1000 registros e corpo fora do formato', () => {
+    falhaCom(() => validarAcessos({ acessos: new Array(1001).fill({}) as unknown[] }), 'limite');
+    falhaCom(() => validarAcessos([]), 'esquema');
+    falhaCom(() => validarAcessos({ acessos: 'x' }), 'esquema');
+  });
+});
+
+describe('validarSessao', () => {
+  it('lê usuário e perfil', () => {
+    expect(validarSessao(criarSessao(true))).toEqual({ usuario: 'operador.exemplo', admin: true, expira_em: '2026-12-10T02:00:00Z' });
+    expect(validarSessao(criarSessao(false)).admin).toBe(false);
+  });
+
+  it.each([
+    ['admin como texto', { ...criarSessao(), admin: 'true' }],
+    ['admin como número', { ...criarSessao(), admin: 1 }],
+    ['admin ausente', { usuario: 'a', expira_em: 'x' }],
+    ['usuário vazio', { ...criarSessao(), usuario: '' }],
+    ['usuário comprido', { ...criarSessao(), usuario: 'a'.repeat(65) }],
+    ['expiração ausente', { usuario: 'a', admin: true }],
+  ])('rejeita sessão com %s', (_nome, bruto) => {
+    falhaCom(() => validarSessao(bruto), 'esquema');
+  });
+
+  it('rejeita corpo que não é objeto', () => {
+    falhaCom(() => validarSessao(null), 'esquema');
+    falhaCom(() => validarSessao([]), 'esquema');
   });
 });

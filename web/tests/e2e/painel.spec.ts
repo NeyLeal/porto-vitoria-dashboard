@@ -1,36 +1,65 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   AGORA_ISO,
-  BASE_TESTE,
   CARGA_HTML,
+  criarAcessos,
   criarAgora,
   criarAgoraComHorizontes,
   criarAgoraComMovimentacao,
   criarAgoraComProgressos,
   criarAgoraComVerificacao,
   criarAgoraMalicioso,
-  rotasCompletas,
-  type Rotas,
+  criarSessao,
+  SENHA_FICTICIA,
+  USUARIO_FICTICIO,
 } from '../fixtures/dados';
 
 const TELAS = [
   { hash: '#/agora', titulo: 'Agora' },
   { hash: '#/fila', titulo: 'Fila' },
-  { hash: '#/linha-do-tempo', titulo: 'Linha do tempo' },
-  { hash: '#/historico', titulo: 'Histórico' },
 ];
+
+const CSP_ESPERADA =
+  "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'";
+
+type Resposta = (rota: Route, numero: number) => Promise<void>;
+
+interface Opcoes {
+  admin?: boolean;
+  logado?: boolean;
+  acessos?: unknown;
+  respostas?: Record<string, Resposta>;
+}
 
 interface Gravacao {
   urls: string[];
+  chamadas: string[];
   violacoesCsp: string[];
   errosPagina: string[];
+  logado: boolean;
+  admin: boolean;
 }
 
-async function preparar(page: Page, rotas: Rotas = rotasCompletas()): Promise<Gravacao> {
-  const gravacao: Gravacao = { urls: [], violacoesCsp: [], errosPagina: [] };
+function json(rota: Route, status: number, corpo: unknown): Promise<void> {
+  return rota.fulfill({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
+}
+
+function erro(rota: Route, status: number, codigo: string, mensagem: string): Promise<void> {
+  return json(rota, status, { erro: codigo, mensagem });
+}
+
+async function preparar(page: Page, agora: Record<string, unknown> = criarAgora(), opcoes: Opcoes = {}): Promise<Gravacao> {
+  const gravacao: Gravacao = {
+    urls: [],
+    chamadas: [],
+    violacoesCsp: [],
+    errosPagina: [],
+    logado: opcoes.logado ?? true,
+    admin: opcoes.admin ?? false,
+  };
   await page.clock.setFixedTime(AGORA_ISO);
   page.on('request', (requisicao) => {
     gravacao.urls.push(requisicao.url());
@@ -40,17 +69,39 @@ async function preparar(page: Page, rotas: Rotas = rotasCompletas()): Promise<Gr
       gravacao.violacoesCsp.push(mensagem.text());
     }
   });
-  page.on('pageerror', (erro) => {
-    gravacao.errosPagina.push(erro.message);
+  page.on('pageerror', (e) => {
+    gravacao.errosPagina.push(e.message);
   });
-  await page.route('https://raw.githubusercontent.com/**', async (rota) => {
-    const url = rota.request().url();
-    const caminho = url.startsWith(BASE_TESTE) ? url.slice(BASE_TESTE.length) : '';
-    if (caminho in rotas) {
-      await rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rotas[caminho]) });
+  await page.route('**/api/**', async (rota) => {
+    const requisicao = rota.request();
+    const chave = `${requisicao.method()} ${new URL(requisicao.url()).pathname}`;
+    gravacao.chamadas.push(chave);
+    const personalizada = opcoes.respostas?.[chave];
+    if (personalizada !== undefined) {
+      await personalizada(rota, gravacao.chamadas.filter((c) => c === chave).length);
       return;
     }
-    await rota.fulfill({ status: 404, body: 'nao encontrado' });
+    switch (chave) {
+      case 'GET /api/sessao':
+        await (gravacao.logado ? json(rota, 200, criarSessao(gravacao.admin)) : erro(rota, 401, 'nao_autenticado', 'Sessão inválida.'));
+        return;
+      case 'POST /api/login':
+        gravacao.logado = true;
+        await rota.fulfill({ status: 204 });
+        return;
+      case 'POST /api/logout':
+        gravacao.logado = false;
+        await rota.fulfill({ status: 204 });
+        return;
+      case 'GET /api/agora':
+        await (gravacao.logado ? json(rota, 200, agora) : erro(rota, 401, 'nao_autenticado', 'Sessão inválida.'));
+        return;
+      case 'GET /api/acessos':
+        await (gravacao.admin ? json(rota, 200, { acessos: opcoes.acessos ?? criarAcessos() }) : erro(rota, 403, 'proibido', 'Acesso restrito.'));
+        return;
+      default:
+        await rota.fulfill({ status: 404, body: 'nao encontrado' });
+    }
   });
   return gravacao;
 }
@@ -66,7 +117,19 @@ async function abrir(page: Page, hash: string): Promise<void> {
   await expect(page.getByText('Carregando', { exact: false })).toHaveCount(0);
 }
 
-const LARGURAS_AXE = [390, 1280];
+async function entrar(page: Page, usuario = USUARIO_FICTICIO, senha = SENHA_FICTICIA): Promise<void> {
+  await page.getByLabel('Usuário').fill(usuario);
+  await page.getByLabel('Senha', { exact: true }).fill(senha);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+}
+
+async function semViolacoes(page: Page): Promise<string[]> {
+  const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  return resultado.violations.map((v) => `${v.id}: ${v.help}`);
+}
+
+const LARGURAS_AXE = [375, 1280];
+
 
 test.describe('acessibilidade', () => {
   for (const largura of LARGURAS_AXE) {
@@ -76,11 +139,8 @@ test.describe('acessibilidade', () => {
         await page.setViewportSize({ width: largura, height: 900 });
         await abrir(page, tela.hash);
         await expect(page.getByRole('heading', { level: 2, name: tela.titulo })).toBeVisible();
-        if (tela.hash === '#/historico') {
-          await expect(page.getByRole('table', { name: 'Resumo por dia' })).toBeVisible();
-        }
         const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-        const graves = resultado.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+        const graves = resultado.violations;
         expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
       });
     }
@@ -96,26 +156,26 @@ test.describe('acessibilidade', () => {
         await page.getByRole('button', { name: /^Empresa/ }).click();
         await expect(page.getByRole('combobox', { name: 'Pesquisar em Empresa' })).toBeFocused();
         const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-        const graves = resultado.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+        const graves = resultado.violations;
         expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
       });
     }
   }
 
   test('sem violações sérias com o aviso de coleta atrasada e a dica aberta', async ({ page }) => {
-    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao('2026-12-09T11:00:00-03:00') });
+    await preparar(page, criarAgoraComVerificacao('2026-12-09T11:00:00-03:00'));
     await abrir(page, '#/agora');
     await page.getByRole('button', { name: 'O que é Operador portuário' }).first().click();
     await expect(page.getByText('Coleta atrasada')).toBeVisible();
     const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-    const graves = resultado.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    const graves = resultado.violations;
     expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 });
 
 test.describe('faixa de atualização', () => {
   test('mostra a hora verificada e o botão em todas as telas', async ({ page }) => {
-    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() });
+    await preparar(page, criarAgoraComVerificacao());
     for (const tela of TELAS) {
       await abrir(page, tela.hash);
       await expect(page.getByRole('region', { name: 'Atualização dos dados' }).getByRole('status').first()).toContainText('Dados verificados às 13:50');
@@ -124,7 +184,7 @@ test.describe('faixa de atualização', () => {
   });
 
   test('destaca a coleta atrasada com texto visível', async ({ page }) => {
-    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao('2026-12-09T11:00:00-03:00') });
+    await preparar(page, criarAgoraComVerificacao('2026-12-09T11:00:00-03:00'));
     await abrir(page, '#/agora');
     await expect(page.getByText('Coleta atrasada')).toBeVisible();
   });
@@ -206,13 +266,6 @@ test.describe('teclado', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByText('1 navio na lista')).toBeVisible();
   });
-
-  test('a tabela da linha do tempo é alcançável sem gráfico', async ({ page }) => {
-    await preparar(page);
-    await abrir(page, '#/linha-do-tempo');
-    await expect(page.getByRole('table', { name: 'Ocupação dos berços' })).toBeVisible();
-    await expect(page.locator('canvas')).toHaveCount(0);
-  });
 });
 
 test.describe('lista suspensa', () => {
@@ -273,7 +326,7 @@ test.describe('tabelas', () => {
     const nome = 'MULTILIFT OPERADOR PORTUÁRIO LTDA COM UM NOME MUITO LONGO QUE PRECISA QUEBRAR EM VARIAS LINHAS DA TABELA DO PAINEL';
     const agora = criarAgora();
     (agora['navios'] as Record<string, unknown>[])[0]!['operador'] = nome;
-    await preparar(page, { ...rotasCompletas(), 'agora.json': agora });
+    await preparar(page, agora);
     await page.setViewportSize({ width: 1280, height: 900 });
     await abrir(page, '#/agora');
     const texto = page.getByRole('table', { name: 'Navios por situação' }).getByTitle(nome);
@@ -330,7 +383,7 @@ test.describe('marca', () => {
     expect(caixaLogo?.y ?? 999).toBeLessThan(80);
     const favicon = await page.request.get(await page.locator('link[rel="icon"][type="image/svg+xml"]').evaluate((l) => (l as HTMLLinkElement).href));
     expect(favicon.status()).toBe(200);
-    const externas = gravacao.urls.filter((url) => !url.startsWith('data:') && new URL(url).origin !== new URL(page.url()).origin && !url.startsWith(BASE_TESTE));
+    const externas = gravacao.urls.filter((url) => !url.startsWith('data:') && new URL(url).origin !== new URL(page.url()).origin);
     expect(externas).toEqual([]);
   });
 });
@@ -338,11 +391,10 @@ test.describe('marca', () => {
 test.describe('progresso com quantidades', () => {
   const TELAS_QUANTIDADES = [
     { hash: '#/agora', tabela: 'Navios por situação' },
-    { hash: '#/linha-do-tempo', tabela: 'Ocupação dos berços' },
   ];
   for (const tela of TELAS_QUANTIDADES) {
     test(`mostra barra, quantidades e o que falta em ${tela.hash.slice(2)}`, async ({ page }) => {
-      await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComMovimentacao() });
+      await preparar(page, criarAgoraComMovimentacao());
       await abrir(page, tela.hash);
       const tabela = page.getByRole('table', { name: tela.tabela });
       const celula = tabela.locator('.progresso-celula').filter({ hasText: '7.590 de 9.664 t' });
@@ -369,7 +421,7 @@ test.describe('progresso com quantidades', () => {
   }
 
   test('abre e fecha a lista de cargas pelo teclado', async ({ page }) => {
-    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComMovimentacao() });
+    await preparar(page, criarAgoraComMovimentacao());
     await abrir(page, '#/agora');
     const resumo = page.getByText('2 cargas');
     await resumo.focus();
@@ -381,9 +433,9 @@ test.describe('progresso com quantidades', () => {
 
   for (const largura of [1280, 1440]) {
     test(`não cria rolagem lateral com quantidades em ${String(largura)}px`, async ({ page }) => {
-      await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComMovimentacao() });
+      await preparar(page, criarAgoraComMovimentacao());
       await page.setViewportSize({ width: largura, height: 900 });
-      for (const hash of ['#/agora', '#/linha-do-tempo']) {
+      for (const hash of ['#/agora']) {
         await abrir(page, hash);
         const medidas = await page.locator('.tabela-rolagem').first().evaluate((e) => ({ rolagem: e.scrollWidth, cliente: e.clientWidth }));
         expect(medidas.rolagem).toBeLessThanOrEqual(medidas.cliente);
@@ -392,8 +444,8 @@ test.describe('progresso com quantidades', () => {
   }
 
   test('não tem violações de acessibilidade com quantidades', async ({ page }) => {
-    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComMovimentacao() });
-    for (const hash of ['#/agora', '#/linha-do-tempo']) {
+    await preparar(page, criarAgoraComMovimentacao());
+    for (const hash of ['#/agora']) {
       await abrir(page, hash);
       const resultado = await new AxeBuilder({ page }).analyze();
       expect(resultado.violations).toEqual([]);
@@ -404,12 +456,11 @@ test.describe('progresso com quantidades', () => {
 test.describe('alinhamento do progresso', () => {
   const TELAS_PROGRESSO = [
     { hash: '#/agora', tabela: 'Navios por situação' },
-    { hash: '#/linha-do-tempo', tabela: 'Ocupação dos berços' },
   ];
   for (const largura of [1280, 390]) {
     for (const tela of TELAS_PROGRESSO) {
       test(`alinha barra e número em todas as linhas de ${tela.hash.slice(2)} em ${String(largura)}px`, async ({ page }) => {
-        await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComProgressos() });
+        await preparar(page, criarAgoraComProgressos());
         await page.setViewportSize({ width: largura, height: 900 });
         await abrir(page, tela.hash);
         const tabela = page.getByRole('table', { name: tela.tabela });
@@ -457,7 +508,7 @@ test.describe('alinhamento do progresso', () => {
   }
 
   test('mostra 59,6% inteiro em Agora', async ({ page }) => {
-    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComProgressos() });
+    await preparar(page, criarAgoraComProgressos());
     await abrir(page, '#/agora');
     const texto = page.getByRole('table', { name: 'Navios por situação' }).locator('.progresso-texto', { hasText: '59,6%' });
     await expect(texto).toBeVisible();
@@ -467,10 +518,8 @@ test.describe('alinhamento do progresso', () => {
 });
 
 test.describe('Fila', () => {
-  const rotasHorizontes = (): Rotas => ({ ...rotasCompletas(), 'agora.json': criarAgoraComHorizontes() });
-
   test('abre com Período em 30 dias, título, contagem e horizonte', async ({ page }) => {
-    await preparar(page, rotasHorizontes());
+    await preparar(page, criarAgoraComHorizontes());
     await abrir(page, '#/fila');
     await expect(page.getByRole('button', { name: /^Período/ })).toContainText('Próximos 30 dias');
     await expect(page.getByRole('heading', { level: 3, name: 'Chegadas previstas nos próximos 30 dias' })).toBeVisible();
@@ -480,7 +529,7 @@ test.describe('Fila', () => {
   });
 
   test('o Período tem as cinco opções e troca textos e contagem, incluindo Tudo', async ({ page }) => {
-    await preparar(page, rotasHorizontes());
+    await preparar(page, criarAgoraComHorizontes());
     await abrir(page, '#/fila');
     await page.getByRole('button', { name: /^Período/ }).click();
     await expect(page.getByRole('option')).toHaveText([
@@ -500,7 +549,7 @@ test.describe('Fila', () => {
   });
 
   test('a escolha do período continua depois de recarregar e valor inválido volta ao padrão', async ({ page }) => {
-    await preparar(page, rotasHorizontes());
+    await preparar(page, criarAgoraComHorizontes());
     await abrir(page, '#/fila');
     await escolher(page, 'Período', 'Próximos 7 dias');
     await page.reload();
@@ -525,7 +574,7 @@ test.describe('Fila', () => {
   });
 
   test('o filtro Terminal vale para Na barra e para as chegadas', async ({ page }) => {
-    await preparar(page, rotasHorizontes());
+    await preparar(page, criarAgoraComHorizontes());
     await abrir(page, '#/fila');
     await expect(page.getByRole('button', { name: /^Terminal/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Empresa/ })).toBeVisible();
@@ -551,7 +600,7 @@ test.describe('Fila', () => {
 
   for (const largura of [390, 1280]) {
     test(`filtros e linha de horizonte cabem sem rolagem horizontal em ${String(largura)}px`, async ({ page }) => {
-      await preparar(page, rotasHorizontes());
+      await preparar(page, criarAgoraComHorizontes());
       await page.setViewportSize({ width: largura, height: 900 });
       await abrir(page, '#/fila');
       await escolher(page, 'Período', 'Próximos 60 dias');
@@ -569,158 +618,14 @@ test.describe('Fila', () => {
   }
 
   test('sem violações sérias de acessibilidade com a lista de Período aberta', async ({ page }) => {
-    await preparar(page, rotasHorizontes());
+    await preparar(page, criarAgoraComHorizontes());
     await abrir(page, '#/fila');
     await page.getByRole('button', { name: /^Período/ }).click();
     await expect(page.getByRole('combobox', { name: 'Pesquisar em Período' })).toBeFocused();
     const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-    const graves = resultado.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    const graves = resultado.violations;
     expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
-});
-
-const VERIFICADO_ANTIGO = '2026-12-09T13:30:00-03:00';
-const SHA_E2E = 'b'.repeat(40);
-const BASE_SHA_E2E = `https://raw.githubusercontent.com/NeyLeal/porto-vitoria-dashboard/${SHA_E2E}/dados/`;
-const CABECALHO_CORS = { 'access-control-allow-origin': '*' };
-
-interface SimulacaoCommit {
-  status: number;
-  corpo: string;
-  atrasoMs?: number;
-  rotasSha?: Rotas;
-}
-
-async function simularCommit(page: Page, simulacao: SimulacaoCommit): Promise<{ chamadas: () => number }> {
-  let chamadas = 0;
-  await page.route('https://api.github.com/**', async (rota) => {
-    chamadas += 1;
-    if (simulacao.atrasoMs !== undefined) {
-      await new Promise((resolver) => setTimeout(resolver, simulacao.atrasoMs));
-    }
-    await rota.fulfill({
-      status: simulacao.status,
-      contentType: 'text/plain',
-      body: simulacao.corpo,
-      headers: CABECALHO_CORS,
-    });
-  });
-  await page.route(`${BASE_SHA_E2E}**`, async (rota) => {
-    const caminho = rota.request().url().slice(BASE_SHA_E2E.length);
-    const rotas = simulacao.rotasSha ?? {};
-    if (caminho in rotas) {
-      await rota.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(rotas[caminho]),
-        headers: CABECALHO_CORS,
-      });
-      return;
-    }
-    await rota.fulfill({ status: 404, body: 'nao encontrado', headers: CABECALHO_CORS });
-  });
-  return { chamadas: () => chamadas };
-}
-
-function rotasNovas(): Rotas {
-  return { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao('2026-12-09T13:58:00-03:00') };
-}
-
-function retornoDaFaixa(page: Page) {
-  return page.getByRole('region', { name: 'Atualização dos dados' }).getByRole('status').nth(1);
-}
-
-test.describe('Atualizar agora', () => {
-  test('mostra o carregando, ignora cliques repetidos e anuncia os dados novos', async ({ page }) => {
-    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao(VERIFICADO_ANTIGO) });
-    const commit = await simularCommit(page, { status: 200, corpo: SHA_E2E, atrasoMs: 700, rotasSha: rotasNovas() });
-    await abrir(page, '#/agora');
-    const botao = page.getByRole('button', { name: 'Atualizar agora' });
-    await botao.click();
-    const ocupado = page.getByRole('button', { name: /Atualizando/ });
-    await expect(ocupado).toBeDisabled();
-    await expect(ocupado).toHaveAttribute('aria-busy', 'true');
-    await ocupado.dispatchEvent('click');
-    await ocupado.dispatchEvent('click');
-    await expect(retornoDaFaixa(page)).toHaveText('Dados atualizados em 13:58');
-    await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
-    expect(commit.chamadas()).toBe(1);
-  });
-
-  test('devolve o foco ao botão depois de atualizar pelo teclado', async ({ page }) => {
-    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao(VERIFICADO_ANTIGO) });
-    await simularCommit(page, { status: 200, corpo: SHA_E2E, atrasoMs: 300, rotasSha: rotasNovas() });
-    await abrir(page, '#/agora');
-    await page.getByRole('button', { name: 'Atualizar agora' }).focus();
-    await page.keyboard.press('Enter');
-    await expect(retornoDaFaixa(page)).toContainText('Dados atualizados em 13:58');
-    await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeFocused();
-  });
-
-  test('avisa a próxima coleta quando nada mudou', async ({ page }) => {
-    const rotas = { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao(VERIFICADO_ANTIGO) };
-    await preparar(page, rotas);
-    await simularCommit(page, { status: 200, corpo: SHA_E2E, rotasSha: rotas });
-    await abrir(page, '#/agora');
-    await page.getByRole('button', { name: 'Atualizar agora' }).click();
-    await expect(retornoDaFaixa(page)).toHaveText('Dados atualizados em 13:30');
-  });
-
-  test('dentro de 20 minutos não faz pedido e mostra a hora da última atualização', async ({ page }) => {
-    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao('2026-12-09T13:45:00-03:00') });
-    const commit = await simularCommit(page, { status: 200, corpo: SHA_E2E, rotasSha: rotasNovas() });
-    await abrir(page, '#/agora');
-    await page.getByRole('button', { name: 'Atualizar agora' }).click();
-    await expect(retornoDaFaixa(page)).toHaveText('Dados atualizados em 13:45');
-    expect(commit.chamadas()).toBe(0);
-  });
-
-  test('com a API limitada em 403 recarrega normalmente e sem mensagem de erro', async ({ page }) => {
-    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao(VERIFICADO_ANTIGO) });
-    const commit = await simularCommit(page, { status: 403, corpo: '{"message":"rate limit"}' });
-    await abrir(page, '#/agora');
-    await page.getByRole('button', { name: 'Atualizar agora' }).click();
-    await expect(retornoDaFaixa(page)).toHaveText('Dados atualizados em 13:30');
-    await expect(retornoDaFaixa(page)).not.toContainText('Falha ao atualizar');
-    expect(commit.chamadas()).toBe(1);
-  });
-
-  test('em erro mostra a mensagem e mantém os dados na tela', async ({ page }) => {
-    await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao(VERIFICADO_ANTIGO) });
-    await simularCommit(page, { status: 403, corpo: 'limite' });
-    await abrir(page, '#/agora');
-    await page.route('https://raw.githubusercontent.com/**', async (rota) => {
-      await rota.fulfill({ status: 500, body: 'erro', headers: CABECALHO_CORS });
-    });
-    await page.getByRole('button', { name: 'Atualizar agora' }).click();
-    await expect(retornoDaFaixa(page)).toHaveText('Falha ao atualizar');
-    await expect(page.getByText('7 navios na lista')).toBeVisible();
-  });
-
-  for (const largura of LARGURAS_AXE) {
-    test(`sem violações sérias com a mensagem de retorno em ${String(largura)}px`, async ({ page }) => {
-      await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao(VERIFICADO_ANTIGO) });
-      await simularCommit(page, { status: 200, corpo: SHA_E2E, rotasSha: rotasNovas() });
-      await page.setViewportSize({ width: largura, height: 844 });
-      await abrir(page, '#/agora');
-      await page.getByRole('button', { name: 'Atualizar agora' }).click();
-      await expect(retornoDaFaixa(page)).toContainText('Dados atualizados em 13:58');
-      const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-      const graves = resultado.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-      expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
-    });
-
-    test(`a mensagem de retorno cabe sem rolagem horizontal em ${String(largura)}px`, async ({ page }) => {
-      await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao(VERIFICADO_ANTIGO) });
-      await simularCommit(page, { status: 200, corpo: SHA_E2E, rotasSha: { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao(VERIFICADO_ANTIGO) } });
-      await page.setViewportSize({ width: largura, height: 844 });
-      await abrir(page, '#/agora');
-      await page.getByRole('button', { name: 'Atualizar agora' }).click();
-      await expect(retornoDaFaixa(page)).toHaveText('Dados atualizados em 13:30');
-      const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(estouro).toBeLessThanOrEqual(0);
-    });
-  }
 });
 
 test.describe('tabelas sem rolagem lateral no desktop', () => {
@@ -731,9 +636,6 @@ test.describe('tabelas sem rolagem lateral no desktop', () => {
         await page.setViewportSize({ width: largura, height: 900 });
         await abrir(page, tela.hash);
         await expect(page.getByRole('heading', { level: 2, name: tela.titulo })).toBeVisible();
-        if (tela.hash === '#/historico') {
-          await expect(page.getByRole('table', { name: 'Visitas' })).toBeVisible();
-        }
         const regioes = page.locator('.tabela-rolagem');
         expect(await regioes.count()).toBeGreaterThan(0);
         const estouros = await regioes.evaluateAll((elementos) =>
@@ -813,20 +715,24 @@ test.describe('capturas', () => {
   const pasta = process.env['CAPTURAS_DIR'];
   test.skip(pasta === undefined, 'defina CAPTURAS_DIR para gerar as capturas');
   for (const [nome, largura, altura] of [['desktop', 1280, 900], ['celular', 390, 844]] as const) {
-    for (const caso of [
-      { nome: 'dados-novos', rotas: rotasNovas() },
-      { nome: 'sem-novidade', rotas: { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao(VERIFICADO_ANTIGO) } },
-    ]) {
-      test(`captura ${nome} da mensagem ${caso.nome} do Atualizar agora`, async ({ page }) => {
-        await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao(VERIFICADO_ANTIGO) });
-        await simularCommit(page, { status: 200, corpo: SHA_E2E, rotasSha: caso.rotas });
-        await page.setViewportSize({ width: largura, height: altura });
-        await abrir(page, '#/agora');
-        await page.getByRole('button', { name: 'Atualizar agora' }).click();
-        await expect(retornoDaFaixa(page)).not.toBeEmpty();
-        await page.screenshot({ path: join(pasta ?? '.', `captura-atualizar-${caso.nome}-${nome}.png`), fullPage: false });
+    test(`captura ${nome} do login`, async ({ page }) => {
+      await preparar(page, criarAgora(), { logado: false });
+      await page.setViewportSize({ width: largura, height: altura });
+      await abrir(page, '#/agora');
+      await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
+      await page.screenshot({ path: join(pasta ?? '.', `captura-login-${nome}.png`), fullPage: true });
+    });
+    test(`captura ${nome} do login com erro`, async ({ page }) => {
+      await preparar(page, criarAgora(), {
+        logado: false,
+        respostas: { 'POST /api/login': (rota) => erro(rota, 401, 'credenciais_invalidas', 'Usuário ou senha inválidos.') },
       });
-    }
+      await page.setViewportSize({ width: largura, height: altura });
+      await abrir(page, '#/agora');
+      await entrar(page);
+      await expect(page.getByRole('alert')).toContainText('Usuário ou senha inválidos.');
+      await page.screenshot({ path: join(pasta ?? '.', `captura-login-erro-${nome}.png`), fullPage: true });
+    });
     for (const tela of TELAS) {
       test(`captura ${nome} de ${tela.titulo}`, async ({ page }) => {
         await preparar(page);
@@ -836,26 +742,39 @@ test.describe('capturas', () => {
         await page.screenshot({ path: join(pasta ?? '.', `captura-${nome}-${tela.hash.slice(2)}.png`), fullPage: true });
       });
     }
-    for (const tela of [{ hash: '#/agora', nome: 'agora' }, { hash: '#/linha-do-tempo', nome: 'linha-do-tempo' }]) {
-      test(`captura ${nome} do progresso em ${tela.nome}`, async ({ page }) => {
-        await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComProgressos() });
-        await page.setViewportSize({ width: largura, height: altura });
-        await abrir(page, tela.hash);
-        await page.screenshot({ path: join(pasta ?? '.', `captura-progresso-${nome}-${tela.nome}.png`), fullPage: true });
+    test(`captura ${nome} de Acessos`, async ({ page }) => {
+      await preparar(page, criarAgora(), { admin: true });
+      await page.setViewportSize({ width: largura, height: altura });
+      await abrir(page, '#/acessos');
+      await expect(page.getByRole('table', { name: 'Acessos ao painel' })).toBeVisible();
+      await page.screenshot({ path: join(pasta ?? '.', `captura-${nome}-acessos.png`), fullPage: true });
+    });
+    test(`captura ${nome} de Acessos sem permissão`, async ({ page }) => {
+      await preparar(page, criarAgora(), {
+        admin: true,
+        respostas: { 'GET /api/acessos': (rota) => erro(rota, 403, 'proibido', 'Acesso restrito.') },
       });
-    }
-    for (const tela of [{ hash: '#/agora', nome: 'agora' }, { hash: '#/linha-do-tempo', nome: 'linha-do-tempo' }]) {
-      test(`captura ${nome} das quantidades em ${tela.nome}`, async ({ page }) => {
-        await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComMovimentacao() });
-        await page.setViewportSize({ width: largura, height: altura });
-        await abrir(page, tela.hash);
-        await page.getByText('2 cargas').first().click();
-        await page.screenshot({ path: join(pasta ?? '.', `captura-quantidades-${nome}-${tela.nome}.png`), fullPage: true });
-      });
-    }
+      await page.setViewportSize({ width: largura, height: altura });
+      await abrir(page, '#/acessos');
+      await expect(page.getByRole('alert')).toContainText('Acesso restrito.');
+      await page.screenshot({ path: join(pasta ?? '.', `captura-${nome}-acessos-restrito.png`), fullPage: true });
+    });
+    test(`captura ${nome} do progresso em agora`, async ({ page }) => {
+      await preparar(page, criarAgoraComProgressos());
+      await page.setViewportSize({ width: largura, height: altura });
+      await abrir(page, '#/agora');
+      await page.screenshot({ path: join(pasta ?? '.', `captura-progresso-${nome}-agora.png`), fullPage: true });
+    });
+    test(`captura ${nome} das quantidades em agora`, async ({ page }) => {
+      await preparar(page, criarAgoraComMovimentacao());
+      await page.setViewportSize({ width: largura, height: altura });
+      await abrir(page, '#/agora');
+      await page.getByText('2 cargas').first().click();
+      await page.screenshot({ path: join(pasta ?? '.', `captura-quantidades-${nome}-agora.png`), fullPage: true });
+    });
     for (const periodo of [{ rotulo: 'Próximos 30 dias', nome: '30' }, { rotulo: 'Tudo o que houver', nome: 'tudo' }]) {
       test(`captura ${nome} da Fila com período ${periodo.nome}`, async ({ page }) => {
-        await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraComHorizontes() });
+        await preparar(page, criarAgoraComHorizontes());
         await page.setViewportSize({ width: largura, height: altura });
         await abrir(page, '#/fila');
         if (periodo.nome !== '30') {
@@ -905,26 +824,21 @@ test.describe('responsivo', () => {
 });
 
 test.describe('segurança', () => {
-  test('o build traz a CSP e o referrer', () => {
+  test('o build traz a CSP exata e o referrer', () => {
     const html = readFileSync(join(process.cwd(), 'dist', 'index.html'), 'utf8').replaceAll('&#39;', "'");
-    for (const diretiva of [
-      "default-src 'self'",
-      "script-src 'self'",
-      "style-src 'self'",
-      "connect-src 'self' https://raw.githubusercontent.com",
-      "img-src 'self' data:",
-      "object-src 'none'",
-      "base-uri 'none'",
-      "form-action 'none'",
-    ]) {
-      expect(html).toContain(diretiva);
-    }
+    expect(html).toContain(CSP_ESPERADA);
     expect(html).not.toContain('unsafe-inline');
     expect(html).not.toContain('unsafe-eval');
+    expect(html).not.toContain('raw.githubusercontent.com');
     expect(html).toContain('name="referrer" content="no-referrer"');
   });
 
-  test('só pede recursos da própria origem e do raw.githubusercontent.com, sem violar a CSP', async ({ page, baseURL }) => {
+  test('o build não publica mapas de código', () => {
+    const arquivos = readdirSync(join(process.cwd(), 'dist', 'assets'));
+    expect(arquivos.filter((nome) => nome.endsWith('.map'))).toEqual([]);
+  });
+
+  test('só pede recursos da própria origem, sem violar a CSP', async ({ page, baseURL }) => {
     const gravacao = await preparar(page);
     for (const tela of TELAS) {
       await abrir(page, tela.hash);
@@ -932,24 +846,22 @@ test.describe('segurança', () => {
     const origemPropria = new URL(baseURL ?? 'http://127.0.0.1:4173').origin;
     const externas = gravacao.urls
       .filter((url) => !url.startsWith('data:') && !url.startsWith('blob:'))
-      .filter((url) => new URL(url).origin !== origemPropria && new URL(url).origin !== 'https://raw.githubusercontent.com');
+      .filter((url) => new URL(url).origin !== origemPropria);
     expect(externas).toEqual([]);
     expect(gravacao.violacoesCsp).toEqual([]);
     expect(gravacao.errosPagina).toEqual([]);
   });
 
-  test('só busca arquivos de dados do contrato', async ({ page }) => {
+  test('só chama os caminhos fixos da API e sem repetição em laço', async ({ page }) => {
     const gravacao = await preparar(page);
-    await abrir(page, '#/historico');
-    await expect(page.getByRole('table', { name: 'Resumo por dia' })).toBeVisible();
-    const dados = gravacao.urls.filter((url) => url.startsWith(BASE_TESTE)).map((url) => url.slice(BASE_TESTE.length));
-    for (const caminho of dados) {
-      expect(caminho).toMatch(/^(agora|coleta|indice)\.json$|^visitas\/\d{4}-(0[1-9]|1[0-2])\.json$|^diario\/\d{4}\.json$/);
-    }
+    await abrir(page, '#/agora');
+    await abrir(page, '#/fila');
+    expect(new Set(gravacao.chamadas)).toEqual(new Set(['GET /api/sessao', 'GET /api/agora']));
+    expect(gravacao.chamadas.filter((c) => c === 'GET /api/agora').length).toBeLessThanOrEqual(3);
   });
 
   test('texto com HTML nos dados aparece como texto e não executa', async ({ page }) => {
-    const gravacao = await preparar(page, { ...rotasCompletas(), 'agora.json': criarAgoraMalicioso() });
+    const gravacao = await preparar(page, criarAgoraMalicioso());
     let dialogo = false;
     page.on('dialog', async (d) => {
       dialogo = true;
@@ -958,10 +870,6 @@ test.describe('segurança', () => {
     await abrir(page, '#/agora');
     await expect(page.getByRole('table', { name: 'Navios por situação' }).getByText(CARGA_HTML).first()).toBeVisible();
     expect(await page.locator('main img').count()).toBe(0);
-    await page.goto('./#/linha-do-tempo');
-    const ocupacao = page.getByRole('table', { name: 'Ocupação dos berços' });
-    await expect(ocupacao).toBeVisible();
-    await expect(ocupacao.getByText(CARGA_HTML).first()).toBeVisible();
     await page.getByRole('button', { name: /^Empresa/ }).click();
     const pesquisa = page.getByRole('combobox', { name: 'Pesquisar em Empresa' });
     await pesquisa.fill('<img src=x onerror=alert(1)>');
@@ -987,15 +895,280 @@ test.describe('segurança', () => {
 
 test.describe('estados', () => {
   test('mostra erro com botão de repetir quando os dados não carregam', async ({ page }) => {
-    await preparar(page, {});
+    await preparar(page, criarAgora(), { respostas: { 'GET /api/agora': (rota) => rota.fulfill({ status: 500, body: 'erro' }) } });
     await abrir(page, '#/agora');
     await expect(page.getByRole('alert')).toContainText('Não foi possível carregar os dados do painel.');
     await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
+  });
+
+  test('mostra a mensagem do 503 sem dados', async ({ page }) => {
+    await preparar(page, criarAgora(), {
+      respostas: { 'GET /api/agora': (rota) => erro(rota, 503, 'sem_dados', 'Ainda não há dados coletados.') },
+    });
+    await abrir(page, '#/agora');
+    await expect(page.getByText('Ainda não há dados coletados.')).toBeVisible();
   });
 
   test('mostra o horário de Brasília no rodapé', async ({ page }) => {
     await preparar(page);
     await abrir(page, '#/agora');
     await expect(page.getByRole('contentinfo')).toContainText('09/12/2026 13:30');
+  });
+});
+
+test.describe('Atualizar agora', () => {
+  const ANTIGO = '2026-12-09T13:30:00-03:00';
+  const NOVO = '2026-12-09T13:58:00-03:00';
+  const retorno = (page: Page) => page.getByRole('region', { name: 'Atualização dos dados' }).getByRole('status').nth(1);
+
+  function respostaAgora(atrasoMs = 0) {
+    return {
+      'GET /api/agora': async (rota: Route, numero: number) => {
+        if (numero > 1 && atrasoMs > 0) {
+          await new Promise((resolver) => setTimeout(resolver, atrasoMs));
+        }
+        await json(rota, 200, criarAgoraComVerificacao(numero > 1 ? NOVO : ANTIGO));
+      },
+    };
+  }
+
+  test('mostra o carregando, ignora cliques repetidos e anuncia os dados novos', async ({ page }) => {
+    const gravacao = await preparar(page, criarAgora(), { respostas: respostaAgora(700) });
+    await abrir(page, '#/agora');
+    await page.getByRole('button', { name: 'Atualizar agora' }).click();
+    const ocupado = page.getByRole('button', { name: /Atualizando/ });
+    await expect(ocupado).toBeDisabled();
+    await expect(ocupado).toHaveAttribute('aria-busy', 'true');
+    await ocupado.dispatchEvent('click');
+    await ocupado.dispatchEvent('click');
+    await expect(retorno(page)).toHaveText('Dados atualizados em 13:58');
+    await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
+    expect(gravacao.chamadas.filter((c) => c === 'GET /api/agora')).toHaveLength(2);
+  });
+
+  test('devolve o foco ao botão depois de atualizar pelo teclado', async ({ page }) => {
+    await preparar(page, criarAgora(), { respostas: respostaAgora(300) });
+    await abrir(page, '#/agora');
+    await page.getByRole('button', { name: 'Atualizar agora' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(retorno(page)).toContainText('Dados atualizados em 13:58');
+    await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeFocused();
+  });
+
+  test('em erro mostra a mensagem e mantém os dados na tela', async ({ page }) => {
+    await preparar(page, criarAgora(), {
+      respostas: {
+        'GET /api/agora': async (rota, numero) => {
+          if (numero > 1) {
+            await rota.fulfill({ status: 500, body: 'erro' });
+            return;
+          }
+          await json(rota, 200, criarAgoraComVerificacao(ANTIGO));
+        },
+      },
+    });
+    await abrir(page, '#/agora');
+    await page.getByRole('button', { name: 'Atualizar agora' }).click();
+    await expect(retorno(page)).toHaveText('Falha ao atualizar');
+    await expect(page.getByText('7 navios na lista')).toBeVisible();
+  });
+
+  for (const largura of LARGURAS_AXE) {
+    test(`sem violações sérias e sem rolagem horizontal com a mensagem de retorno em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page, criarAgora(), { respostas: respostaAgora() });
+      await page.setViewportSize({ width: largura, height: 844 });
+      await abrir(page, '#/agora');
+      await page.getByRole('button', { name: 'Atualizar agora' }).click();
+      await expect(retorno(page)).toContainText('Dados atualizados em 13:58');
+      expect(await semViolacoes(page)).toEqual([]);
+      const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(estouro).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
+test.describe('login', () => {
+  for (const largura of LARGURAS_AXE) {
+    test(`sem violações sérias nem rolagem horizontal na tela de login em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page, criarAgora(), { logado: false });
+      await page.setViewportSize({ width: largura, height: 800 });
+      await abrir(page, '#/agora');
+      await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
+      expect(await semViolacoes(page)).toEqual([]);
+      const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(estouro).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test('sem sessão mostra o login e não pede os dados', async ({ page }) => {
+    const gravacao = await preparar(page, criarAgora(), { logado: false });
+    await abrir(page, '#/agora');
+    await expect(page.getByLabel('Usuário')).toBeFocused();
+    await expect(page.getByRole('navigation')).toHaveCount(0);
+    expect(gravacao.chamadas).not.toContain('GET /api/agora');
+  });
+
+  test('entra só pelo teclado e a senha nunca aparece na URL', async ({ page }) => {
+    const gravacao = await preparar(page, criarAgora(), { logado: false });
+    await abrir(page, '#/agora');
+    await page.keyboard.type(USUARIO_FICTICIO);
+    await page.keyboard.press('Tab');
+    await page.keyboard.type(SENHA_FICTICIA);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 2, name: 'Agora' })).toBeVisible();
+    expect(page.url()).not.toContain(SENHA_FICTICIA);
+    expect(gravacao.urls.some((url) => url.includes(SENHA_FICTICIA))).toBe(false);
+    expect(await page.evaluate(() => JSON.stringify(Object.entries(window.localStorage)))).not.toContain(SENHA_FICTICIA);
+    expect(await page.evaluate(() => JSON.stringify(Object.entries(window.sessionStorage)))).not.toContain(SENHA_FICTICIA);
+  });
+
+  test('mostrar senha alterna o tipo do campo e a senha é limpa depois do envio', async ({ page }) => {
+    await preparar(page, criarAgora(), {
+      logado: false,
+      respostas: { 'POST /api/login': (rota) => erro(rota, 401, 'credenciais_invalidas', 'Usuário ou senha inválidos.') },
+    });
+    await abrir(page, '#/agora');
+    const campo = page.getByLabel('Senha', { exact: true });
+    await expect(campo).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Mostrar senha' }).click();
+    await expect(campo).toHaveAttribute('type', 'text');
+    await entrar(page);
+    await expect(page.getByRole('alert')).toContainText('Usuário ou senha inválidos.');
+    await expect(campo).toHaveValue('');
+    await expect(campo).toHaveAttribute('type', 'password');
+    expect(page.url()).not.toContain(SENHA_FICTICIA);
+  });
+
+  for (const caso of [
+    { status: 401, codigo: 'credenciais_invalidas', texto: 'Usuário ou senha inválidos.' },
+    { status: 429, codigo: 'muitas_tentativas', texto: 'Muitas tentativas. Tente de novo em 15 minutos.' },
+    { status: 400, codigo: 'requisicao_invalida', texto: 'Informe usuário e senha.' },
+  ]) {
+    test(`mostra a mensagem de ${String(caso.status)} sem sair da tela`, async ({ page }) => {
+      await preparar(page, criarAgora(), {
+        logado: false,
+        respostas: { 'POST /api/login': (rota) => erro(rota, caso.status, caso.codigo, caso.texto) },
+      });
+      await abrir(page, '#/agora');
+      await entrar(page);
+      await expect(page.getByRole('alert')).toContainText(caso.texto);
+      await expect(page.getByLabel('Usuário')).toBeFocused();
+      expect(page.url()).not.toContain('senha');
+    });
+  }
+
+  test('sessão expirada durante o uso volta ao login com aviso', async ({ page }) => {
+    const gravacao = await preparar(page, criarAgora(), {
+      respostas: {
+        'GET /api/agora': async (rota, numero) => {
+          if (numero > 1) {
+            await erro(rota, 401, 'nao_autenticado', 'Sessão inválida.');
+            return;
+          }
+          await json(rota, 200, criarAgora());
+        },
+      },
+    });
+    await abrir(page, '#/agora');
+    await page.getByRole('button', { name: 'Atualizar agora' }).click();
+    await expect(page.getByRole('alert')).toContainText('Sua sessão expirou. Entre de novo.');
+    await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Navios por situação' })).toHaveCount(0);
+    expect(gravacao.errosPagina).toEqual([]);
+  });
+
+  test('Sair volta ao login e esvazia a tela', async ({ page }) => {
+    const gravacao = await preparar(page);
+    await abrir(page, '#/agora');
+    await expect(page.getByText(USUARIO_FICTICIO)).toBeVisible();
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
+    await expect(page.getByRole('table')).toHaveCount(0);
+    expect(gravacao.chamadas).toContain('POST /api/logout');
+  });
+});
+
+test.describe('Acessos', () => {
+  test('usuário comum não vê a aba e o endereço direto cai em Agora sem chamar a API', async ({ page }) => {
+    const gravacao = await preparar(page);
+    await abrir(page, '#/acessos');
+    await expect(page.getByRole('link', { name: 'Acessos' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: 'Agora' })).toBeVisible();
+    expect(gravacao.chamadas).not.toContain('GET /api/acessos');
+  });
+
+  test('administrador vê a aba e a tabela de acessos', async ({ page }) => {
+    await preparar(page, criarAgora(), { admin: true });
+    await abrir(page, '#/agora');
+    await page.getByRole('link', { name: 'Acessos' }).click();
+    const tabela = page.getByRole('table', { name: 'Acessos ao painel' });
+    await expect(tabela).toBeVisible();
+    await expect(page.getByText('4 registros')).toBeVisible();
+    await expect(tabela.getByText('Bloqueado')).toBeVisible();
+    await expect(tabela.getByText('198.51.100.7')).toBeVisible();
+  });
+
+  for (const largura of LARGURAS_AXE) {
+    test(`sem violações sérias nem rolagem da página em Acessos em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page, criarAgora(), { admin: true });
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/acessos');
+      await expect(page.getByRole('table', { name: 'Acessos ao painel' })).toBeVisible();
+      expect(await semViolacoes(page)).toEqual([]);
+      const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(estouro).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test('o período vem da lista fixa e muda o pedido', async ({ page }) => {
+    const pedidos: string[] = [];
+    await preparar(page, criarAgora(), {
+      admin: true,
+      respostas: {
+        'GET /api/acessos': async (rota) => {
+          pedidos.push(new URL(rota.request().url()).search);
+          await json(rota, 200, { acessos: criarAcessos() });
+        },
+      },
+    });
+    await abrir(page, '#/acessos');
+    await escolher(page, 'Período', 'Últimos 30 dias');
+    await expect.poll(() => pedidos).toContain('?dias=30');
+    expect(pedidos.every((q) => ['?dias=7', '?dias=30', '?dias=90'].includes(q))).toBe(true);
+  });
+
+  test('mostra a mensagem de acesso restrito quando a API responde 403', async ({ page }) => {
+    await preparar(page, criarAgora(), {
+      admin: true,
+      respostas: { 'GET /api/acessos': (rota) => erro(rota, 403, 'proibido', 'Acesso restrito.') },
+    });
+    await abrir(page, '#/acessos');
+    await expect(page.getByRole('alert')).toContainText('Acesso restrito.');
+    await expect(page.getByRole('table')).toHaveCount(0);
+  });
+
+  test('texto com HTML nos acessos aparece como texto', async ({ page }) => {
+    const gravacao = await preparar(page, criarAgora(), {
+      admin: true,
+      acessos: [{ em: '2026-12-09T13:00:00-03:00', usuario: CARGA_HTML, ip: '192.0.2.10', navegador: CARGA_HTML, resultado: 'entrou' }],
+    });
+    await abrir(page, '#/acessos');
+    await expect(page.getByRole('table', { name: 'Acessos ao painel' }).getByText(CARGA_HTML).first()).toBeVisible();
+    expect(await page.locator('main img').count()).toBe(0);
+    expect(gravacao.errosPagina).toEqual([]);
+  });
+
+  test('admin sai e outro usuário comum entra na mesma aba sem ver Acessos', async ({ page }) => {
+    const gravacao = await preparar(page, criarAgora(), { admin: true });
+    await abrir(page, '#/acessos');
+    await expect(page.getByRole('table', { name: 'Acessos ao painel' })).toBeVisible();
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
+    gravacao.admin = false;
+    await entrar(page, 'comum.exemplo');
+    await expect(page.getByRole('heading', { level: 2, name: 'Agora' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Acessos' })).toHaveCount(0);
+    await expect(page.getByRole('table', { name: 'Acessos ao painel' })).toHaveCount(0);
+    await expect(page.getByText('198.51.100.7')).toHaveCount(0);
   });
 });

@@ -4,15 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
 import {
   AGORA_ISO,
-  BASE_TESTE,
   CARGA_HTML,
   criarAgora,
   criarAgoraComHorizontes,
   criarAgoraComVerificacao,
   criarAgoraMalicioso,
-  criarVisitas,
   fetchPorRotas,
-  rotasCompletas,
+  resposta,
+  rotasApi,
   urlDaEntrada,
 } from '../fixtures/dados';
 import { abrirLista, botaoDaLista, escolherNaLista, pesquisarNaLista } from './ajudas';
@@ -28,15 +27,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function montar(rotas = rotasCompletas()) {
-  vi.stubGlobal('fetch', fetchPorRotas(rotas));
-  return render(<App baseDados={BASE_TESTE} />);
+function montar(agora: unknown = criarAgora()) {
+  vi.stubGlobal('fetch', fetchPorRotas({ ...rotasApi(), 'GET /api/agora': () => resposta(agora) }));
+  return render(<App />);
 }
 
 describe('tela Agora', () => {
   it('mostra o resumo, os berços e a lista de navios', async () => {
     montar();
-    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Carregando dados');
+    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Verificando a sessão');
     const resumo = await screen.findByRole('list', { name: 'Resumo da situação atual' });
     expect(within(resumo).getByText('Atracados').previousSibling).toHaveTextContent('2');
     expect(within(resumo).getByText('Na barra').previousSibling).toHaveTextContent('2');
@@ -160,14 +159,15 @@ describe('tela Agora', () => {
 
   it('avisa quando uma fonte não foi atualizada', async () => {
     const agora = criarAgora();
-    agora['fontes'] = { atracados: 'ok', barra: 'falhou', lineup: 'layout_mudou' };
-    montar({ ...rotasCompletas(), 'agora.json': agora });
+    agora['fontes'] = { atracados: 'ok', barra: 'falhou', lineup: 'layout_mudou', sce: 'sem_credencial' };
+    montar(agora);
     await screen.findByText('7 navios na lista');
     expect(screen.getByText(/as fontes barra, lineup não foram atualizadas/)).toBeInTheDocument();
+    expect(screen.queryByText(/sce/)).toBeNull();
   });
 
   it('mostra texto com HTML como texto literal, sem criar elementos', async () => {
-    const { container } = montar({ ...rotasCompletas(), 'agora.json': criarAgoraMalicioso() });
+    const { container } = montar(criarAgoraMalicioso());
     await screen.findByText('7 navios na lista');
     expect(screen.getAllByText(CARGA_HTML).length).toBeGreaterThan(0);
     expect(container.querySelector('img')).toBeNull();
@@ -188,7 +188,7 @@ describe('faixa de atualização', () => {
   });
 
   it('mostra a hora da verificação e o tempo relativo fora da região de aviso', async () => {
-    montar({ ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() });
+    montar(criarAgoraComVerificacao());
     await screen.findByText('7 navios na lista');
     const estado = estadoDaFaixa();
     expect(estado).toHaveTextContent('Dados verificados às 13:50');
@@ -199,13 +199,13 @@ describe('faixa de atualização', () => {
   });
 
   it('não avisa atraso com exatamente 60 minutos', async () => {
-    montar({ ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao('2026-12-09T13:00:00-03:00') });
+    montar(criarAgoraComVerificacao('2026-12-09T13:00:00-03:00'));
     await screen.findByText('7 navios na lista');
     expect(screen.queryByText(/Coleta atrasada/)).toBeNull();
   });
 
   it('avisa com texto e ícone quando a verificação tem mais de 60 minutos', async () => {
-    montar({ ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao('2026-12-09T12:59:00-03:00') });
+    montar(criarAgoraComVerificacao('2026-12-09T12:59:00-03:00'));
     await screen.findByText('7 navios na lista');
     expect(estadoDaFaixa()).toHaveTextContent('Coleta atrasada');
     expect(screen.getByText('(há 1 h 1 min)')).toBeInTheDocument();
@@ -215,7 +215,7 @@ describe('faixa de atualização', () => {
     vi.useRealTimers();
     vi.useFakeTimers();
     vi.setSystemTime(new Date(AGORA_ISO));
-    montar({ ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao('2026-12-09T13:00:00-03:00') });
+    montar(criarAgoraComVerificacao('2026-12-09T13:00:00-03:00'));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
@@ -234,7 +234,7 @@ describe('faixa de atualização', () => {
     vi.useRealTimers();
     vi.useFakeTimers();
     vi.setSystemTime(new Date(AGORA_ISO));
-    montar({ ...rotasCompletas(), 'agora.json': criarAgoraComVerificacao() });
+    montar(criarAgoraComVerificacao());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
@@ -248,11 +248,11 @@ describe('faixa de atualização', () => {
   });
 
   it('o botão Atualizar agora busca os dados de novo', async () => {
-    const simulado = vi.fn(fetchPorRotas(rotasCompletas()));
+    const simulado = vi.fn(fetchPorRotas(rotasApi()));
     vi.stubGlobal('fetch', simulado);
-    render(<App baseDados={BASE_TESTE} />);
+    render(<App />);
     await screen.findByText('7 navios na lista');
-    const chamadasAgora = (): number => simulado.mock.calls.filter(([entrada]) => urlDaEntrada(entrada).endsWith('agora.json')).length;
+    const chamadasAgora = (): number => simulado.mock.calls.filter(([entrada]) => urlDaEntrada(entrada).endsWith('/api/agora')).length;
     const antes = chamadasAgora();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Atualizar agora' }));
     await waitFor(() => {
@@ -261,42 +261,31 @@ describe('faixa de atualização', () => {
   });
 
   it('aparece em todas as telas', async () => {
-    window.location.hash = '#/historico';
+    window.location.hash = '#/fila';
     montar();
-    await screen.findByRole('table', { name: 'Resumo por dia' });
+    await screen.findByRole('heading', { name: 'Fila' });
     expect(screen.getByRole('region', { name: 'Atualização dos dados' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Atualizar agora' })).toBeInTheDocument();
-  });
-
-  it('o botão Atualizar agora no Histórico busca o índice de novo', async () => {
-    window.location.hash = '#/historico';
-    const simulado = vi.fn(fetchPorRotas(rotasCompletas()));
-    vi.stubGlobal('fetch', simulado);
-    render(<App baseDados={BASE_TESTE} />);
-    await screen.findByRole('table', { name: 'Resumo por dia' });
-    const chamadasIndice = (): number => simulado.mock.calls.filter(([entrada]) => urlDaEntrada(entrada).endsWith('indice.json')).length;
-    const antes = chamadasIndice();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Atualizar agora' }));
-    await waitFor(() => {
-      expect(chamadasIndice()).toBe(antes + 1);
-    });
   });
 });
 
 describe('estados de erro', () => {
   it('mostra erro com botão de repetir e carrega depois', async () => {
     const usuario = userEvent.setup();
-    vi.stubGlobal('fetch', () => Promise.resolve(new Response('x', { status: 500 })));
-    render(<App baseDados={BASE_TESTE} />);
+    vi.stubGlobal(
+      'fetch',
+      fetchPorRotas({ ...rotasApi(), 'GET /api/agora': () => new Response('x', { status: 500 }) }),
+    );
+    render(<App />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar os dados do painel.');
-    vi.stubGlobal('fetch', fetchPorRotas(rotasCompletas()));
+    vi.stubGlobal('fetch', fetchPorRotas(rotasApi()));
     await usuario.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByText('7 navios na lista')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('rejeita dados com versão desconhecida', async () => {
-    montar({ ...rotasCompletas(), 'agora.json': { ...criarAgora(), versao: 2 } });
+    montar({ ...criarAgora(), versao: 1 });
     expect(await screen.findByRole('alert')).toHaveTextContent('versão');
   });
 });
@@ -306,9 +295,9 @@ describe('atualização periódica', () => {
     vi.useRealTimers();
     vi.useFakeTimers();
     vi.setSystemTime(new Date(AGORA_ISO));
-    const boa = fetchPorRotas(rotasCompletas());
+    const boa = fetchPorRotas(rotasApi());
     vi.stubGlobal('fetch', boa);
-    render(<App baseDados={BASE_TESTE} />);
+    render(<App />);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
@@ -337,7 +326,7 @@ describe('tela Fila', () => {
 
   it('abre com Período em 30 dias, título, contagem e horizonte', async () => {
     window.location.hash = '#/fila';
-    montar({ ...rotasCompletas(), 'agora.json': criarAgoraComHorizontes() });
+    montar(criarAgoraComHorizontes());
     await screen.findByRole('table', { name: 'Navios esperados nos próximos 30 dias' });
     expect(screen.getByRole('heading', { name: 'Chegadas previstas nos próximos 30 dias' })).toBeInTheDocument();
     expect(botaoDaLista('Período')).toHaveTextContent('Próximos 30 dias');
@@ -361,7 +350,7 @@ describe('tela Fila', () => {
 
   it('troca o período e atualiza título, legenda, contagem e linhas', async () => {
     window.location.hash = '#/fila';
-    montar({ ...rotasCompletas(), 'agora.json': criarAgoraComHorizontes() });
+    montar(criarAgoraComHorizontes());
     await screen.findByRole('heading', { name: 'Fila' });
     const usuario = userEvent.setup();
     await escolherNaLista(usuario, 'Período', 'Próximos 7 dias');
@@ -408,7 +397,7 @@ describe('tela Fila', () => {
     window.location.hash = '#/fila';
     const agora = criarAgora();
     agora['navios'] = (agora['navios'] as Record<string, unknown>[]).filter((navio) => navio['situacao'] !== 'esperado');
-    montar({ ...rotasCompletas(), 'agora.json': agora });
+    montar(agora);
     expect(await screen.findByText('Não há previsões disponíveis.')).toBeInTheDocument();
     expect(screen.getByText('Nenhuma chegada prevista para os próximos 30 dias.')).toBeInTheDocument();
     expect(screen.getByText('0 navios previstos')).toBeInTheDocument();
@@ -424,7 +413,7 @@ describe('tela Fila', () => {
 
   it('filtra Na barra e as chegadas por terminal sem mudar o período', async () => {
     window.location.hash = '#/fila';
-    montar({ ...rotasCompletas(), 'agora.json': criarAgoraComHorizontes() });
+    montar(criarAgoraComHorizontes());
     await screen.findByRole('heading', { name: 'Fila' });
     await escolherNaLista(userEvent.setup(), 'Terminal', 'Capuaba');
     const barra = screen.getByRole('table', { name: 'Navios na barra com horas de espera' });
@@ -492,150 +481,9 @@ describe('tela Fila', () => {
     window.location.hash = '#/fila';
     const agora = criarAgora();
     agora['navios'] = [];
-    montar({ ...rotasCompletas(), 'agora.json': agora });
+    montar(agora);
     expect(await screen.findByText('Nenhum navio na barra agora.')).toBeInTheDocument();
     expect(screen.getByText('Nenhuma chegada prevista para os próximos 30 dias.')).toBeInTheDocument();
-  });
-});
-
-describe('tela Linha do tempo', () => {
-  it('mostra só a tabela de ocupação, sem gráfico', async () => {
-    window.location.hash = '#/linha-do-tempo';
-    const { container } = montar();
-    const tabela = await screen.findByRole('table', { name: 'Ocupação dos berços' });
-    expect(within(tabela).getAllByRole('row')).toHaveLength(5);
-    expect(within(tabela).getByText('Manutenção')).toBeInTheDocument();
-    expect(within(tabela).getAllByText('Atracado')).toHaveLength(2);
-    expect(within(tabela).getByText('Atracação programada')).toBeInTheDocument();
-    expect(screen.queryByRole('img')).toBeNull();
-    expect(screen.queryByText(/Ver como tabela/)).toBeNull();
-    expect(container.querySelector('canvas')).toBeNull();
-  });
-
-  it('mostra agência e operador e filtra pela empresa', async () => {
-    window.location.hash = '#/linha-do-tempo';
-    montar();
-    const tabela = await screen.findByRole('table', { name: 'Ocupação dos berços' });
-    expect(within(tabela).getByText('MACAE').closest('tr')).toHaveTextContent('MULTILIFT OPERADOR PORTUÁRIO LTDA');
-    await escolherNaLista(userEvent.setup(), 'Empresa', 'MULTILIFT OPERADOR PORTUÁRIO LTDA');
-    const filtrada = screen.getByRole('table', { name: 'Ocupação dos berços' });
-    expect(within(filtrada).getAllByRole('row')).toHaveLength(2);
-    expect(within(filtrada).getByText('MACAE')).toBeInTheDocument();
-  });
-
-  it('avisa quando nenhuma ocupação é dessa empresa', async () => {
-    window.location.hash = '#/linha-do-tempo';
-    montar();
-    await screen.findByRole('table', { name: 'Ocupação dos berços' });
-    await escolherNaLista(userEvent.setup(), 'Empresa', 'MULTILIFT LOGÍSTICA LTDA');
-    expect(screen.getByText('Nenhuma ocupação para essa empresa.')).toBeInTheDocument();
-  });
-
-  it('mostra estado vazio sem agenda', async () => {
-    window.location.hash = '#/linha-do-tempo';
-    const agora = criarAgora();
-    agora['navios'] = [];
-    agora['agenda_bercos'] = [];
-    montar({ ...rotasCompletas(), 'agora.json': agora });
-    expect(await screen.findByText('Nenhuma ocupação programada na última coleta.')).toBeInTheDocument();
-  });
-});
-
-describe('tela Histórico', () => {
-  it('mostra o resumo por dia em tabela, sem gráficos', async () => {
-    window.location.hash = '#/historico';
-    montar();
-    const tabela = await screen.findByRole('table', { name: 'Resumo por dia' });
-    const linhas = within(tabela).getAllByRole('row');
-    expect(linhas).toHaveLength(4);
-    expect(linhas[1]).toHaveTextContent('09/12/2026');
-    expect(linhas[3]).toHaveTextContent('07/12/2026');
-    expect(linhas[1]).toHaveTextContent('40%');
-    expect(linhas[3]).toHaveTextContent('32.000');
-    expect(screen.queryByRole('img')).toBeNull();
-  });
-
-  it('lista as visitas com agência, operador e toneladas', async () => {
-    window.location.hash = '#/historico';
-    montar();
-    const tabela = await screen.findByRole('table', { name: 'Visitas' });
-    expect(within(tabela).getAllByRole('row')).toHaveLength(4);
-    const linha = within(tabela).getByText('NAVIO DOIS').closest('tr');
-    expect(linha).toHaveTextContent('MULTILIFT OPERADOR PORTUÁRIO LTDA');
-    expect(linha).toHaveTextContent('15.000');
-    expect(within(tabela).getByRole('button', { name: 'O que é Agência' })).toBeInTheDocument();
-  });
-
-  it('filtra as visitas por empresa e avisa que o resumo por dia não muda', async () => {
-    window.location.hash = '#/historico';
-    montar();
-    await screen.findByRole('table', { name: 'Visitas' });
-    await escolherNaLista(userEvent.setup(), 'Empresa', 'MULTILIFT OPERADOR PORTUÁRIO LTDA');
-    const visitas = screen.getByRole('table', { name: 'Visitas' });
-    expect(within(visitas).getAllByRole('row')).toHaveLength(2);
-    expect(screen.getByText('Os filtros de terminal, carga, sentido e empresa valem só para as visitas.')).toBeInTheDocument();
-    expect(within(screen.getByRole('table', { name: 'Resumo por dia' })).getAllByRole('row')).toHaveLength(4);
-  });
-
-  it('diz que o filtro é a causa quando nenhuma visita combina', async () => {
-    window.location.hash = '#/historico';
-    montar();
-    await screen.findByRole('table', { name: 'Visitas' });
-    await escolherNaLista(userEvent.setup(), 'Terminal', 'Vitória');
-    await escolherNaLista(userEvent.setup(), 'Empresa', 'MULTILIFT OPERADOR PORTUÁRIO LTDA');
-    expect(screen.getByText('Nenhuma visita para esses filtros neste período.')).toBeInTheDocument();
-  });
-
-  it('mostra estados vazios claros quando o índice não tem arquivos', async () => {
-    window.location.hash = '#/historico';
-    montar({ ...rotasCompletas(), 'indice.json': { versao: 1, visitas: [], bercos: [], diario: [] } });
-    expect(
-      await screen.findByText('Ainda não há resumo diário neste período. Os dias aparecem aqui depois de cada dia de coleta.'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Nenhuma visita neste período.')).toBeInTheDocument();
-  });
-
-  it('limita a lista de visitas e informa quantas são mostradas', async () => {
-    window.location.hash = '#/historico';
-    const base = (criarVisitas()['visitas'] as Record<string, unknown>[])[0] as Record<string, unknown>;
-    const muitas = Array.from({ length: 305 }, (_, indice) => ({ ...base, duv: String(indice), navio: `NAVIO ${String(indice)}` }));
-    montar({ ...rotasCompletas(), 'visitas/2026-12.json': { versao: 1, mes: '2026-12', visitas: muitas } });
-    const tabela = await screen.findByRole('table', { name: 'Visitas' });
-    expect(within(tabela).getAllByRole('row')).toHaveLength(301);
-    expect(screen.getByText('Mostrando as 300 visitas mais recentes de 305.')).toBeInTheDocument();
-  });
-
-  it('mostra texto com HTML das visitas como texto literal', async () => {
-    window.location.hash = '#/historico';
-    const visitas = criarVisitas();
-    const primeira = (visitas['visitas'] as Record<string, unknown>[])[0] as Record<string, unknown>;
-    primeira['navio'] = CARGA_HTML;
-    primeira['agencia'] = '<b>x</b>';
-    const { container } = montar({ ...rotasCompletas(), 'visitas/2026-12.json': visitas });
-    await screen.findByRole('table', { name: 'Visitas' });
-    expect(screen.getByText(CARGA_HTML)).toBeInTheDocument();
-    expect(container.querySelector('img')).toBeNull();
-    expect(container.querySelector('b')).toBeNull();
-  });
-
-  it('mostra erro com repetição quando o índice falha', async () => {
-    window.location.hash = '#/historico';
-    const rotas = rotasCompletas();
-    delete rotas['indice.json'];
-    montar(rotas);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar o histórico.');
-    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
-  });
-
-  it('troca o período e busca de novo', async () => {
-    window.location.hash = '#/historico';
-    montar();
-    await screen.findByRole('table', { name: 'Resumo por dia' });
-    await escolherNaLista(userEvent.setup(), 'Período', 'Todo o histórico');
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /^Período/ })).toHaveTextContent('Todo o histórico');
-    });
-    expect(await screen.findByRole('table', { name: 'Resumo por dia' })).toBeInTheDocument();
   });
 });
 
@@ -652,10 +500,20 @@ describe('navegação', () => {
     expect(screen.getByRole('link', { name: 'Fila' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('ignora hash desconhecido e volta para Agora', async () => {
-    window.location.hash = '#/../../x';
+  it.each(['#/../../x', '#/linha-do-tempo', '#/historico', '#/acessos'])(
+    'ignora o hash %s e volta para Agora',
+    async (hash) => {
+      window.location.hash = hash;
+      montar();
+      expect(await screen.findByRole('heading', { name: 'Agora' })).toBeInTheDocument();
+    },
+  );
+
+  it('mostra só as abas Agora e Fila', async () => {
     montar();
-    expect(await screen.findByRole('heading', { name: 'Agora' })).toBeInTheDocument();
+    await screen.findByText('7 navios na lista');
+    const abas = within(screen.getByRole('navigation', { name: 'Telas' })).getAllByRole('link');
+    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora', 'Fila']);
   });
 
   it('o link de pular leva o foco ao conteúdo sem mudar a tela', async () => {

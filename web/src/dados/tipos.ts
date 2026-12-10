@@ -30,6 +30,44 @@ export interface Movimentacao {
   cargas: CargaMovimentada[];
 }
 
+export type TipoConferencia = 'volume' | 'conteiner' | 'veiculo';
+
+export interface QuantidadeConferencia {
+  unidades: number | null;
+  kg: number | null;
+}
+
+export interface PoraoConferencia {
+  porao: string | null;
+  porto_destino: string | null;
+  carga: string | null;
+  planejado_kg: number | null;
+  conferido_kg: number | null;
+  saldo_kg: number | null;
+}
+
+export interface ProducaoConferencia {
+  data: string | null;
+  periodo: string | null;
+  porao: string | null;
+  unidades: number | null;
+  kg: number | null;
+}
+
+export interface Conferencia {
+  viagem: string | null;
+  tipo: TipoConferencia;
+  encerrada: boolean;
+  lido_em: string | null;
+  ultima_requisicao: string | null;
+  previsto: QuantidadeConferencia;
+  realizado: QuantidadeConferencia;
+  saldo: QuantidadeConferencia;
+  progresso_pct: number | null;
+  poroes: PoraoConferencia[];
+  producao: ProducaoConferencia[];
+}
+
 export interface Navio {
   duv: string | null;
   situacao: Situacao;
@@ -49,6 +87,7 @@ export interface Navio {
   progresso_pct: number | null;
   movimentacao?: Movimentacao | null;
   cargas: Carga[];
+  conferencias: Conferencia[];
 }
 
 export interface Berco {
@@ -80,7 +119,7 @@ export interface Resumo {
   bercos_indisponiveis: number;
 }
 
-export type StatusFonte = 'ok' | 'falhou' | 'layout_mudou';
+export type StatusFonte = 'ok' | 'falhou' | 'layout_mudou' | 'sem_credencial';
 
 export interface DadosAgora {
   verificado_em: string | null;
@@ -93,53 +132,18 @@ export interface DadosAgora {
   fontes: ReadonlyMap<string, StatusFonte>;
 }
 
-export interface Visita {
-  duv: string | null;
-  navio: string | null;
-  agencia: string | null;
-  operador: string | null;
-  terminal: string | null;
-  berco: string | null;
-  cargas: Carga[];
-  visto_primeiro_em: string | null;
-  chegou_barra: string | null;
-  atracou: string | null;
-  desatracou: string | null;
-  espera_barra_h: number | null;
-  tempo_atracado_h: number | null;
+export type ResultadoAcesso = 'entrou' | 'falhou' | 'bloqueado' | 'saiu';
+
+export interface Acesso {
+  em: string | null;
+  usuario: string | null;
+  resultado: ResultadoAcesso | null;
+  ip: string | null;
+  navegador: string | null;
 }
 
-export interface HoraBercos {
-  hora: string;
-  bercos: ReadonlyMap<string, StatusBerco>;
-}
-
-export interface DiaIndicadores {
-  dia: string;
-  espera_media_barra_h: number | null;
-  ocupacao_bercos_pct: number | null;
-  atracacoes: number | null;
-  desatracacoes: number | null;
-  na_barra_max: number | null;
-  toneladas_por_mercadoria: ReadonlyMap<string, number>;
-  toneladas_por_terminal: ReadonlyMap<string, number>;
-  por_sentido: ReadonlyMap<string, number>;
-}
-
-export interface FonteColeta {
-  status: string | null;
-  ultimo_ok: string | null;
-  falhas_seguidas: number | null;
-}
-
-export interface DadosColeta {
-  ultima_coleta: string | null;
-  ultima_com_mudanca: string | null;
-  fontes: ReadonlyMap<string, FonteColeta>;
-}
-
-export interface IndiceDados {
-  visitas: string[];
-  bercos: string[];
-  diario: number[];
+export interface Sessao {
+  usuario: string;
+  admin: boolean;
+  expira_em: string;
 }

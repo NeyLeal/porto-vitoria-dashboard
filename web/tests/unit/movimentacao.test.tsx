@@ -4,9 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { Progresso } from '../../src/componentes/Celulas';
 import { COLUNA_PROGRESSO } from '../../src/componentes/Tabela';
 import { validarAgora } from '../../src/dados/validar';
-import { montarLinhaDoTempo } from '../../src/dominio/linhaDoTempo';
 import type { Movimentacao } from '../../src/dados/tipos';
-import { criarAgora, criarAgoraComMovimentacao, MOVIMENTACOES_EXEMPLO, movimentacaoExemplo } from '../fixtures/dados';
+import { criarAgora, MOVIMENTACOES_EXEMPLO, movimentacaoExemplo } from '../fixtures/dados';
 
 function validar(movimentacao: unknown): Movimentacao | null {
   const bruto = criarAgora();
@@ -158,20 +157,11 @@ describe('Progresso com movimentacao', () => {
   });
 });
 
-describe('cabeçalho e linha do tempo', () => {
+describe('cabeçalho', () => {
   it('descreve a coluna Progresso com dica, como Agência e Operador', () => {
     expect(COLUNA_PROGRESSO.dica).toBe(
       'Quanto da carga já foi movimentado e quanto falta, calculado a partir do total e do % informados pela Vports',
     );
     expect(COLUNA_PROGRESSO.numerica).toBe(true);
-  });
-
-  it('leva a movimentação do navio atracado para o item da linha do tempo', () => {
-    const agora = validarAgora(criarAgoraComMovimentacao());
-    const itens = montarLinhaDoTempo(agora);
-    const item = itens.find((candidato) => candidato.navio === 'NAVIO MOVIMENTACAO SIMPLES');
-    expect(item?.movimentacao).toMatchObject({ total: 9664, movimentado: 7590 });
-    expect(itens.find((candidato) => candidato.navio === 'NAVIO MOVIMENTACAO NULA')?.movimentacao).toBeNull();
-    expect(itens.filter((candidato) => candidato.situacao !== 'atracado').every((candidato) => candidato.movimentacao === null)).toBe(true);
   });
 });

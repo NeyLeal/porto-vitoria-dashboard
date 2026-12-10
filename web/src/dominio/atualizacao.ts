@@ -3,14 +3,9 @@ import { formatarHora } from './formato';
 
 const MINUTO_MS = 60 * 1000;
 
-export const LIMITE_ATUALIZACAO_MIN = 20;
 export const DURACAO_RETORNO_MS = 8000;
 export const MENSAGEM_ERRO_ATUALIZACAO = 'Falha ao atualizar';
-export const TITULO_BOTAO_ATUALIZAR = `Busca dados novos se a última atualização tiver mais de ${String(LIMITE_ATUALIZACAO_MIN)} min`;
-
-export function atualizacaoNecessaria(minutos: number | null): boolean {
-  return minutos === null || minutos > LIMITE_ATUALIZACAO_MIN;
-}
+export const TITULO_BOTAO_ATUALIZAR = 'Busca agora os dados mais recentes';
 
 export function mensagemAtualizadoEm(iso: string | null): string {
   return `Dados atualizados em ${formatarHora(iso)}`;
