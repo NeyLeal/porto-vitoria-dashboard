@@ -2,6 +2,32 @@ export class LayoutMudou extends Error {}
 
 export class FonteIndisponivel extends Error {}
 
+export type MotivoFalha =
+  | "http_status"
+  | "redirecionamento_recusado"
+  | "laco_redirecionamento"
+  | "tempo_esgotado"
+  | "grande_demais"
+  | "vazio"
+  | "rede"
+  | "layout_mudou"
+  | "cpu";
+
+export class FalhaFonte extends FonteIndisponivel {
+  motivo: MotivoFalha;
+  status: number;
+  local: string | null;
+  erro: string | null;
+
+  constructor(motivo: MotivoFalha, status = 0, local: string | null = null, erro: string | null = null) {
+    super(motivo);
+    this.motivo = motivo;
+    this.status = status;
+    this.local = local;
+    this.erro = erro;
+  }
+}
+
 export type StatusFonte = "ok" | "falhou" | "layout_mudou";
 
 export type FonteId =

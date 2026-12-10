@@ -1,4 +1,4 @@
-import { contarCaracteres, removerControles } from "../normalizar.ts";
+import { contarCaracteres } from "../normalizar.ts";
 import { MAXIMO_TEXTO } from "./texto.ts";
 import { LayoutMudou } from "./tipos.ts";
 import type { Berco, EventoAgenda, NavioLineup, PaginaPcn } from "./tipos.ts";
@@ -11,6 +11,7 @@ export const MAXIMO_EVENTOS_AGENDA = 5000;
 export const MAXIMO_AGORA_BYTES = 1572864;
 
 const MAXIMA_PROFUNDIDADE = 6;
+const CARACTERE_INVALIDO = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 
 function validarValor(valor: unknown, profundidade: number): void {
   if (valor === null || typeof valor === "boolean") {
@@ -23,7 +24,7 @@ function validarValor(valor: unknown, profundidade: number): void {
     return;
   }
   if (typeof valor === "string") {
-    if (contarCaracteres(valor) > MAXIMO_TEXTO || removerControles(valor) !== valor) {
+    if ((valor.length > MAXIMO_TEXTO && contarCaracteres(valor) > MAXIMO_TEXTO) || CARACTERE_INVALIDO.test(valor)) {
       throw new LayoutMudou("texto inválido");
     }
     return;

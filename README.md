@@ -179,6 +179,16 @@ npm run medir-cpu
 
 Mede, em Node e com `process.cpuUsage`, o gasto de CPU do login, da leitura de cada fonte, da consolidação e da resposta de `/api/agora`, e compara cada etapa com o limite de 10 ms. É uma estimativa local, não a CPU cobrada em produção.
 
+#### Medir a CPU em produção
+
+```powershell
+cd worker
+npx wrangler login
+npm run medir-cpu-prod
+```
+
+Abre o `wrangler tail --format json` com o login local do wrangler (sem token em arquivo ou variável do repositório) e mostra só `cpuTime`, `wallTime` e `outcome` dos eventos `scheduled`, que acontecem a cada 5 minutos. Por padrão espera 12 execuções (uma hora), ou o número passado depois do comando (`npm run medir-cpu-prod -- 6`). Eventos `fetch` são descartados na hora, porque trazem IP e navegador dos usuários. Não grave a saída bruta do `tail` em arquivo do repositório. O motivo de cada falha de fonte aparece no mesmo `tail`, em linhas com `fonte`, `motivo`, `status`, `local`, `erro` e `ms`.
+
 ### Deploy
 
 O deploy é feito pelo workflow `.github/workflows/worker.yml` a cada push na `main` com mudança em `worker/` ou `web/` (e manualmente por "Run workflow"). Ele monta o site, roda lint, tipos e testes do Worker e só então publica. Antes do primeiro deploy, crie no repositório (Settings, Secrets and variables, Actions) os secrets `CLOUDFLARE_API_TOKEN` (modelo "Edit Cloudflare Workers") e `CLOUDFLARE_ACCOUNT_ID`. Os secrets do Worker da tabela acima não entram no GitHub.

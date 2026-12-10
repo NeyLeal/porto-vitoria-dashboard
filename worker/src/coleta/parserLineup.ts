@@ -3,8 +3,13 @@ import { dataBrParaIso } from "./tempo.ts";
 import { LayoutMudou } from "./tipos.ts";
 import type { CargaLineup, NavioLineup } from "./tipos.ts";
 
-const CABECA =
-  /<td>\s{0,20}(\d)\s{0,20}-\s{0,20}[^<]{0,200}<\/td>|id="id_sc_field_([a-z_]{1,40}?)_(\d{1,10})"\s{0,20}>/gi;
+const CABECA_SECAO = /<td>\s{0,20}(\d)\s{0,20}-\s{0,20}[^<]{0,200}<\/td>/giy;
+const CABECA_CAMPO = /id="id_sc_field_([a-z_]{1,40}?)_(\d{1,10})"\s{0,20}>/giy;
+const INICIO_SECAO = "<td>";
+const INICIO_CAMPO = 'id="id_sc_field_';
+const TITULO = "<TITLE>LINEUP</TITLE>";
+const MARCADOR_INICIO = "<td>1 - Atracados</td>";
+const MARCADOR_FIM = 'id="nmsc_iframe_liga_DL_Lineup"';
 const FECHO = "</span>";
 const MAXIMO_CORPO = 2000;
 const SECOES = new Map<string, string>([
@@ -86,26 +91,53 @@ function novoNavio(secao: string): NavioLineup {
   };
 }
 
-export function interpretarLineup(conteudo: string): NavioLineup[] {
-  if (!conteudo.toUpperCase().includes("LINEUP")) {
-    throw new LayoutMudou("título do lineup ausente");
+function unico(conteudo: string, marcador: string, inicio: number): number {
+  const primeiro = conteudo.indexOf(marcador, inicio);
+  if (primeiro === -1 || conteudo.indexOf(marcador, primeiro + marcador.length) !== -1) {
+    throw new LayoutMudou("marcador do lineup ausente ou duplicado");
   }
+  return primeiro;
+}
+
+export function recortarLineup(conteudo: string): string {
+  unico(conteudo, TITULO, 0);
+  const inicio = unico(conteudo, MARCADOR_INICIO, 0);
+  const fim = unico(conteudo, MARCADOR_FIM, inicio);
+  return conteudo.slice(inicio, fim);
+}
+
+function lerNavios(conteudo: string): NavioLineup[] {
   const navios: NavioLineup[] = [];
   let secao: string | null = null;
   let atual: NavioLineup | null = null;
   let cargas = new Map<string, CargaLineup>();
   let proximoFecho = -2;
-  CABECA.lastIndex = 0;
-  for (let achado = CABECA.exec(conteudo); achado !== null; achado = CABECA.exec(conteudo)) {
-    const [, marcador, nomeCampo, indice] = achado;
-    if (marcador !== undefined) {
-      secao = SECOES.get(marcador) ?? null;
+  let posicaoCampo = conteudo.indexOf(INICIO_CAMPO);
+  let posicaoSecao = conteudo.indexOf(INICIO_SECAO);
+  while (posicaoCampo !== -1 || posicaoSecao !== -1) {
+    if (posicaoSecao !== -1 && (posicaoCampo === -1 || posicaoSecao < posicaoCampo)) {
+      CABECA_SECAO.lastIndex = posicaoSecao;
+      const achado = CABECA_SECAO.exec(conteudo);
+      if (achado !== null) {
+        secao = SECOES.get(achado[1] ?? "") ?? null;
+        posicaoSecao = conteudo.indexOf(INICIO_SECAO, CABECA_SECAO.lastIndex);
+      } else {
+        posicaoSecao = conteudo.indexOf(INICIO_SECAO, posicaoSecao + 1);
+      }
       continue;
     }
+    CABECA_CAMPO.lastIndex = posicaoCampo;
+    const achado = CABECA_CAMPO.exec(conteudo);
+    if (achado === null) {
+      posicaoCampo = conteudo.indexOf(INICIO_CAMPO, posicaoCampo + 1);
+      continue;
+    }
+    const [, nomeCampo, indice] = achado;
+    const inicioCorpo = CABECA_CAMPO.lastIndex;
+    posicaoCampo = conteudo.indexOf(INICIO_CAMPO, inicioCorpo);
     if (nomeCampo === undefined || indice === undefined) {
       continue;
     }
-    const inicioCorpo = CABECA.lastIndex;
     if (proximoFecho !== -1 && proximoFecho < inicioCorpo) {
       proximoFecho = conteudo.indexOf(FECHO, inicioCorpo);
     }
@@ -116,7 +148,13 @@ export function interpretarLineup(conteudo: string): NavioLineup[] {
       continue;
     }
     const bruto = conteudo.slice(inicioCorpo, proximoFecho);
-    CABECA.lastIndex = proximoFecho + FECHO.length;
+    const depoisDoFecho = proximoFecho + FECHO.length;
+    if (posicaoCampo !== -1 && posicaoCampo < depoisDoFecho) {
+      posicaoCampo = conteudo.indexOf(INICIO_CAMPO, depoisDoFecho);
+    }
+    if (posicaoSecao !== -1 && posicaoSecao < depoisDoFecho) {
+      posicaoSecao = conteudo.indexOf(INICIO_SECAO, depoisDoFecho);
+    }
     const campo = nomeCampo.toLowerCase();
     const valor = textoLimpo(bruto);
     if (CAMPOS_NAVIO.has(campo)) {
@@ -149,4 +187,15 @@ export function interpretarLineup(conteudo: string): NavioLineup[] {
     throw new LayoutMudou("linha do lineup sem programação ou navio");
   }
   return navios;
+}
+
+export function interpretarLineup(conteudo: string): NavioLineup[] {
+  if (!conteudo.toUpperCase().includes("LINEUP")) {
+    throw new LayoutMudou("título do lineup ausente");
+  }
+  return lerNavios(conteudo);
+}
+
+export function interpretarLineupRecortado(conteudo: string): NavioLineup[] {
+  return lerNavios(recortarLineup(conteudo));
 }

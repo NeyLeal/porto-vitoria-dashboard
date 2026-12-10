@@ -8,7 +8,7 @@ const QUANTIDADE = /^(-?\d+(?:[.,]\d+)*)\s*([A-Za-z]+)?$/;
 const MILHAR = /^-?\d{1,3}(?:\.\d{3})+$/;
 const DECIMAL = /^-?\d{1,20}(?:\.\d{1,20})?$/;
 const SO_NUMERICO = /^[\d./\s-]+$/;
-const SUFIXO_NUMERICO = /\s+[\d./-]*\d[\d./-]*$/;
+const NUMERICO_FINAL = /^[\d./-]*\d[\d./-]*$/;
 const AUSENTES = new Set(["", "-", ".", "-/", "/"]);
 
 const NOMES_LATIN1 =
@@ -113,6 +113,21 @@ function aparar(texto: string): string {
   return texto.slice(0, fim);
 }
 
+function semSufixoNumerico(texto: string): string {
+  let inicio = texto.length;
+  while (inicio > 0 && !/\s/.test(texto[inicio - 1] ?? "")) {
+    inicio -= 1;
+  }
+  if (inicio === 0 || inicio === texto.length || !NUMERICO_FINAL.test(texto.slice(inicio))) {
+    return texto;
+  }
+  let fim = inicio;
+  while (fim > 0 && /\s/.test(texto[fim - 1] ?? "")) {
+    fim -= 1;
+  }
+  return texto.slice(0, fim);
+}
+
 export function normalizarEmpresa(valor: string | null): string | null {
   let limpo = ouNulo(valor);
   if (limpo === null || SO_NUMERICO.test(limpo)) {
@@ -121,7 +136,7 @@ export function normalizarEmpresa(valor: string | null): string | null {
   let anterior: string | null = null;
   while (limpo !== anterior) {
     anterior = limpo;
-    limpo = aparar(limpo).replace(SUFIXO_NUMERICO, "");
+    limpo = semSufixoNumerico(aparar(limpo));
   }
   return ouNulo(aparar(limpo));
 }
