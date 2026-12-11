@@ -1,4 +1,4 @@
-import type { DadosAgora, StatusFonte } from '../dados/tipos';
+import type { DadosAgora, MotivoColeta } from '../dados/tipos';
 import { formatarHora } from './formato';
 
 const MINUTO_MS = 60 * 1000;
@@ -7,11 +7,27 @@ export const DURACAO_RETORNO_MS = 8000;
 export const MENSAGEM_ERRO_ATUALIZACAO = 'Falha ao atualizar';
 export const TITULO_BOTAO_ATUALIZAR = 'Busca agora os dados mais recentes';
 
-export const MOTIVO_FONTE: Record<Exclude<StatusFonte, 'ok'>, string> = {
-  falhou: 'a leitura do SCE falhou',
-  layout_mudou: 'o layout do SCE mudou',
+export const MOTIVO_PADRAO = 'erro interno na coleta';
+export const FALHAS_SEGUIDAS_AVISO = 3;
+
+const TEXTO_MOTIVO: Partial<Record<MotivoColeta, string>> = {
+  sem_sessao: 'o acesso ao SCE expirou e o novo login não entrou',
+  login_recusado: 'o SCE recusou o login',
+  login_em_espera: 'novo login em espera por 30 min depois de uma recusa',
+  tempo_esgotado: 'o SCE demorou a responder',
+  http_status: 'o SCE respondeu com erro',
+  rede: 'sem conexão com o SCE',
+  layout_mudou: 'o formato da página do SCE mudou',
   sem_credencial: 'falta a credencial de acesso ao SCE',
 };
+
+export function textoMotivo(motivo: MotivoColeta | null): string {
+  return (motivo === null ? undefined : TEXTO_MOTIVO[motivo]) ?? MOTIVO_PADRAO;
+}
+
+export function textoFalhasSeguidas(falhas: number | null): string {
+  return falhas !== null && falhas >= FALHAS_SEGUIDAS_AVISO ? ` (${String(falhas)} tentativas seguidas)` : '';
+}
 
 export function mensagemAtualizadoEm(iso: string | null): string {
   return `Dados atualizados em ${formatarHora(iso)}`;

@@ -2,6 +2,36 @@ export type TipoOperacao = 'volume' | 'conteiner' | 'veiculo';
 export type SituacaoOperacao = 'em_operacao' | 'aguardando' | 'encerrada';
 export type StatusFonte = 'ok' | 'falhou' | 'layout_mudou' | 'sem_credencial';
 
+export type MotivoColeta =
+  | 'sem_credencial'
+  | 'credencial_invalida'
+  | 'login_recusado'
+  | 'login_em_espera'
+  | 'sem_sessao'
+  | 'http_status'
+  | 'redirecionamento_recusado'
+  | 'tempo_esgotado'
+  | 'grande_demais'
+  | 'vazio'
+  | 'rede'
+  | 'layout_mudou'
+  | 'limite_requisicoes'
+  | 'erro_interno';
+
+export type ResultadoExecucao = 'ok' | 'sem_mudanca' | 'falhou' | 'layout_mudou' | 'sem_credencial' | 'ignorada';
+
+export type EtapaColeta =
+  | 'credencial'
+  | 'login_formulario'
+  | 'login_envio'
+  | 'painel'
+  | 'painel_encerrado'
+  | 'viagem'
+  | 'planejamento'
+  | 'ternos'
+  | 'armazenamento'
+  | 'ciclo';
+
 export interface Quantidade {
   unidades: number;
   kg: number;
@@ -56,6 +86,9 @@ export interface DadosAgora {
   lido_em: string;
   verificado_em: string | null;
   fonte: StatusFonte;
+  motivo: MotivoColeta | null;
+  falhas_seguidas: number | null;
+  intervalo_coleta_s: number | null;
   resumo: ResumoOperacoes;
   operacoes: Operacao[];
 }
@@ -74,4 +107,38 @@ export interface Sessao {
   usuario: string;
   admin: boolean;
   expira_em: string;
+}
+
+export interface Execucao {
+  id: string;
+  inicio: string;
+  ms: number;
+  resultado: ResultadoExecucao;
+  motivo: MotivoColeta | null;
+  etapa: EtapaColeta | null;
+  status_http: number | null;
+  requisicoes: number;
+  login: boolean;
+  painel_mudou: boolean;
+  cartoes: number;
+  viagens_lidas: number;
+  mudancas: number;
+}
+
+export interface MotivoContado {
+  motivo: MotivoColeta;
+  total: number;
+}
+
+export interface Saude {
+  agora: string;
+  intervalo_coleta_s: number;
+  ultima_execucao: string | null;
+  ultima_leitura_boa: string | null;
+  falhas_seguidas: number;
+  login_bloqueado_ate: string | null;
+  sessao_sce: boolean;
+  contagem_24h: Record<ResultadoExecucao, number>;
+  motivos_24h: MotivoContado[];
+  execucoes: Execucao[];
 }

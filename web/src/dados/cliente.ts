@@ -1,14 +1,15 @@
 import { diasAcessosValido } from '../dominio/acessos';
 import { ehAborto, ErroDados } from './erros';
-import { LIMITE_BYTES_AGORA, LIMITE_BYTES_PADRAO } from './limites';
-import type { Acesso, DadosAgora, Sessao } from './tipos';
-import { validarAcessos, validarAgora, validarSessao } from './validar';
+import { LIMITE_BYTES_AGORA, LIMITE_BYTES_PADRAO, LIMITE_BYTES_SAUDE } from './limites';
+import type { Acesso, DadosAgora, Saude, Sessao } from './tipos';
+import { validarAcessos, validarAgora, validarSaude, validarSessao } from './validar';
 
 export const CAMINHO_LOGIN = '/api/login';
 export const CAMINHO_LOGOUT = '/api/logout';
 export const CAMINHO_SESSAO = '/api/sessao';
 export const CAMINHO_AGORA = '/api/agora';
 export const CAMINHO_ACESSOS = '/api/acessos';
+export const CAMINHO_SAUDE = '/api/saude';
 
 const MAX_MENSAGEM = 200;
 const MAX_CODIGO = 40;
@@ -19,6 +20,7 @@ export interface ClienteApi {
   sair: () => void;
   agora: (sinal: AbortSignal) => Promise<DadosAgora>;
   acessos: (dias: number, sinal: AbortSignal) => Promise<Acesso[]>;
+  saude: (sinal: AbortSignal) => Promise<Saude>;
   encerrar: () => void;
   retomar: () => void;
 }
@@ -222,6 +224,10 @@ export function criarClienteApi(aoSemSessao: () => void): ClienteApi {
         }),
       );
     },
+    saude: async (sinal) =>
+      validarSaude(
+        await requisitar({ caminho: CAMINHO_SAUDE, metodo: 'GET', limite: LIMITE_BYTES_SAUDE, livre: false, sinal }),
+      ),
     encerrar,
     retomar: () => {
       bloqueado = false;
