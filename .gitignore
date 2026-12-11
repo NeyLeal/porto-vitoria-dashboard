@@ -1,9 +1,3 @@
-__pycache__/
-*.pyc
-.venv/
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
 node_modules/
 web/dist/
 .env
@@ -12,8 +6,6 @@ web/dist/
 web/coverage/
 web/playwright-report/
 web/test-results/
-.coverage
-htmlcov/
 worker/.usuarios.json
 worker/.dev.vars
 worker/.wrangler/
