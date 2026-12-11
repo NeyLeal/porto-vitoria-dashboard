@@ -3,6 +3,7 @@ export type MotivoFalha =
   | "credencial_invalida"
   | "login_recusado"
   | "login_em_espera"
+  | "sem_sessao"
   | "http_status"
   | "redirecionamento_recusado"
   | "tempo_esgotado"

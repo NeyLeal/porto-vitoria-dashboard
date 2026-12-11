@@ -126,6 +126,14 @@ function destinoSeguro(resposta: Response, atual: string, etapa: Etapa): string 
 export class ClienteSce {
   cookie: string | null;
   cookieMudou = false;
+
+  limparCookie(): void {
+    if (this.cookie !== null) {
+      this.cookie = null;
+      this.cookieMudou = true;
+    }
+  }
+
   private readonly deps: DependenciasDeRede;
   private requisicoes = 0;
   private ultimoEnvio: number | null = null;

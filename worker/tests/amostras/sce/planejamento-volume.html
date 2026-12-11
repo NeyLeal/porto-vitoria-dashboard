@@ -1,377 +1,1458 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"></head><body id="grid_horizontal" class="scGridPage sc-app-grid" style=""><form name="form_ajax_redir_1" method="post" style="display: none">
- <input type="hidden" name="nmgp_parms">
- <input type="hidden" name="nmgp_outra_jan">
- </form>
- <form name="form_ajax_redir_2" method="post" style="display: none"> 
- <input type="hidden" name="nmgp_parms">
- <input type="hidden" name="nmgp_url_saida">
- <input type="hidden" name="script_case_init">
- </form>
- <form name="F3" method="post" action="RelPlanejamentoVolume.php" target="_self" style="display: none"> 
- <input type="hidden" name="nmgp_chave" value="">
- <input type="hidden" name="nmgp_opcao" value="">
- <input type="hidden" name="nmgp_ordem" value="">
- <input type="hidden" name="SC_lig_apl_orig" value="RelPlanejamentoVolume">
- <input type="hidden" name="nmgp_parm_acum" value="">
- <input type="hidden" name="nmgp_quant_linhas" value="">
- <input type="hidden" name="nmgp_url_saida" value="">
- <input type="hidden" name="nmgp_parms" value="">
- <input type="hidden" name="nmgp_tipo_pdf" value="">
- <input type="hidden" name="nmgp_outra_jan" value="">
- <input type="hidden" name="nmgp_orig_pesq" value="">
- <input type="hidden" name="SC_module_export" value="">
- <input type="hidden" name="script_case_init" value="8152"> 
- </form> 
- <form name="F4" method="post" action="RelPlanejamentoVolume.php" target="_self" style="display: none"> 
- <input type="hidden" name="nmgp_opcao" value="rec">
- <input type="hidden" name="rec" value="">
- <input type="hidden" name="nm_call_php" value="">
- <input type="hidden" name="script_case_init" value="8152"> 
- </form> 
- <form name="F5" method="post" action="RelPlanejamentoVolume_pesq.class.php" target="_self" style="display: none"> 
- <input type="hidden" name="script_case_init" value="8152"> 
- </form> 
- <form name="F6" method="post" action="RelPlanejamentoVolume.php" target="_self" style="display: none"> 
- <input type="hidden" name="script_case_init" value="8152"> 
- </form> 
- <form name="Fprint" method="post" action="RelPlanejamentoVolume_iframe_prt.php" target="jan_print" style="display: none"> 
- <input type="hidden" name="path_botoes" value="/_lib/img"> 
- <input type="hidden" name="opcao" value="print">
- <input type="hidden" name="nmgp_opcao" value="print">
- <input type="hidden" name="tp_print" value="RC">
- <input type="hidden" name="cor_print" value="PB">
- <input type="hidden" name="nmgp_opcao" value="print">
- <input type="hidden" name="nmgp_tipo_print" value="RC">
- <input type="hidden" name="nmgp_cor_print" value="PB">
- <input type="hidden" name="SC_module_export" value="">
- <input type="hidden" name="nmgp_password" value="">
- <input type="hidden" name="script_case_init" value="8152"> 
- </form> 
- <form name="Fexport" method="post" action="RelPlanejamentoVolume.php" target="_self" style="display: none"> 
- <input type="hidden" name="nmgp_opcao" value="">
- <input type="hidden" name="nmgp_tp_xls" value="">
- <input type="hidden" name="nmgp_tot_xls" value="">
- <input type="hidden" name="SC_module_export" value="">
- <input type="hidden" name="nm_delim_line" value="">
- <input type="hidden" name="nm_delim_col" value="">
- <input type="hidden" name="nm_delim_dados" value="">
- <input type="hidden" name="nm_label_csv" value="">
- <input type="hidden" name="nm_xml_tag" value="">
- <input type="hidden" name="nm_xml_label" value="">
- <input type="hidden" name="nm_json_format" value="">
- <input type="hidden" name="nm_json_label" value="">
- <input type="hidden" name="nmgp_password" value="">
- <input type="hidden" name="script_case_init" value="8152"> 
- </form> 
- <form name="Fdoc_word" method="post" action="RelPlanejamentoVolume.php" target="_blank"> 
- <input type="hidden" name="nmgp_opcao" value="doc_word"> 
- <input type="hidden" name="nmgp_cor_word" value="AM"> 
- <input type="hidden" name="SC_module_export" value="">
- <input type="hidden" name="nmgp_password" value="">
- <input type="hidden" name="nmgp_navegator_print" value=""> 
- <input type="hidden" name="script_case_init" value="8152"> 
- </form> 
- <form name="Fpdf" method="post" target="_self">
- <input type="hidden" name="nmgp_opcao" value=""> 
- <input type="hidden" name="nmgp_parms" value=""> 
- <input type="hidden" name="sc_tp_pdf" value=""> 
- <input type="hidden" name="sc_parms_pdf" value=""> 
- <input type="hidden" name="nmgp_parms_pdf" value=""> 
- <input type="hidden" name="sc_create_charts" value=""> 
- <input type="hidden" name="sc_graf_pdf" value=""> 
- <input type="hidden" name="nmgp_graf_pdf" value=""> 
- <input type="hidden" name="chart_level" value=""> 
- <input type="hidden" name="page_break_pdf" value=""> 
- <input type="hidden" name="SC_module_export" value=""> 
- <input type="hidden" name="use_pass_pdf" value=""> 
- <input type="hidden" name="pdf_all_cab" value=""> 
- <input type="hidden" name="pdf_all_label" value=""> 
- <input type="hidden" name="pdf_label_group" value=""> 
- <input type="hidden" name="pdf_zip" value=""> 
- <input type="hidden" name="script_case_init" value=""> 
- <input type="hidden" name="script_case_session" value=""> 
- </form> 
- <table id="main_table_grid" cellspacing="0" cellpadding="0" align="center" valign="top">
- <tbody><tr>
- <td>
- <div class="scGridBorder" style="">
- <div id="id_div_process" style="display: none; margin: 10px; whitespace: nowrap" class="scFormProcessFixed"><span class="scFormProcess"><img border="0" src="/_lib/img/scriptcase__NM__ajax_load.gif" align="absmiddle">&nbsp;Processando Aguarde...</span></div>
- <div id="id_div_process_block" style="display: none; margin: 10px; whitespace: nowrap"><span class="scFormProcess"><img border="0" src="/_lib/img/scriptcase__NM__ajax_load.gif" align="absmiddle">&nbsp;Processando Aguarde...</span></div>
- <div id="id_fatal_error" class="scGridLabel" style="display: none; position: absolute"></div>
- <table width="100%" cellspacing="0" cellpadding="0">
- <tbody><tr id="sc_grid_head">
- <td class="scGridTabelaTd scGridPage" style="vertical-align: top">
-<div class="conteudoCab"> 
- <div>
- <div style="display:inline-block;width:100%;">
- <div class="logo">
- <img src="/_lib/img/grp__NM__bg__NM__sce-logo.png" border="0">
- </div>
- <div class="titulo">
- Sindicato dos Conferentes de Carga e Descarga nos Portos do Est.Espirito Santo
- </div>
- <div>
- <h1 style="font-size:24px;margin-left:45%"><b>Emitido Em 10/12/2026 as 15:19:11</b></h1>
- </div>
- </div>
- </div>
- <div style="width: 101%">
- <div class="cab" style="float: left; width: 33%">
- Navio: <br>
- <b>MED LIGURIA&nbsp;</b>
- </div>
- <div class="cab" style="float: left; width: 33%;">
- OP: <br>
- <b>USIMINAS&nbsp;</b>
- </div>
- <div class="cab" style="float: left; width: 33%">
- Berço: <br>
- <b>PRMPS1 - P. Mole&nbsp;</b>
- </div>
- </div>
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+            "http://www.w3.org/TR/1999/REC-html401-19991224/loose.dtd">
+  <HTML DIR='LTR'>
+  <HEAD>
+   <TITLE>Relatório Planejamento</TITLE>
+   <META http-equiv="Content-Type" content="text/html; charset=iso-8859-1" />
+   <META http-equiv="Expires" content="Fri, Jan 01 1900 00:00:00 GMT"/>
+   <META http-equiv="Last-Modified" content="Fri, 11 Dec 2026 00:51:43 GMT"/>
+   <META http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate"/>
+   <META http-equiv="Cache-Control" content="post-check=0, pre-check=0"/>
+   <META http-equiv="Pragma" content="no-cache"/>
+   <link rel="shortcut icon" href="../_lib/img/scriptcase__NM__ico__NM__favicon.ico">
+   <form name="form_ajax_redir_1" method="post" style="display: none">
+    <input type="hidden" name="nmgp_parms">
+    <input type="hidden" name="nmgp_outra_jan">
+   </form>
+   <form name="form_ajax_redir_2" method="post" style="display: none"> 
+    <input type="hidden" name="nmgp_parms">
+    <input type="hidden" name="nmgp_url_saida">
+    <input type="hidden" name="script_case_init">
+   </form>
+   <script type="text/javascript" src="RelPlanejamentoVolume_jquery_9143.js"></script>
+   <script type="text/javascript" src="RelPlanejamentoVolume_ajax.js"></script>
+   <script type="text/javascript" src="RelPlanejamentoVolume_message.js"></script>
+   <script type="text/javascript">
+     var sc_ajaxBg = '#6e6e6e';
+     var sc_ajaxBordC = '#dfdfdf';
+     var sc_ajaxBordS = 'inset';
+     var sc_ajaxBordW = '2px';
+   </script>
+   <script type="text/javascript" src="/scriptcase/prod/third/jquery/js/jquery.js"></script>
+   <link rel="stylesheet" type="text/css" href="../_lib/css/sce_relatorio/sce_relatorio_sweetalert.css" />
+   <script type="text/javascript" src="/scriptcase/prod/third/sweetalert/sweetalert2.all.min.js"></script>
+   <script type="text/javascript" src="/scriptcase/prod/third/sweetalert/polyfill.min.js"></script>
+<script type="text/javascript" src="../_lib/lib/js/frameControl.js"></script>
+   <script type="text/javascript">
+      if (!window.Promise)
+      {
+          var head = document.getElementsByTagName('head')[0];
+          var js = document.createElement("script");
+          js.src = "../_lib/lib/js/bluebird.min.js";
+          head.appendChild(js);
+      }
+      $("#TB_iframeContent").ready(function(){
+         jQuery(document).bind('keydown.thickbox', function(e) {
+            var keyPressed = e.charCode || e.keyCode || e.which;
+            if (keyPressed == 27) { 
+                tb_remove();
+            }
+         })
+      })
+   </script>
+   <script type="text/javascript" src="/scriptcase/prod/third/jquery/js/jquery-ui.js"></script>
+   <link rel="stylesheet" href="/scriptcase/prod/third/jquery/css/smoothness/jquery-ui.css" type="text/css" media="screen" />
+   <script type="text/javascript" src="/scriptcase/prod/third/jquery_plugin/touch_punch/jquery.ui.touch-punch.min.js"></script>
+   <script type="text/javascript" src="/scriptcase/prod/third/jquery_plugin/malsup-blockui/jquery.blockUI.js"></script>
+   <link rel="stylesheet" href="/scriptcase/prod/third/jquery_plugin/dropdown_check_list/css/ui.dropdownchecklist.standalone.css" type="text/css" />
+   <script type="text/javascript" src="/scriptcase/prod/third/jquery_plugin/dropdown_check_list/js/ui.dropdownchecklist.js"></script>
+        <script type="text/javascript">
+          var sc_pathToTB = '/scriptcase/prod/third/jquery_plugin/thickbox/';
+          var sc_tbLangClose = "Fechar";
+          var sc_tbLangEsc = "ou tecla Esc";
+        </script>
+   <script type="text/javascript" src="/scriptcase/prod/third/jquery_plugin/thickbox/thickbox-compressed.js"></script>
+<style>
+.scButton_default.sc-actb {
+    padding: 4px 7px;
+    white-space: nowrap;
+    animation-delay: 0s;
+    animation-duration: 0s;
+}
+.scButton_default.sc-actb:hover {
+    padding: 4px 7px !important;
+}
+.sc-actionbar-fa { padding: 5px !important;font-size: 17px !important; }
+.sc-actionbar-fa i {  }
+.sc-actionbar-fa i:hover {  }
+.sc-actionbar-fa i:active {  }
+.sc-actionbar-btn { text-decoration: none !important;padding: 5px !important; }
+.sc-actionbar-img { padding: 5px !important; }
+.sc-actionbar-txt { padding: 5px !important; }
+.sc-actionbar-fa.disabled {
+    cursor: not-allowed !important;
+    opacity: 0.44 !important;
+}
+.sc-actionbar-btn.disabled .scButton_default.sc-actb {
+    cursor: not-allowed !important;
+}
+.sc-actionbar-btn.disabled {
+    opacity: 0.44 !important;
+}
+.sc-actionbar-img.disabled {
+    cursor: not-allowed !important;
+    opacity: 0.44 !important;
+}
+.sc-actionbar-txt.disabled {
+    cursor: not-allowed !important;
+    opacity: 0.44 !important;
+}
+.sc-actionbar-button-hidden {
+    display: none;
+}
+.sc-actionbar-txt:hover {  }
+.sc-actionbar-txt:active {  }
+</style>
+<script>
+function actionBar_displayState(buttonName, buttonState, buttonRow)
+{
+    let stateHtml, buttonId, stateHint;
+    stateHint = actionBar_getStateHint(buttonName, buttonState);
+    stateConfirm = actionBar_getStateConfirm(buttonName, buttonState);
+    switch (buttonName) {
+    }
+    $("#" + buttonId).html(stateHtml).data("actionbarState", buttonState).data("actionbarConfirm", stateConfirm);
+    if ("" == stateHint) {
+        if ("undefined" != typeof document.querySelector("#" + buttonId)._tippy) {
+            document.querySelector("#" + buttonId)._tippy.disable();
+        }
+    } else {
+        if ("undefined" == typeof document.querySelector("#" + buttonId)._tippy) {
+            tippy("#" + buttonId, {
+                content: stateHint,
+                theme: "light"
+            });
+        } else {
+            document.querySelector("#" + buttonId)._tippy.enable();
+        }
+        document.querySelector("#" + buttonId)._tippy.setContent(stateHint);
+    }
+}
+function actionBar_getStateHint(buttonName, buttonState)
+{
+    switch (buttonName) {
+    }
+}
+function actionBar_getStateConfirm(buttonName, buttonState)
+{
+    switch (buttonName) {
+    }
+}
+function actionBar_disable(buttonName, disableButton, buttonRow)
+{
+    if (disableButton) {
+        $("#sc-actionbar-actbtn_" + buttonName + buttonRow).addClass("disabled").on("mouseover", function() { $(this).css("cursor", "not-allowed"); });
+    } else {
+        $("#sc-actionbar-actbtn_" + buttonName + buttonRow).removeClass("disabled").on("mouseover", function() { $(this).css("cursor", "pointer"); });
+    }
+}
+function actionBar_hide(buttonName, hideButton, buttonRow)
+{
+    if (hideButton) {
+        $("#sc-actionbar-actbtn_" + buttonName + buttonRow).hide();
+    } else {
+        $("#sc-actionbar-actbtn_" + buttonName + buttonRow).show();
+    }
+}
+function actionBar_linkSubmit5(link_selector, apl_lig, apl_saida, parms, target, opc, modal_h, modal_w, m_confirm, apl_name, ancor, confirm)
+{
+    if ($("#" + link_selector).hasClass("disabled")) {
+        return;
+    }
+    if ('' != confirm) {
+        scJs_confirm(confirm, function() { nm_gp_submit5(apl_lig, apl_saida, parms, target, opc, modal_h, modal_w, m_confirm, apl_name, ancor); }, function() {});
+        return;
+    }
+    nm_gp_submit5(apl_lig, apl_saida, parms, target, opc, modal_h, modal_w, m_confirm, apl_name, ancor);
+}
+function actionBar_linkSubmit6(link_obj, apl_lig, apl_saida, parms, target, pos, alt, larg, opc, modal_h, modal_w, m_confirm, apl_name, ancor, confirm)
+{
+    if ($("#" + link_selector).hasClass("disabled")) {
+        return;
+    }
+    if ('' != confirm) {
+        scJs_confirm(confirm, function() { nm_gp_submit6(apl_lig, apl_saida, parms, target, pos, alt, larg, opc, modal_h, modal_w, m_confirm, apl_name, ancor); }, function() {});
+        return;
+    }
+    nm_gp_submit6(apl_lig, apl_saida, parms, target, pos, alt, larg, opc, modal_h, modal_w, m_confirm, apl_name, ancor);
+}
+</script>
+<link rel="stylesheet" href="/scriptcase/prod/third/tippyjs/light.css"></script>
+<link rel="stylesheet" href="/scriptcase/prod/third/tippyjs/light-border.css"></script>
+<link rel="stylesheet" href="/scriptcase/prod/third/tippyjs/material.css"></script>
+<link rel="stylesheet" href="/scriptcase/prod/third/tippyjs/translucent.css"></script>
+<script src="/scriptcase/prod/third/tippyjs/popper.min.js"></script>
+<script src="/scriptcase/prod/third/tippyjs/tippy-bundle.umd.min.js"></script>
+<script>
+</script>
+   <script type="text/javascript" src="../_lib/lib/js/scInput.js"></script>
+   <script type="text/javascript" src="../_lib/lib/js/jquery.scInput.js"></script>
+   <script type="text/javascript" src="../_lib/lib/js/jquery.scInput2.js"></script>
+   <script type="text/javascript" src="../_lib/lib/js/bluebird.min.js"></script>
+   <script type="text/javascript" src="../_lib/lib/js/nm_position.js"></script>
+   <link rel="stylesheet" href="/scriptcase/prod/third/jquery_plugin/thickbox/thickbox.css" type="text/css" media="screen" />
+   <link rel="stylesheet" type="text/css" href="../_lib/buttons/Codesa2013/Codesa2013.css" /> 
+   <link rel="stylesheet" type="text/css" href="../_lib/css/sce_relatorio/sce_relatorio_appdiv.css" /> 
+   <link rel="stylesheet" type="text/css" href="../_lib/css/sce_relatorio/sce_relatorio_appdivLTR.css" /> 
+   <script type="text/javascript"> 
+   function sc_session_redir(url_redir)
+   {
+       if (typeof(sc_session_redir_mobile) === typeof(function(){})) { sc_session_redir_mobile(url_redir); }
+       if (window.parent && window.parent.document != window.document && typeof window.parent.sc_session_redir === 'function')
+       {
+           window.parent.sc_session_redir(url_redir);
+       }
+       else
+       {
+           if (window.opener && typeof window.opener.sc_session_redir === 'function')
+           {
+               window.close();
+               window.opener.sc_session_redir(url_redir);
+           }
+           else
+           {
+               window.location = url_redir;
+           }
+       }
+   }
+   var scBtnGrpStatus = {};
+   var SC_Link_View   = false;
+   var SC_Proc_Mobile = false;
+   var Qsearch_ok = true;
+   var scQSInit = true;
+   var scQtReg  = 3;
+  function SC_init_jquery(isScrollNav){ 
+   $(function(){ 
+     NM_btn_disable();
+     $('#SC_fast_search_top').keyup(function(e) {
+       scQuickSearchKeyUp('top', e);
+     });
+     $('#id_F0_top').keyup(function(e) {
+       var keyPressed = e.charCode || e.keyCode || e.which;
+       if (13 == keyPressed) {
+          return false; 
+       }
+     });
+     $(".scBtnGrpText").mouseover(function() { $(this).addClass("scBtnGrpTextOver"); }).mouseout(function() { $(this).removeClass("scBtnGrpTextOver"); });
+     $(".scBtnGrpClick").mouseup(function(event){
+          event.preventDefault();
+          if(event.target !== event.currentTarget) return;
+          if($(this).find("a").prop('href') != '')
+          {
+              $(this).find("a").click();
+          }
+          else
+          {
+              eval($(this).find("a").prop('onclick'));
+          }
+     });
+   }); 
+  }
+  SC_init_jquery(false);
+   $(window).on('load', function() {
+     scQuickSearchKeyUp('top', null);
+   });
+   function scQuickSearchSubmit_top() {
+     document.F0_top.nmgp_opcao.value = 'fast_search';
+     document.F0_top.submit();
+   }
+   function scQuickSearchKeyUp(sPos, e) {
+     if (null != e) {
+       var keyPressed = e.charCode || e.keyCode || e.which;
+       if (13 == keyPressed) {
+         if ('top' == sPos) nm_gp_submit_qsearch('top');
+       }
+       else
+       {
+           $('#SC_fast_search_submit_top').show();
+       }
+     }
+   }
+   function scBtnGroupByShow(sUrl, sPos) {
+     if ($("#sc_id_groupby_placeholder_" + sPos).css('display') != 'none') {
+         scBtnGroupByHide(sPos);
+         $("#sel_groupby_" + sPos).removeClass("selected");
+         return;
+     }
+     $.ajax({
+       type: "GET",
+       dataType: "html",
+       url: sUrl
+     }).done(function(data) {
+       $("#sc_id_groupby_placeholder_" + sPos).find("td").html("");
+       $("#sc_id_groupby_placeholder_" + sPos).find("td").html(data);
+       $("#sc_id_groupby_placeholder_" + sPos).show();
+                                $([document.documentElement, document.body]).animate({
+                                    scrollTop: $("#sc_id_groupby_placeholder_" + sPos).offset().top - 100
+                                }, 200);
+     });
+   }
+   function scBtnGroupByHide(sPos) {
+     $("#sc_id_groupby_placeholder_" + sPos).hide();
+     $("#sc_id_groupby_placeholder_" + sPos).find("td").html("");
+   }
+   function scBtnSaveGridShow(origem, embbed, pos, format, tipo) {
+     if(format == 'simplified')
+     {
+       if($("#id_save_grid_div_" + pos).parent().hasClass('scBtnGrpText'))
+       {
+           id_parent_btn = $("#id_save_grid_div_" + pos).closest('table').prev().attr('id');
+           saveGrid = $("#id_div_save_grid_new_" + pos).detach();
+           $("#" + id_parent_btn).append(saveGrid);
+       }
+       if(tipo == '')
+       {
+         tipo = 'save';
+       }
+       if ($("#id_div_save_grid_new_" + pos).css('display') != 'none') {
+         $("#save_grid_" + pos).removeClass("selected");
+         $("#id_div_save_grid_new_" + pos).hide();
+         return;
+       }
+     }
+     else
+     {
+         if ($("#sc_id_save_grid_placeholder_" + pos).css('display') != 'none') {
+             $("#save_grid_" + pos).removeClass("selected");
+             scBtnSaveGridHide(pos);
+             return;
+         }
+       }
+     $.ajax({
+       type: "POST",
+       dataType: "html",
+       url: "RelPlanejamentoVolume_save_grid.php",
+       data: "str_save_grid_option="+ tipo +"&path_img=/_lib/img&path_btn=/_lib/img&script_case_init=2950&script_origem=" + origem + "&embbed_groupby=" + embbed + "&toolbar_pos=" + pos + "&format=" + format
+     }).done(function(data) {
+     if($("#id_div_save_grid_new_" + pos).length > 0)
+     {
+       str_width  = $(document).width();
+       str_height = $(document).height();
+       $("#id_div_save_grid_new_" + pos).html(data);
+       $("#id_div_save_grid_new_" + pos).show();
+       saveGridAdjustHeightWidth(pos, str_width, str_height);
+     }
+     else
+     {
+       $("#sc_id_save_grid_placeholder_" + pos).find("td").html("");
+       $("#sc_id_save_grid_placeholder_" + pos).find("td").html(data);
+       $("#sc_id_save_grid_placeholder_" + pos).show();
+                                $([document.documentElement, document.body]).animate({
+                                    scrollTop: $("#sc_id_save_grid_placeholder_" + pos).offset().top - 100
+                                }, 200);
+     }
+     });
+   }
+function scBtnSaveGridSessionResponse(opcao, parm, pos)
+{
+    $.ajax({
+      type: "POST",
+      url: "RelPlanejamentoVolume_save_grid.php",
+      data: "ajax_ctrl=proc_ajax&script_case_init=2950&Fsave_ok="+ opcao +"&parm="+ parm +"&toolbar_pos=" + pos
+    })
+     .done(function(jsonReturn) {
+            var i, oResp;
+            Tst_integrid = jsonReturn.trim();
+            if ("{" != Tst_integrid.substr(0, 1)) {
+             alert (jsonReturn);
+             return;
+            }
+            eval("oResp = " + jsonReturn);
+            if (oResp["setHtml"]) {
+                for (i = 0; i < oResp["setHtml"].length; i++) {
+                    $("#" + oResp["setHtml"][i]["field"]).html(oResp["setHtml"][i]["value"]);
+                }
+            }
+            if (oResp["setDisplay"]) {
+                for (i = 0; i < oResp["setDisplay"].length; i++) {
+                    $("#" + oResp["setDisplay"][i]["field"]).css("display", oResp["setDisplay"][i]["value"]);
+                }
+            }
+            if (oResp["Fsave_ok"] && oResp["Fsave_ok"] != '') {
+                  if(oResp["Fsave_ok"] == 'save_conf_grid')
+                  {                    alert("Estado salvo com sucesso!");                  }
+                  else if(oResp["Fsave_ok"] == 'select_conf_grid')
+                  {
+                      nm_gp_move('igual', '0');
+                  }
+                  else if(oResp["Fsave_ok"] == 'default')
+                  {
+                      nm_gp_move('igual', '0');
+                  }
+            }
+            if (oResp["toolbar_pos"] && oResp["toolbar_pos"] != '') {
+                $('#sc_btgp_div_grid_session_' + oResp["toolbar_pos"]).hide();
+                $('#save_grid_session_' + oResp["toolbar_pos"]).removeClass('selected');
+            }
+    });
+}
+function scBtnSaveGridSessionSave(pos){
+    scBtnSaveGridSessionResponse('save_conf_grid', 'session', pos);
+}
+function scBtnSaveGridSessionLoad(pos){
+    scBtnSaveGridSessionResponse('select_conf_grid', 'session', pos);
+}
+function scBtnSaveGridSessionReset(pos){
+    scBtnSaveGridSessionResponse('default', 'session', pos);
+}
+   function saveGridAdjustHeightWidth(pos, str_width, str_height) {
+       if(pos == 'bot')
+       {
+           $('#id_div_save_grid_new_' + pos).css({bottom:$('#save_grid_' + pos).outerHeight()});
+       }
+       else {
+           $('#id_div_save_grid_new_' + pos).css({top:$('#save_grid_' + pos).outerHeight()});
+       }
+       if(($('#save_grid_' + pos).offset().left + $('#id_div_save_grid_new_' + pos).outerWidth() +10) >= $(document).width())
+       {
+           $('#id_div_save_grid_new_' + pos).css('right', 0)
+       }
+       else {
+           $('#id_div_save_grid_new_' + pos).css('left', 0)
+       }
+   }
+   function scBtnSaveGridHide(sPos) {
+     $("#sc_id_save_grid_placeholder_" + sPos).hide();
+     $("#sc_id_save_grid_placeholder_" + sPos).find("td").html("");
+   }
+   function scBtnSelCamposShow(sUrl, sPos) {
+     if ($("#sc_id_sel_campos_placeholder_" + sPos).css('display') != 'none') {
+         scBtnSelCamposHide(sPos);
+         $("#selcmp_" + sPos).removeClass("selected");
+         return;
+     }
+     $.ajax({
+       type: "GET",
+       dataType: "html",
+       url: sUrl
+     }).done(function(data) {
+       $("#sc_id_sel_campos_placeholder_" + sPos).find("td").html("");
+       $("#sc_id_sel_campos_placeholder_" + sPos).find("td").html(data);
+       $("#sc_id_sel_campos_placeholder_" + sPos).show();
+                                $([document.documentElement, document.body]).animate({
+                                    scrollTop: $("#sc_id_sel_campos_placeholder_" + sPos).offset().top - 100
+                                }, 200);
+     });
+   }
+   function scBtnSelCamposHide(sPos) {
+     $("#sc_id_sel_campos_placeholder_" + sPos).hide();
+     $("#sc_id_sel_campos_placeholder_" + sPos).find("td").html("");
+   }
+function ajax_check_file(img_name, field , i , p, p_cache){
+    $(document).ready(function(){
+        $('#id_sc_field_'+ field +'_'+i+'> img').attr('src', '/_lib/img/scriptcase__NM__ajax_load.gif');
+        $('#id_sc_field_'+ field +'_'+i+' > a > img').attr('src', '/_lib/img/scriptcase__NM__ajax_load.gif');
+        $('#id_sc_field_'+ field +'_'+i+' > span > a > img').attr('src', '/_lib/img/scriptcase__NM__ajax_load.gif');
+    var rs =$.ajax({
+                type: "POST",
+                url: 'index.php?script_case_init=2950',
+                async: true,
+                data: 'nmgp_opcao=ajax_check_file&AjaxCheckImg=' + img_name +'&rsargs='+ field + '&p='+ p + '&p_cache='+ p_cache,
+            }).done(function (rs) {
+                    if(rs.indexOf('</span>') != -1){
+                        rs = rs.substr(rs.indexOf('</span>')  + 7);
+                    }
+                    if (rs != 0) {
+                        rs = rs.trim();
+                        rs_split = rs.split('_@@NM@@_');
+                        rs_orig = rs_split[0];
+                        rs = rs_split[1];
+                        if($('#id_sc_field_'+ field +'_'+i+'  > a > img').length != 0){
+                            $('#id_sc_field_'+ field +'_'+i+'  > a > img').attr('src', rs);
+                            $('#id_sc_field_'+ field +'_'+i+'> img').attr('src', rs);
+                            var __tmp = $('#id_sc_field_'+ field +'_'+i+'  > a').attr('href').split("',")
+                            __tmp[0] = "javascript:nm_mostra_img('" + rs_orig;
+                            $('#id_sc_field_'+ field +'_'+i+'  > a').attr('href',__tmp.join("',"));
+                        }else{
+                            if($('#id_sc_field_'+ field +'_'+i+' > a').length > 0 && ($('#id_sc_field_'+ field +'_'+i+' > a').attr('href')).indexOf('@SC_par@') != -1){
+                                var __file_doc = $('#id_sc_field_'+ field +'_'+i+' > a').attr('href').split('@SC_par@');
+                                var ___file_doc = __file_doc[3].split("'");
+                                ___file_doc[0] = rs;
+                                __file_doc[3] = ___file_doc.join("'");
+                                $('#id_sc_field_'+ field +'_'+i+'  > a').attr('href', __file_doc.join('@SC_par@') );
+                            }
+                            else{
+                                if($('#id_sc_field_'+field+'_'+i+' > span > a').length > 0){
+                                    var __tmp = $('#id_sc_field_'+field+'_'+i+' > span > a').attr('href').split("',");
+                                    if(__tmp[0].indexOf('nm_mostra_img') != -1){
+                                        __tmp[0] = "javascript:nm_mostra_img('" + rs_orig;
+                                    } else{
+                                        var __file_doc = __tmp[0].split('@SC_par@');
+                                        var ___file_doc = __file_doc[3].split("'");
+                                        ___file_doc[0] = rs;
+                                        __file_doc[3] = ___file_doc.join("'");
+                                        __tmp[0] = __file_doc.join('@SC_par@');
+                                        $('#id_sc_field_'+field+'_'+i+' > span > a').attr('href', __tmp.join("',"));
+                                        //__tmp[1] = "'"+rs_orig+"')";
+                                    }
+                                    $('#id_sc_field_'+field+'_'+i+' > span > a').attr('href',__tmp.join("',"));
+                                }
+                                $('#id_sc_field_'+ field +'_'+i+' > img').attr('src', rs);
+                                $('#id_sc_field_'+ field +'_'+i+' > a > img').attr('src', rs);
+                                $('#id_sc_field_'+ field +'_'+i+' > span > a > img').attr('src', rs);
+                            }
+                        }
+                    }
+                });
+    });
+}
+   function scBtnOrderCamposShow(sUrl, sPos) {
+     if ($("#sc_id_order_campos_placeholder_" + sPos).css('display') != 'none') {
+         scBtnOrderCamposHide(sPos);
+         $("#ordcmp_" + sPos).removeClass("selected");
+         return;
+     }
+     $.ajax({
+       type: "GET",
+       dataType: "html",
+       url: sUrl
+     }).done(function(data) {
+       $("#sc_id_order_campos_placeholder_" + sPos).find("td").html("");
+       $("#sc_id_order_campos_placeholder_" + sPos).find("td").html(data);
+       $("#sc_id_order_campos_placeholder_" + sPos).show();
+                                $([document.documentElement, document.body]).animate({
+                                    scrollTop: $("#sc_id_order_campos_placeholder_" + sPos).offset().top - 100
+                                }, 200);
+     });
+   }
+   function scBtnOrderCamposHide(sPos) {
+     $("#sc_id_order_campos_placeholder_" + sPos).hide();
+     $("#sc_id_order_campos_placeholder_" + sPos).find("td").html("");
+   }
+   function scBtnGrpShow(sGroup) {
+     if (typeof(scBtnGrpShowMobile) === typeof(function(){})) { return scBtnGrpShowMobile(sGroup); };
+     $('#sc_btgp_btn_' + sGroup).addClass('selected');
+     var btnPos = $('#sc_btgp_btn_' + sGroup).offset();
+     scBtnGrpStatus[sGroup] = 'open';
+     $('#sc_btgp_btn_' + sGroup).mouseout(function() {
+       scBtnGrpStatus[sGroup] = '';
+       setTimeout(function() {
+         scBtnGrpHide(sGroup, false);
+       }, 1000);
+     }).mouseover(function() {
+       scBtnGrpStatus[sGroup] = 'over';
+     });
+     $('#sc_btgp_div_' + sGroup + ' span a').click(function() {
+       scBtnGrpStatus[sGroup] = 'out';
+       scBtnGrpHide(sGroup, false);
+     });
+     $('#sc_btgp_div_' + sGroup).css({
+       'left': '0px'
+     })
+     .mouseover(function() {
+       scBtnGrpStatus[sGroup] = 'over';
+     })
+     .mouseleave(function() {
+       scBtnGrpStatus[sGroup] = 'out';
+       setTimeout(function() {
+         scBtnGrpHide(sGroup, false);
+       }, 1000);
+     })
+     .show('fast');
+   }
+   function scBtnGrpHide(sGroup, bForce) {
+     if (bForce || 'over' != scBtnGrpStatus[sGroup]) {
+       $('#sc_btgp_div_' + sGroup).hide('fast');
+       $('#sc_btgp_btn_' + sGroup).removeClass('selected');
+     }
+   }
+   </script> 
+<style type="text/css">
+.sc-badge-pill {
+    padding-right: 0.6em;
+    padding-left: 0.6em;
+    border-radius: 10rem;
+    font-size: 85%;
+    font-weight: bold;
+}
+.sc-b-blue {
+	background-color: #dbeafe;
+	color: #1e40af;
+}
+.sc-b-brown {
+    background-color: #ffe4b5;
+    color: #a52a2a;
+}
+.sc-b-cyan {
+    background-color: #afeeee;
+    color: #008b8b;
+}
+.sc-b-gray {
+	background-color: #f3f4f6;
+	color: #1f2937;
+}
+.sc-b-green {
+	background-color: #dcfce7;
+	color: #166534;
+}
+.sc-b-orange {
+	background-color: #ffe5b4;
+	color: #ff8c00;
+}
+.sc-b-pink {
+    background-color: #fddde6;
+    color: #ff1493;
+}
+.sc-b-purple {
+    background-color: #f5e7ff;
+    color: #60289a;
+}
+.sc-b-red {
+	background-color: #fee2e2;
+	color: #991b1b;
+}
+.sc-b-yellow {
+	background-color: #fef9c3;
+	color: #854d0e;
+}
+</style>
+   <link rel="stylesheet" href="/scriptcase/prod/third/font-awesome/6.2/css/all.min.css" type="text/css" media="screen,print" />
+<style type="text/css">
+</style>
+   <link rel="stylesheet" href="../_lib/css/sce_relatorio/sce_relatorio_grid.css" type="text/css" media="screen" />
+   <link rel="stylesheet" href="../_lib/css/sce_relatorio/sce_relatorio_gridLTR.css" type="text/css" media="screen" />
+   <link rel="stylesheet" href="../_lib/css/sce_relatorio/sce_relatorio_error.css" type="text/css" media="screen" />
+   <link rel="stylesheet" href="../_lib/css/sce_relatorio/sce_relatorio_errorLTR.css" type="text/css" media="screen" />
+   <link rel="stylesheet" href="../_lib/css/sce_relatorio/sce_relatorio_error.css" type="text/css" media="screen" />
+   <link rel="stylesheet" href="../_lib/css/sce_relatorio/sce_relatorio_errorLTR.css" type="text/css" media="screen" />
+   <link rel="stylesheet" href="../_lib/css/sce_relatorio/sce_relatorio_tab.css" type="text/css" media="screen" />
+   <link rel="stylesheet" href="../_lib/css/sce_relatorio/sce_relatorio_tabLTR.css" type="text/css" media="screen" />
+   <link rel="stylesheet" href="../_lib/css/sce_relatorio/sce_relatorio_btngrp.css" type="text/css" media="screen" />
+   <link rel="stylesheet" href="../_lib/css/sce_relatorio/sce_relatorio_btngrpLTR.css" type="text/css" media="screen" />
+  <style type="text/css">
+  </style>
+   <link rel="stylesheet" type="text/css" href="/RelPlanejamentoVolume/RelPlanejamentoVolume_grid_ltr.css" />
+<style>
+	.scGridSubtotal, .scGridTotal, .scGridLabel {font-size:24px}
+	.scGridFieldOdd, .scGridFieldEven {border-bottom: 2px solid};
+</style>
+
+  </HEAD>
+  <body id="grid_horizontal" class="scGridPage sc-app-grid"  style="">
+  
+   <form name="F3" method="post" 
+                     action="RelPlanejamentoVolume.php" 
+                     target="_self" style="display: none"> 
+    <input type="hidden" name="nmgp_chave" value=""/>
+    <input type="hidden" name="nmgp_opcao" value=""/>
+    <input type="hidden" name="nmgp_ordem" value=""/>
+    <input type="hidden" name="SC_lig_apl_orig" value="RelPlanejamentoVolume"/>
+    <input type="hidden" name="nmgp_parm_acum" value=""/>
+    <input type="hidden" name="nmgp_quant_linhas" value=""/>
+    <input type="hidden" name="nmgp_url_saida" value=""/>
+    <input type="hidden" name="nmgp_parms" value=""/>
+    <input type="hidden" name="nmgp_tipo_pdf" value=""/>
+    <input type="hidden" name="nmgp_outra_jan" value=""/>
+    <input type="hidden" name="nmgp_orig_pesq" value=""/>
+    <input type="hidden" name="SC_module_export" value=""/>
+    <input type="hidden" name="script_case_init" value="2950"/> 
+   </form> 
+   <form name="F4" method="post" 
+                     action="RelPlanejamentoVolume.php" 
+                     target="_self" style="display: none"> 
+    <input type="hidden" name="nmgp_opcao" value="rec"/>
+    <input type="hidden" name="rec" value=""/>
+    <input type="hidden" name="nm_call_php" value=""/>
+    <input type="hidden" name="script_case_init" value="2950"/> 
+   </form> 
+   <form name="F5" method="post" 
+                     action="RelPlanejamentoVolume_pesq.class.php" 
+                     target="_self" style="display: none"> 
+    <input type="hidden" name="script_case_init" value="2950"/> 
+   </form> 
+   <form name="F6" method="post" 
+                     action="RelPlanejamentoVolume.php" 
+                     target="_self" style="display: none"> 
+    <input type="hidden" name="script_case_init" value="2950"/> 
+   </form> 
+   <form name="Fprint" method="post" 
+                     action="RelPlanejamentoVolume_iframe_prt.php" 
+                     target="jan_print" style="display: none"> 
+    <input type="hidden" name="path_botoes" value="/_lib/img"/> 
+    <input type="hidden" name="opcao" value="print"/>
+    <input type="hidden" name="nmgp_opcao" value="print"/>
+    <input type="hidden" name="tp_print" value="RC"/>
+    <input type="hidden" name="cor_print" value="PB"/>
+    <input type="hidden" name="nmgp_opcao" value="print"/>
+    <input type="hidden" name="nmgp_tipo_print" value="RC"/>
+    <input type="hidden" name="nmgp_cor_print" value="PB"/>
+    <input type="hidden" name="SC_module_export" value=""/>
+    <input type="hidden" name="nmgp_password" value=""/>
+    <input type="hidden" name="script_case_init" value="2950"/> 
+   </form> 
+   <form name="Fexport" method="post" 
+                     action="RelPlanejamentoVolume.php" 
+                     target="_self" style="display: none"> 
+    <input type="hidden" name="nmgp_opcao" value=""/>
+    <input type="hidden" name="nmgp_tp_xls" value=""/>
+    <input type="hidden" name="nmgp_tot_xls" value=""/>
+    <input type="hidden" name="SC_module_export" value=""/>
+    <input type="hidden" name="nm_delim_line" value=""/>
+    <input type="hidden" name="nm_delim_col" value=""/>
+    <input type="hidden" name="nm_delim_dados" value=""/>
+    <input type="hidden" name="nm_label_csv" value=""/>
+    <input type="hidden" name="nm_xml_tag" value=""/>
+    <input type="hidden" name="nm_xml_label" value=""/>
+    <input type="hidden" name="nm_json_format" value=""/>
+    <input type="hidden" name="nm_json_label" value=""/>
+    <input type="hidden" name="nmgp_password" value=""/>
+    <input type="hidden" name="script_case_init" value="2950"/> 
+   </form> 
+  <form name="Fdoc_word" method="post" 
+        action="RelPlanejamentoVolume.php" 
+        target="_blank"> 
+    <input type="hidden" name="nmgp_opcao" value="doc_word"/> 
+    <input type="hidden" name="nmgp_cor_word" value="AM"/> 
+    <input type="hidden" name="SC_module_export" value=""/>
+    <input type="hidden" name="nmgp_password" value=""/>
+    <input type="hidden" name="nmgp_navegator_print" value=""/> 
+    <input type="hidden" name="script_case_init" value="2950"/> 
+  </form> 
+  <form name="Fpdf" method="post" target="_self">
+    <input type="hidden" name="nmgp_opcao" value=""/> 
+    <input type="hidden" name="nmgp_parms" value=""/> 
+    <input type="hidden" name="sc_tp_pdf" value=""/> 
+    <input type="hidden" name="sc_parms_pdf" value=""/> 
+    <input type="hidden" name="nmgp_parms_pdf" value=""/> 
+    <input type="hidden" name="sc_create_charts" value=""/> 
+    <input type="hidden" name="sc_graf_pdf" value=""/> 
+    <input type="hidden" name="nmgp_graf_pdf" value=""/> 
+    <input type="hidden" name="chart_level" value=""/> 
+    <input type="hidden" name="page_break_pdf" value=""/> 
+    <input type="hidden" name="SC_module_export" value=""/> 
+    <input type="hidden" name="use_pass_pdf" value=""/> 
+    <input type="hidden" name="pdf_all_cab" value=""/> 
+    <input type="hidden" name="pdf_all_label" value=""/> 
+    <input type="hidden" name="pdf_label_group" value=""/> 
+    <input type="hidden" name="pdf_zip" value=""/> 
+    <input type="hidden" name="script_case_init" value=""/> 
+    <input type="hidden" name="script_case_session" value=""/> 
+  </form> 
+   <script type="text/javascript">
+    document.Fdoc_word.nmgp_navegator_print.value = navigator.appName;
+   function nm_gp_word_conf(cor, SC_module_export, password, ajax, str_type, bol_param)
+   {
+       if ("S" == ajax)
+       {
+           $('#TB_window').remove();
+           $('body').append("<div id='TB_window'></div>");
+               nm_submit_modal("/RelPlanejamentoVolume/RelPlanejamentoVolume_export_email.php?script_case_init=2950&path_img=/_lib/img&path_btn=/_lib/img&sType="+ str_type +"&sAdd=__E__nmgp_cor_word=" + cor + "__E__SC_module_export=" + SC_module_export + "__E__nmgp_password=" + password + "&KeepThis=true&TB_iframe=true&modal=true", bol_param);
+       }
+       else
+       {
+           document.Fdoc_word.nmgp_cor_word.value = cor;
+           document.Fdoc_word.nmgp_password.value = password;
+           document.Fdoc_word.SC_module_export.value = SC_module_export;
+           document.Fdoc_word.submit();
+       }
+   }
+   var obj_tr      = "";
+   var css_tr      = "";
+   var field_over  = 0;
+   var field_click = 0;
+   function over_tr(obj, class_obj)
+   {
+       if (field_over != 1)
+       {
+           return;
+       }
+       if (obj_tr == obj)
+       {
+           return;
+       }
+       obj.className = 'scGridFieldOver';
+   }
+   function out_tr(obj, class_obj)
+   {
+       if (field_over != 1)
+       {
+           return;
+       }
+       if (obj_tr == obj)
+       {
+           return;
+       }
+       obj.className = class_obj;
+   }
+   function click_tr(obj, class_obj)
+   {
+       if (field_click != 1)
+       {
+           return;
+       }
+       if (obj_tr != "")
+       {
+           obj_tr.className = css_tr;
+       }
+       css_tr        = class_obj;
+       if (obj_tr == obj)
+       {
+           obj_tr     = '';
+           return;
+       }
+       obj_tr        = obj;
+       css_tr        = class_obj;
+       obj.className = 'scGridFieldClick';
+   }
+   nm_gp_ini = "ini";
+   nm_gp_rec_ini = "0";
+   nm_gp_rec_fim = "3";
+   function nm_gp_submit_rec(campo) 
+   { 
+      if (nm_gp_ini == "ini" && (campo == "ini" || campo == nm_gp_rec_ini)) 
+      { 
+          return; 
+      } 
+      if (nm_gp_fim == "fim" && (campo == "fim" || campo == nm_gp_rec_fim)) 
+      { 
+          return; 
+      } 
+      nm_gp_submit_ajax("rec", campo); 
+   } 
+   function nm_gp_open_qsearch_div(pos)
+   {
+        if (typeof nm_gp_open_qsearch_div_mobile == 'function') {
+            return nm_gp_open_qsearch_div_mobile(pos);
+        }
+        if($('#SC_fast_search_dropdown_' + pos).hasClass('fa-caret-down'))
+        {
+            var positioningV = 'top';
+            var positioningH = 'left';
+            if (pos == 'bot') {
+                positioningV = 'bottom';
+            }
+            if ($('#quicksearchph_' + pos).offset().left + $('#id_qs_div_' + pos).width() > $(document).width()) {
+                positioningH = 'right';
+            }
+            $('#id_qs_div_' + pos).css(positioningV, $('#quicksearchph_' + pos).outerHeight());
+            $('#id_qs_div_' + pos).css(positioningH, '0px');
+            $('#SC_fast_search_dropdown_' + pos).removeClass('fa-caret-down').addClass('fa-caret-up');
+            nm_gp_open_qsearch_div_store_temp(pos);
+        }
+        else
+        {
+            $('#SC_fast_search_dropdown_' + pos).removeClass('fa-caret-up').addClass('fa-caret-down');
+        }
+        $('#id_qs_div_' + pos).toggle();
+   }
+   var tmp_qs_arr_fields = [], tmp_qs_arr_cond = "";
+   function nm_gp_open_qsearch_div_store_temp(pos)
+   {
+        tmp_qs_arr_fields = [], tmp_qs_str_cond = "";
+        if($('#fast_search_f0_' + pos).prop('type') == 'select-multiple')
+        {
+            tmp_qs_arr_fields = $('#fast_search_f0_' + pos).val();
+        }
+        else
+        {
+            tmp_qs_arr_fields.push($('#fast_search_f0_' + pos).val());
+        }
+        tmp_qs_str_cond = $('#cond_fast_search_f0_' + pos).val();
+   }
+   function nm_gp_cancel_qsearch_div_store_temp(pos)
+   {
+        $('#fast_search_f0_' + pos).val('');
+        $("#fast_search_f0_" + pos + " option").prop('selected', false);
+        for(it=0; it<tmp_qs_arr_fields.length; it++)
+        {
+            $("#fast_search_f0_" + pos + " option[value='"+ tmp_qs_arr_fields[it] +"']").prop('selected', true);
+        }
+        $("#fast_search_f0_" + pos).change();
+        tmp_qs_arr_fields = [];
+        $('#cond_fast_search_f0_' + pos).val(tmp_qs_str_cond);
+        $('#cond_fast_search_f0_' + pos).change();
+        tmp_qs_str_cond = "";
+        nm_gp_open_qsearch_div(pos);
+   }
+   function nm_gp_submit_qsearch(pos) 
+   { 
+       var out_qsearch = "";
+       var ver_ch = eval('change_fast_' + pos);
+       if (document.getElementById('SC_fast_search_' + pos).value == '' && ver_ch == '')
+       { 
+           scJs_alert("Você precisa inserir algum valor para pesquisar");
+           document.getElementById('SC_fast_search_' + pos).focus();
+           return false;
+       } 
+       if (document.getElementById('SC_fast_search_' + pos).value == '__Clear_Fast__')
+       { 
+           document.getElementById('SC_fast_search_' + pos).value = '';
+       } 
+       obj = document.getElementById('fast_search_f0_' + pos);
+       if (!obj.length)
+       {
+           out_qsearch = obj.options[obj.selectedIndex].value;
+       }
+       else
+       {
+           for (iCheck = 0; iCheck < obj.length; iCheck++)
+           {
+               if (obj.options[iCheck].selected)
+               {
+                   out_qsearch += (out_qsearch != "") ? "_VLS_" : "";
+                   out_qsearch += obj.options[iCheck].value;
+               }
+           }
+       }
+       out_qsearch += "_SCQS_" + $('#cond_fast_search_f0_' + pos).val();
+       out_qsearch += "_SCQS_" + document.getElementById('SC_fast_search_' + pos).value;
+       out_qsearch = out_qsearch.replace(/[+]/g, "__NM_PLUS__");
+       out_qsearch = out_qsearch.replace(/[&]/g, "__NM_AMP__");
+       out_qsearch = out_qsearch.replace(/[%]/g, "__NM_PRC__");
+       ajax_navigate('fast_search', out_qsearch); 
+   } 
+   function nm_gp_submit_ajax(opc, parm) 
+   { 
+      return ajax_navigate(opc, parm); 
+   } 
+   function nm_gp_submit2(campo) 
+   { 
+      nm_gp_submit_ajax("ordem", campo); 
+   } 
+   function nm_gp_submit3(parms, parm_acum, opc, ancor) 
+   { 
+      document.F3.target               = "_self"; 
+      document.F3.nmgp_parms.value     = parms ;
+      document.F3.nmgp_parm_acum.value = parm_acum ;
+      document.F3.nmgp_opcao.value     = opc ;
+      document.F3.nmgp_url_saida.value = "";
+      document.F3.action               = "RelPlanejamentoVolume.php"  ;
+      if (ancor != null) {
+         ajax_save_ancor("F3", ancor);
+      } else {
+          document.F3.submit() ;
+      } 
+   } 
+   function nm_open_export(arq_export) 
+   { 
+      window.location = arq_export;
+   } 
+   function nm_submit_modal(parms, t_parent) 
+   { 
+      if (t_parent == 'S' && typeof parent.tb_show == 'function')
+      { 
+           parent.tb_show('', parms, '');
+      } 
+      else
+      { 
+         tb_show('', parms, '');
+      } 
+   } 
+   function nm_move(tipo) 
+   { 
+      document.F6.target = "_self"; 
+      document.F6.submit() ;
+      return;
+   } 
+   function nm_gp_move(x, y, z, p, g, crt, ajax, chart_level, page_break_pdf, SC_module_export, use_pass_pdf, pdf_all_cab, pdf_all_label, pdf_label_group, pdf_zip) 
+   { 
+       document.F3.action           = "RelPlanejamentoVolume.php"  ;
+       document.F3.nmgp_parms.value = "SC_null" ;
+       document.F3.nmgp_orig_pesq.value = "" ;
+       document.F3.nmgp_url_saida.value = "" ;
+       document.F3.nmgp_opcao.value = x; 
+       document.F3.nmgp_outra_jan.value = "" ;
+       document.F3.target = "_self"; 
+       if (y == 1) 
+       {
+           document.F3.target = "_blank"; 
+       }
+       if ("busca" == x)
+       {
+           document.F3.nmgp_orig_pesq.value = z; 
+           z = '';
+       }
+       if (z != null && z != '') 
+       { 
+           document.F3.nmgp_tipo_pdf.value = z; 
+       } 
+       if ("xls" == x)
+       {
+           document.F3.SC_module_export.value = z;
+       }
+       if ("xml" == x)
+       {
+           document.F3.SC_module_export.value = z;
+       }
+       if ("pdf" == x)
+       {
+           document.Fpdf.nmgp_opcao.value = "pdf";
+           document.Fpdf.nmgp_parms.value = "@SC_par@2950@SC_par@RelPlanejamentoVolume@SC_par@fb30ab21451cb9510e8607be9e09c210";
+           document.Fpdf.sc_tp_pdf.value = z;
+           document.Fpdf.sc_parms_pdf.value = p;
+           document.Fpdf.nmgp_parms_pdf.value = p;
+           document.Fpdf.sc_create_charts.value = crt;
+           document.Fpdf.sc_graf_pdf.value = g;
+           document.Fpdf.nmgp_graf_pdf.value = g;
+           document.Fpdf.chart_level.value = chart_level;
+           document.Fpdf.page_break_pdf.value = page_break_pdf;
+           document.Fpdf.SC_module_export.value = SC_module_export;
+           document.Fpdf.use_pass_pdf.value = use_pass_pdf;
+           document.Fpdf.pdf_all_cab.value = pdf_all_cab;
+           document.Fpdf.pdf_all_label.value = pdf_all_label;
+           document.Fpdf.pdf_label_group.value = pdf_label_group;
+           document.Fpdf.pdf_zip.value = pdf_zip;
+           document.Fpdf.script_case_init.value = "2950";
+           document.Fpdf.script_case_session.value = "etb1t9cf95u2d53vrfbot93hiv";
+           if ("S" == ajax)
+           {
+               $('#TB_window').remove();
+               $('body').append("<div id='TB_window'></div>");
+               nm_submit_modal("/RelPlanejamentoVolume/RelPlanejamentoVolume_export_email.php?script_case_init=2950&path_img=/_lib/img&path_btn=/_lib/img&sType=pdf&sAdd=__E__nmgp_tipo_pdf=" + z + "__E__sc_parms_pdf=" + p + "__E__sc_create_charts=" + crt + "__E__sc_graf_pdf=" + g + "__E__chart_level=" + chart_level + "__E__page_break_pdf=" + page_break_pdf + "__E__SC_module_export=" + SC_module_export + "__E__use_pass_pdf=" + use_pass_pdf + "__E__pdf_all_cab=" + pdf_all_cab + "__E__pdf_all_label=" +  pdf_all_label + "__E__pdf_label_group=" +  pdf_label_group + "__E__pdf_zip=" +  pdf_zip + "&nm_opc=pdf&KeepThis=true&TB_iframe=true&modal=true", '');
+           }
+           else
+           {
+               document.Fpdf.target = "_blank"; 
+               document.Fpdf.action="RelPlanejamentoVolume.php";
+               document.Fpdf.nmgp_parms.value = "";
+               document.Fpdf.page_break_pdf.value = "_NO_";
+               document.Fpdf.submit();
+           }
+       }
+       else
+       {
+           if ((x == 'igual' || x == 'edit') && NM_ancor_ult_lig != "")
+           {
+                ajax_save_ancor("F3", NM_ancor_ult_lig);
+                NM_ancor_ult_lig = "";
+            } else {
+                document.F3.submit() ;
+            } 
+       }
+   } 
+   function nm_gp_print(SC_module_export)
+   {
+       document.Fprint.SC_module_export.value = SC_module_export;
+       document.Fprint.nmgp_password.value = "n";
+       window.open('','jan_print','location=no,menubar=no,resizable,scrollbars,status=no,toolbar=no');
+        document.Fprint.submit() ;
+   }
+   function nm_gp_xls_conf(tp_xls, SC_module_export, password, tot_xls, ajax, str_type, bol_param)
+   {
+       if ("S" == ajax)
+       {
+           $('#TB_window').remove();
+           $('body').append("<div id='TB_window'></div>");
+               nm_submit_modal("/RelPlanejamentoVolume/RelPlanejamentoVolume_export_email.php?script_case_init=2950&path_img=/_lib/img&path_btn=/_lib/img&sType=" + str_type +"&sAdd=__E__SC_module_export=" + SC_module_export + "__E__nmgp_tp_xls=" + tp_xls + "__E__nmgp_tot_xls=" + tot_xls + "__E__nmgp_password=" + password + "&KeepThis=true&TB_iframe=true&modal=true", bol_param);
+       }
+       else
+       {
+           document.Fexport.nmgp_opcao.value = "xls";
+           document.Fexport.nmgp_tp_xls.value = tp_xls;
+           document.Fexport.nmgp_tot_xls.value = tot_xls;
+           document.Fexport.nmgp_password.value = password;
+           document.Fexport.SC_module_export.value = SC_module_export;
+           document.Fexport.target = "_blank"; 
+           document.Fexport.submit() ;
+       }
+   }
+   function nm_gp_csv_conf(delim_line, delim_col, delim_dados, label_csv, SC_module_export, password, ajax, str_type, bol_param)
+   {
+       if ("S" == ajax)
+       {
+           $('#TB_window').remove();
+           $('body').append("<div id='TB_window'></div>");
+               nm_submit_modal("/RelPlanejamentoVolume/RelPlanejamentoVolume_export_email.php?script_case_init=2950&path_img=/_lib/img&path_btn=/_lib/img&sType=" + str_type +"&sAdd=__E__nm_delim_line=" + delim_line + "__E__nm_delim_col=" + delim_col + "__E__nm_delim_dados=" + delim_dados + "__E__nm_label_csv=" + label_csv + "&KeepThis=true&TB_iframe=true&modal=true", bol_param);
+       }
+       else
+       {
+           document.Fexport.nmgp_opcao.value = "csv";
+           document.Fexport.nm_delim_line.value = delim_line;
+           document.Fexport.nm_delim_col.value = delim_col;
+           document.Fexport.nm_delim_dados.value = delim_dados;
+           document.Fexport.nm_label_csv.value = label_csv;
+           document.Fexport.nmgp_password.value = password;
+           document.Fexport.SC_module_export.value = SC_module_export;
+           document.Fexport.target = "_blank"; 
+           document.Fexport.submit() ;
+       }
+   }
+   function nm_gp_xml_conf(xml_tag, xml_label, SC_module_export, password, ajax, str_type, bol_param)
+   {
+       if ("S" == ajax)
+       {
+           $('#TB_window').remove();
+           $('body').append("<div id='TB_window'></div>");
+               nm_submit_modal("/RelPlanejamentoVolume/RelPlanejamentoVolume_export_email.php?script_case_init=2950&path_img=/_lib/img&path_btn=/_lib/img&sType=" + str_type +"&sAdd=__E__nm_xml_tag=" + xml_tag + "__E__nm_xml_label=" + xml_label + "&KeepThis=true&TB_iframe=true&modal=true", bol_param);
+       }
+       else
+       {
+           document.Fexport.nmgp_opcao.value   = "xml";
+           document.Fexport.nm_xml_tag.value   = xml_tag;
+           document.Fexport.nm_xml_label.value = xml_label;
+           document.Fexport.nmgp_password.value = password;
+           document.Fexport.SC_module_export.value = SC_module_export;
+           document.Fexport.target = "_blank"; 
+           document.Fexport.submit() ;
+       }
+   }
+   function nm_gp_json_conf(json_format, json_label, SC_module_export, password, ajax, str_type, bol_param)
+   {
+       if ("S" == ajax)
+       {
+           $('#TB_window').remove();
+           $('body').append("<div id='TB_window'></div>");
+               nm_submit_modal("/RelPlanejamentoVolume/RelPlanejamentoVolume_export_email.php?script_case_init=2950&path_img=/_lib/img&path_btn=/_lib/img&sType=" + str_type +"&sAdd=__E__nm_json_format=" + json_format + "__E__nm_json_label=" + json_label + "&KeepThis=true&TB_iframe=true&modal=true", bol_param);
+       }
+       else
+       {
+           document.Fexport.nmgp_opcao.value       = "json";
+           document.Fexport.nm_json_format.value   = json_format;
+           document.Fexport.nm_json_label.value    = json_label;
+           document.Fexport.nmgp_password.value    = password;
+           document.Fexport.SC_module_export.value = SC_module_export;
+           document.Fexport.action = "RelPlanejamentoVolume_export_ctrl.php";
+           document.Fexport.submit() ;
+       }
+   }
+   function nm_gp_rtf_conf()
+   {
+       document.Fexport.nmgp_opcao.value   = "rtf";
+       document.Fexport.action = "RelPlanejamentoVolume_export_ctrl.php";
+       document.Fexport.submit() ;
+   }
+   nm_img = new Image();
+   function nm_mostra_img(imagem, altura, largura)
+   {
+       tb_show("", imagem, "");
+   }
+   function nm_mostra_doc(campo1, campo2)
+   {
+       NovaJanela = window.open (campo2 + "?nmgp_parms=" + campo1, "_self", "resizable");
+   }
+   function nm_escreve_window()
+   {
+      document.F5.action = "RelPlanejamentoVolume_fim.php";
+      document.F5.submit();
+   }
+   function nm_open_popup(parms)
+   {
+       NovaJanela = window.open (parms, '', 'resizable, scrollbars');
+   }
+   </script>
+   <TABLE id="main_table_grid" cellspacing=0 cellpadding=0 align="center" valign="top" >
+     <TR>
+       <TD>
+       <div class="scGridBorder" style="">
+  <div id="id_div_process" style="display: none; margin: 10px; whitespace: nowrap" class="scFormProcessFixed"><span class="scFormProcess"><img border="0" src="/_lib/img/scriptcase__NM__ajax_load.gif" align="absmiddle" />&nbsp;Processando Aguarde...</span></div>
+  <div id="id_div_process_block" style="display: none; margin: 10px; whitespace: nowrap"><span class="scFormProcess"><img border="0" src="/_lib/img/scriptcase__NM__ajax_load.gif" align="absmiddle" />&nbsp;Processando Aguarde...</span></div>
+  <div id="id_fatal_error" class="scGridLabel" style="display: none; position: absolute"></div>
+       <TABLE width='100%' cellspacing=0 cellpadding=0>
+ <TR id="sc_grid_head">
+  <TD class="scGridTabelaTd scGridPage" style="vertical-align: top">
+<style>
+	html{
+		width: 100%;	
+	}
+	.logo{
+		width:18%;
+		display:inline-block;
+		float:left;
+		
+	}
+	.titulo{
+		//margin-left:5%;
+		width:82%;inline-block;	
+		float:left;	
+		font-size:24px;	
+		font-style:italic;	
+		text-align:left;	
+		vertical-align:top;
+		color:#000;
+	}
+	.conteudoCab{
+		width:1200px;
+		font-size:20px;
+	}
+	
+</style>
+<div class='conteudoCab'>	
+	<div>
+		<div style='display:inline-block;width:100%;'>
+			<div class='logo'>
+				   <IMG SRC="/_lib/img/grp__NM__bg__NM__sce-logo.png" BORDER="0"/>
+			</div>
+			<div class='titulo'>
+				Sindicato dos Conferentes de Carga e Descarga nos Portos do Est.Espirito Santo
+			</div>
+			<div>
+				<h1 style='font-size:24px;margin-left:45%'><b>Emitido Em 10/12/2026 as 21:51:43</b></h1>
+			</div>
+		</div>
+	</div>
+	<div style='width: 101%'>
+		<div class='cab' style='float: left; width: 33%'>
+			Navio: <br>
+				<b>ETHRA GOLD&nbsp;</b>
+		</div>
+		<div class='cab' style='float: left; width: 33%;'>
+			OP: <br>
+				<b>MULTILIFT&nbsp;</b>
+		</div>
+		<div class='cab' style='float: left; width: 33%'>
+			Berço: <br>
+				<b>VIX202 - Capuaba&nbsp;</b>
+		</div>
+	</div>
 </div>
- </td>
- </tr>
- <tr>
- <td id="sc_grid_content" style="padding: 0px;" colspan="1">
- <table width="100%" cellspacing="0" cellpadding="0">
- <tbody><tr style="display: none">
- <td>
- <form id="id_F0_top" name="F0_top" method="post" action="RelPlanejamentoVolume.php" target="_self"> 
- <input type="text" id="id_sc_truta_f0_top" name="sc_truta_f0_top" value=""> 
- <input type="hidden" id="script_init_f0_top" name="script_case_init" value="8152"> 
- <input type="hidden" id="opcao_f0_top" name="nmgp_opcao" value="muda_qt_linhas"> 
- <input type="hidden" name="nmgp_idioma" value=""> 
- </form></td></tr><tr id="sc_grid_toobar_top_tr">
- <td id="sc_grid_toobar_top" class="scGridTabelaTd" valign="top"> 
- <table id="sc_grid_toobar_top_table" class="scGridToolbar" style="padding: 0px; border-spacing: 0px; border-width: 0px; vertical-align: top;" width="100%" valign="top">
- <tbody><tr class="scGridToolbarPadding_tr"> 
- <td class="scGridToolbarPadding" nowrap="" valign="middle" align="left" width="33%"> 
- </td> 
- <td class="scGridToolbarPadding" nowrap="" valign="middle" align="center" width="33%"> 
- <a id="sai_top" onclick="document.F5.action='RelPlanejamentoVolume_fim.php'; document.F5.submit();; return false;" class="scButton_default " title="Sair da página" style="vertical-align: middle; display:inline-block;" data-element-display="inline-block"><img src="/_lib/img/sys__NM__nm_Codesa2013_bsair.gif" id="id_img_sai_top" align="absmiddle" border="0">
+  </TD>
+ </TR>
+                  <TR>
+                  <TD id='sc_grid_content' style='padding: 0px;' colspan=1>
+    <table width='100%' cellspacing=0 cellpadding=0>
+      <tr style="display: none">
+      <td>
+      <form id="id_F0_top" name="F0_top" method="post" action="RelPlanejamentoVolume.php" target="_self"> 
+      <input type="text" id="id_sc_truta_f0_top" name="sc_truta_f0_top" value=""/> 
+      <input type="hidden" id="script_init_f0_top" name="script_case_init" value="2950"/> 
+      <input type="hidden" id="opcao_f0_top" name="nmgp_opcao" value="muda_qt_linhas"/> 
+      <input type="hidden" name="nmgp_idioma" value=""/> 
+      </td></tr><tr id="sc_grid_toobar_top_tr">
+       <td id="sc_grid_toobar_top"  class="scGridTabelaTd" valign="top"> 
+        <table id="sc_grid_toobar_top_table" class="scGridToolbar" style="padding: 0px; border-spacing: 0px; border-width: 0px; vertical-align: top;" width="100%" valign="top">
+         <tr class="scGridToolbarPadding_tr"> 
+          <td class="scGridToolbarPadding" nowrap valign="middle" align="left" width="33%"> 
+         </td> 
+          <td class="scGridToolbarPadding" nowrap valign="middle" align="center" width="33%"> 
+           <a  id="sai_top" onClick="document.F5.action='RelPlanejamentoVolume_fim.php'; document.F5.submit();; return false;" class="scButton_default " title="Sair da página" style="vertical-align: middle; display:inline-block;" data-element-display="inline-block"><img src="/_lib/img/sys__NM__nm_Codesa2013_bsair.gif"  id="id_img_sai_top" align='absmiddle' border='0'>
 </a>
- </td> 
- <td class="scGridToolbarPadding" nowrap="" valign="middle" align="right" width="33%"> 
- <select class="css_toolbar_obj" style="vertical-align: middle;" name="nmgp_idioma_x" onchange="document.F0_top.nmgp_opcao.value='change_lang'; sc_ind = this.selectedIndex; document.F0_top.nmgp_idioma.value=this.options[sc_ind].value; document.F0_top.submit(); return false">
- <option value="en_us;en_us">English - Inglês (Estados Unidos)</option>
- <option value="pt_br;pt_br" selected="">Portuguese/Português (Brasil) - Português (Brasil)</option>
- </select>
- <a id="pdf_top" onclick="tb_show('', '/RelPlanejamentoVolume/RelPlanejamentoVolume_config_pdf.php?nm_opc=pdf&amp;nm_target=1&amp;nm_cor=cor&amp;papel=8&amp;lpapel=0&amp;apapel=0&amp;orientacao=1&amp;bookmarks=2&amp;largura=1200&amp;conf_larg=S&amp;conf_fonte=10&amp;grafico=XX&amp;sc_ver_93=s&amp;nm_tem_gb=s&amp;nm_res_cons=n&amp;nm_ini_pdf_res=grid&amp;nm_all_modules=grid&amp;nm_label_group=S&amp;nm_all_cab=N&amp;nm_all_label=N&amp;nm_orient_grid=2&amp;password=n&amp;summary_export_columns=N&amp;pdf_zip=N&amp;origem=cons&amp;language=pt_br&amp;conf_socor=S&amp;script_case_init=8152&amp;app_name=RelPlanejamentoVolume&amp;KeepThis=true&amp;TB_iframe=true&amp;modal=true')" class="thickbox scButton_default " title="Gerar PDF" style="vertical-align: middle; display:inline-block;" data-element-display="inline-block"><img src="/_lib/img/sys__NM__nm_Codesa2013_bpdf.gif" id="id_img_pdf_top" align="absmiddle" border="0">
+ 
+         </td> 
+          <td class="scGridToolbarPadding" nowrap valign="middle" align="right" width="33%"> 
+          <select class="css_toolbar_obj" style="vertical-align: middle;" name="nmgp_idioma_x" onChange="document.F0_top.nmgp_opcao.value='change_lang'; sc_ind = this.selectedIndex; document.F0_top.nmgp_idioma.value=this.options[sc_ind].value; document.F0_top.submit(); return false">
+           <option value="en_us&#059;en_us">English - Inglês (Estados Unidos)</option>
+           <option value="pt_br&#059;pt_br" selected>Portuguese/Português (Brasil) - Português (Brasil)</option>
+          </select>
+           <a  id="pdf_top" onClick="tb_show('', '/RelPlanejamentoVolume/RelPlanejamentoVolume_config_pdf.php?nm_opc=pdf&nm_target=1&nm_cor=cor&papel=8&lpapel=0&apapel=0&orientacao=1&bookmarks=2&largura=1200&conf_larg=S&conf_fonte=10&grafico=XX&sc_ver_93=s&nm_tem_gb=s&nm_res_cons=n&nm_ini_pdf_res=grid&nm_all_modules=grid&nm_label_group=S&nm_all_cab=N&nm_all_label=N&nm_orient_grid=2&password=n&summary_export_columns=N&pdf_zip=N&origem=cons&language=pt_br&conf_socor=S&script_case_init=2950&app_name=RelPlanejamentoVolume&KeepThis=true&TB_iframe=true&modal=true')"  class="thickbox scButton_default " title="Gerar PDF" style="vertical-align: middle; display:inline-block;" data-element-display="inline-block"><img src="/_lib/img/sys__NM__nm_Codesa2013_bpdf.gif"  id="id_img_pdf_top" align='absmiddle' border='0'>
 </a>
- <a id="xls_top" onclick="nm_gp_move('xls', '1', 'grid');; return false;" class="scButton_default " title="Gerar Excel (Excel, BrOffice)" style="vertical-align: middle; display:inline-block;" data-element-display="inline-block"><img src="/_lib/img/sys__NM__nm_Codesa2013_bexcel.gif" id="id_img_xls_top" align="absmiddle" border="0">
+ 
+           <a  id="xls_top" onClick="nm_gp_move('xls', '1', 'grid');; return false;" class="scButton_default " title="Gerar Excel (Excel, BrOffice)" style="vertical-align: middle; display:inline-block;" data-element-display="inline-block"><img src="/_lib/img/sys__NM__nm_Codesa2013_bexcel.gif"  id="id_img_xls_top" align='absmiddle' border='0'>
 </a>
- <a id="print_top" onclick="nm_gp_print('');; return false;" class="scButton_default " title="Imprimir" style="vertical-align: middle; display:inline-block;" data-element-display="inline-block"><img src="/_lib/img/sys__NM__nm_Codesa2013_bprint.gif" id="id_img_print_top" align="absmiddle" border="0">
+ 
+           <a  id="print_top" onClick="nm_gp_print('');; return false;" class="scButton_default " title="Imprimir" style="vertical-align: middle; display:inline-block;" data-element-display="inline-block"><img src="/_lib/img/sys__NM__nm_Codesa2013_bprint.gif"  id="id_img_print_top" align='absmiddle' border='0'>
 </a>
- </td> 
- </tr> 
- </tbody></table> 
- </td> 
- </tr> 
- <tr style="display: none">
- <td> 
- </td> 
- </tr> 
- <tr id="sc_id_save_grid_placeholder_top" style="display: none">
- <td>
- </td>
- </tr>
- <tr id="sc_id_groupby_placeholder_top" style="display: none">
- <td>
- </td>
- </tr>
- <tr id="sc_id_sel_campos_placeholder_top" style="display: none">
- <td>
- </td>
- </tr>
- <tr id="sc_id_export_email_placeholder_top" style="display: none">
- <td>
- </td>
- </tr>
- <tr id="sc_id_order_campos_placeholder_top" style="display: none">
- <td>
- </td>
- </tr>
- <tr> 
- <td id="sc_grid_body" class="scGridTabelaTd" style="vertical-align: top;text-align: center;">
- <table class="scGridTabela" id="sc-ui-grid-body-0573adda" align="center" width="100%">
- <tbody><tr id="tit_RelPlanejamentoVolume__SCCS__1" align="center" class="scGridLabel sc-ui-grid-header-row sc-ui-grid-header-row-RelPlanejamentoVolume-1">
- <td class="scGridBlockBg" style="width: 3px; display:none;">&nbsp;</td>
- <td class="scGridLabelFont css_porao_label" style="">
+ 
+         </td> 
+        </tr> 
+       </table> 
+      </td> 
+     </tr> 
+      <tr style="display: none">
+      <td> 
+     </form> 
+      </td> 
+     </tr> 
+     <tr id="sc_id_save_grid_placeholder_top" style="display: none">
+      <td>
+      </td>
+     </tr>
+     <tr id="sc_id_groupby_placeholder_top" style="display: none">
+      <td>
+      </td>
+     </tr>
+     <tr id="sc_id_sel_campos_placeholder_top" style="display: none">
+      <td>
+      </td>
+     </tr>
+     <tr id="sc_id_export_email_placeholder_top" style="display: none">
+      <td>
+      </td>
+     </tr>
+     <tr id="sc_id_order_campos_placeholder_top" style="display: none">
+      <td>
+      </td>
+     </tr>
+    <TR> 
+  <TD id="sc_grid_body" class="scGridTabelaTd" style="vertical-align: top;text-align: center;">
+   <TABLE class="scGridTabela" id="sc-ui-grid-body-0573adda" align="center"  id="apl_RelPlanejamentoVolume#?#1" width="100%">
+    <TR id="tit_RelPlanejamentoVolume__SCCS__1" align="center" class="scGridLabel sc-ui-grid-header-row sc-ui-grid-header-row-RelPlanejamentoVolume-1">
+     <TD class="scGridBlockBg" style="width: 3px; display:none;"  style="" >&nbsp;</TD>
+     <TD class="scGridLabelFont css_porao_label"  style="" >
 <div style="display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: baseline"><div style="flex-grow: 1">Porão</div><div style="display: flex; flex-wrap: nowrap; align-items: baseline"></div></div>
-</td>
- <td class="scGridLabelFont css_rcarga_label" style="">
+</TD>
+     <TD class="scGridLabelFont css_rcarga_label"  style="" >
 <div style="display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: baseline"><div style="flex-grow: 1">Id</div><div style="display: flex; flex-wrap: nowrap; align-items: baseline"></div></div>
-</td>
- <td class="scGridLabelFont css_porto_label" style="">
+</TD>
+     <TD class="scGridLabelFont css_porto_label"  style="" >
 <div style="display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: baseline"><div style="flex-grow: 1">Porto</div><div style="display: flex; flex-wrap: nowrap; align-items: baseline"></div></div>
-</td>
- <td class="scGridLabelFont css_carga_label" style="">
+</TD>
+     <TD class="scGridLabelFont css_carga_label"  style="" >
 <div style="display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: baseline"><div style="flex-grow: 1">Carga</div><div style="display: flex; flex-wrap: nowrap; align-items: baseline"></div></div>
-</td>
- <td class="scGridLabelFont css_peso_label" style="">
+</TD>
+     <TD class="scGridLabelFont css_peso_label"  style="" >
 <div style="display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: baseline"><div style="flex-grow: 1">Planejamento</div><div style="display: flex; flex-wrap: nowrap; align-items: baseline"></div></div>
-</td>
- <td class="scGridLabelFont css_pesoconf_label" style="">
+</TD>
+     <TD class="scGridLabelFont css_pesoconf_label"  style="" >
 <div style="display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: baseline"><div style="flex-grow: 1">Conferido</div><div style="display: flex; flex-wrap: nowrap; align-items: baseline"></div></div>
-</td>
- <td class="scGridLabelFont css_pesosaldo_label" style="">
+</TD>
+     <TD class="scGridLabelFont css_pesosaldo_label"  style="" >
 <div style="display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: baseline"><div style="flex-grow: 1">Saldo</div><div style="display: flex; flex-wrap: nowrap; align-items: baseline"></div></div>
-</td>
-</tr>
- <tr>
- <td class="scGridBlock" style="text-align:left;" colspan="8"><table></table></td>
- </tr>
- <tr class="scGridFieldOdd" style="page-break-inside: avoid;" onmouseover="over_tr(this, 'scGridFieldOdd');" onmouseout="out_tr(this, 'scGridFieldOdd');" onclick="click_tr(this, 'scGridFieldOdd');" id="SC_ancor1">
- <td rowspan="1" class="scGridBlockBg" style="width: 3px; display:none;" nowrap="" align="" valign="" height="0px">&nbsp;</td>
- <td rowspan="1" class="scGridFieldOddFont css_porao_grid_line" style="" align="" valign="middle" height="0px"><span id="id_sc_field_porao_1">1</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_rcarga_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_rcarga_1">&nbsp;</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_porto_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_porto_1">HOUSTON</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_carga_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_carga_1">CHAPA GROSSA</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_peso_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_peso_1">4.997.000</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_pesoconf_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_pesoconf_1">1.074.676</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_pesosaldo_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_pesosaldo_1">3.922.324</span></td>
-</tr>
- <tr class="scGridSubtotal">
- <td class="scGridBlockBg" style="width: 3px; display:none;">&nbsp;</td>
- <td class="scGridSubtotalFont" style="text-align: left;" nowrap="" colspan="4"></td>
- <td class="scGridSubtotalFont css_peso_sub_tot" nowrap="">4.997.000</td>
- <td class="scGridSubtotalFont css_pesoconf_sub_tot" nowrap="">1.074.676</td>
- <td class="scGridSubtotalFont css_pesosaldo_sub_tot" nowrap="">3.922.324</td>
-</tr><tr>
+</TD>
+</TR>
+    <TR >
+     <TD class="scGridBlock" style="text-align:left;"  style="text-align: left;"  colspan="8"><table></table></TD>
+    </TR>
+    <TR  class="scGridFieldOdd"  style="page-break-inside: avoid;" onmouseover="over_tr(this, 'scGridFieldOdd');" onmouseout="out_tr(this, 'scGridFieldOdd');" onclick="click_tr(this, 'scGridFieldOdd');" id="SC_ancor1">
+     <TD rowspan="1" class="scGridBlockBg" style="width: 3px; display:none;"  style="" NOWRAP align="" valign=""   HEIGHT="0px">&nbsp;</TD>
+     <TD rowspan="1" class="scGridFieldOddFont css_porao_grid_line"  style=""  align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_porao_1">2</span></TD>
+     <TD rowspan="1" class="scGridFieldOddFont css_rcarga_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_rcarga_1">&nbsp;</span></TD>
+     <TD rowspan="1" class="scGridFieldOddFont css_porto_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_porto_1">GUAYAQUIL</span></TD>
+     <TD rowspan="1" class="scGridFieldOddFont css_carga_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_carga_1">FIO MAQUINA</span></TD>
+     <TD rowspan="1" class="scGridFieldOddFont css_peso_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_peso_1">3.737.185</span></TD>
+     <TD rowspan="1" class="scGridFieldOddFont css_pesoconf_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_pesoconf_1">3.721.762</span></TD>
+     <TD rowspan="1" class="scGridFieldOddFont css_pesosaldo_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_pesosaldo_1">15.423</span></TD>
+</TR>
+    <TR class="scGridSubtotal">
+    <TD class="scGridBlockBg" style="width: 3px; display:none;">&nbsp;</TD>
+     <TD class="scGridSubtotalFont"   style="text-align: left;"  NOWRAP colspan="4" ></TD>
+     <TD class="scGridSubtotalFont css_peso_sub_tot"  NOWRAP >3.737.185</TD>
+     <TD class="scGridSubtotalFont css_pesoconf_sub_tot"  NOWRAP >3.721.762</TD>
+     <TD class="scGridSubtotalFont css_pesosaldo_sub_tot"  NOWRAP >15.423</TD>
+<tr>
 <td class="scGridBlockSpaceBg" style="height: 20px;" colspan="8">&nbsp;</td>
 </tr>
- <tr>
- <td class="scGridBlock" style="text-align:left;" colspan="8"><table></table></td>
- </tr>
- <tr class="scGridFieldEven" style="page-break-inside: avoid;" onmouseover="over_tr(this, 'scGridFieldEven');" onmouseout="out_tr(this, 'scGridFieldEven');" onclick="click_tr(this, 'scGridFieldEven');" id="SC_ancor2">
- <td rowspan="1" class="scGridBlockBg" style="width: 3px; display:none;" nowrap="" align="" valign="" height="0px">&nbsp;</td>
- <td rowspan="1" class="scGridFieldEvenFont css_porao_grid_line" style="" align="" valign="middle" height="0px"><span id="id_sc_field_porao_2">2</span></td>
- <td rowspan="1" class="scGridFieldEvenFont css_rcarga_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_rcarga_2">&nbsp;</span></td>
- <td rowspan="1" class="scGridFieldEvenFont css_porto_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_porto_2">HOUSTON</span></td>
- <td rowspan="1" class="scGridFieldEvenFont css_carga_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_carga_2">CHAPA GROSSA</span></td>
- <td rowspan="1" class="scGridFieldEvenFont css_peso_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_peso_2">6.592.000</span></td>
- <td rowspan="1" class="scGridFieldEvenFont css_pesoconf_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_pesoconf_2">0</span></td>
- <td rowspan="1" class="scGridFieldEvenFont css_pesosaldo_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_pesosaldo_2">6.592.000</span></td>
-</tr>
- <tr class="scGridSubtotal">
- <td class="scGridBlockBg" style="width: 3px; display:none;">&nbsp;</td>
- <td class="scGridSubtotalFont" style="text-align: left;" nowrap="" colspan="4"></td>
- <td class="scGridSubtotalFont css_peso_sub_tot" nowrap="">6.592.000</td>
- <td class="scGridSubtotalFont css_pesoconf_sub_tot" nowrap="">0</td>
- <td class="scGridSubtotalFont css_pesosaldo_sub_tot" nowrap="">6.592.000</td>
-</tr><tr>
+    <TR >
+     <TD class="scGridBlock" style="text-align:left;"  style="text-align: left;"  colspan="8"><table></table></TD>
+    </TR>
+    <TR  class="scGridFieldEven"  style="page-break-inside: avoid;" onmouseover="over_tr(this, 'scGridFieldEven');" onmouseout="out_tr(this, 'scGridFieldEven');" onclick="click_tr(this, 'scGridFieldEven');" id="SC_ancor2">
+     <TD rowspan="1" class="scGridBlockBg" style="width: 3px; display:none;"  style="" NOWRAP align="" valign=""   HEIGHT="0px">&nbsp;</TD>
+     <TD rowspan="1" class="scGridFieldEvenFont css_porao_grid_line"  style=""  align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_porao_2">3</span></TD>
+     <TD rowspan="1" class="scGridFieldEvenFont css_rcarga_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_rcarga_2">&nbsp;</span></TD>
+     <TD rowspan="1" class="scGridFieldEvenFont css_porto_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_porto_2">LIRQUEN</span></TD>
+     <TD rowspan="1" class="scGridFieldEvenFont css_carga_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_carga_2">FIO MAQUINA</span></TD>
+     <TD rowspan="1" class="scGridFieldEvenFont css_peso_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_peso_2">3.253.077</span></TD>
+     <TD rowspan="1" class="scGridFieldEvenFont css_pesoconf_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_pesoconf_2">3.253.077</span></TD>
+     <TD rowspan="1" class="scGridFieldEvenFont css_pesosaldo_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_pesosaldo_2">0</span></TD>
+</TR>
+    <TR class="scGridSubtotal">
+    <TD class="scGridBlockBg" style="width: 3px; display:none;">&nbsp;</TD>
+     <TD class="scGridSubtotalFont"   style="text-align: left;"  NOWRAP colspan="4" ></TD>
+     <TD class="scGridSubtotalFont css_peso_sub_tot"  NOWRAP >3.253.077</TD>
+     <TD class="scGridSubtotalFont css_pesoconf_sub_tot"  NOWRAP >3.253.077</TD>
+     <TD class="scGridSubtotalFont css_pesosaldo_sub_tot"  NOWRAP >0</TD>
+<tr>
 <td class="scGridBlockSpaceBg" style="height: 20px;" colspan="8">&nbsp;</td>
 </tr>
- <tr>
- <td class="scGridBlock" style="text-align:left;" colspan="8"><table></table></td>
- </tr>
- <tr class="scGridFieldOdd" style="page-break-inside: avoid;" onmouseover="over_tr(this, 'scGridFieldOdd');" onmouseout="out_tr(this, 'scGridFieldOdd');" onclick="click_tr(this, 'scGridFieldOdd');" id="SC_ancor3">
- <td rowspan="1" class="scGridBlockBg" style="width: 3px; display:none;" nowrap="" align="" valign="" height="0px">&nbsp;</td>
- <td rowspan="1" class="scGridFieldOddFont css_porao_grid_line" style="" align="" valign="middle" height="0px"><span id="id_sc_field_porao_3">3</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_rcarga_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_rcarga_3">&nbsp;</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_porto_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_porto_3">HOUSTON</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_carga_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_carga_3">CHAPA GROSSA</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_peso_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_peso_3">6.377.000</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_pesoconf_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_pesoconf_3">2.443.985</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_pesosaldo_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_pesosaldo_3">3.933.015</span></td>
-</tr>
- <tr class="scGridSubtotal">
- <td class="scGridBlockBg" style="width: 3px; display:none;">&nbsp;</td>
- <td class="scGridSubtotalFont" style="text-align: left;" nowrap="" colspan="4"></td>
- <td class="scGridSubtotalFont css_peso_sub_tot" nowrap="">6.377.000</td>
- <td class="scGridSubtotalFont css_pesoconf_sub_tot" nowrap="">2.443.985</td>
- <td class="scGridSubtotalFont css_pesosaldo_sub_tot" nowrap="">3.933.015</td>
-</tr><tr>
-<td class="scGridBlockSpaceBg" style="height: 20px;" colspan="8">&nbsp;</td>
-</tr>
- <tr>
- <td class="scGridBlock" style="text-align:left;" colspan="8"><table></table></td>
- </tr>
- <tr class="scGridFieldEven" style="page-break-inside: avoid;" onmouseover="over_tr(this, 'scGridFieldEven');" onmouseout="out_tr(this, 'scGridFieldEven');" onclick="click_tr(this, 'scGridFieldEven');" id="SC_ancor4">
- <td rowspan="1" class="scGridBlockBg" style="width: 3px; display:none;" nowrap="" align="" valign="" height="0px">&nbsp;</td>
- <td rowspan="1" class="scGridFieldEvenFont css_porao_grid_line" style="" align="" valign="middle" height="0px"><span id="id_sc_field_porao_4">4</span></td>
- <td rowspan="1" class="scGridFieldEvenFont css_rcarga_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_rcarga_4">&nbsp;</span></td>
- <td rowspan="1" class="scGridFieldEvenFont css_porto_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_porto_4">HOUSTON</span></td>
- <td rowspan="1" class="scGridFieldEvenFont css_carga_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_carga_4">CHAPA GROSSA</span></td>
- <td rowspan="1" class="scGridFieldEvenFont css_peso_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_peso_4">7.614.000</span></td>
- <td rowspan="1" class="scGridFieldEvenFont css_pesoconf_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_pesoconf_4">0</span></td>
- <td rowspan="1" class="scGridFieldEvenFont css_pesosaldo_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_pesosaldo_4">7.614.000</span></td>
-</tr>
- <tr class="scGridSubtotal">
- <td class="scGridBlockBg" style="width: 3px; display:none;">&nbsp;</td>
- <td class="scGridSubtotalFont" style="text-align: left;" nowrap="" colspan="4"></td>
- <td class="scGridSubtotalFont css_peso_sub_tot" nowrap="">7.614.000</td>
- <td class="scGridSubtotalFont css_pesoconf_sub_tot" nowrap="">0</td>
- <td class="scGridSubtotalFont css_pesosaldo_sub_tot" nowrap="">7.614.000</td>
-</tr><tr>
-<td class="scGridBlockSpaceBg" style="height: 20px;" colspan="8">&nbsp;</td>
-</tr>
- <tr>
- <td class="scGridBlock" style="text-align:left;" colspan="8"><table></table></td>
- </tr>
- <tr class="scGridFieldOdd" style="page-break-inside: avoid;" onmouseover="over_tr(this, 'scGridFieldOdd');" onmouseout="out_tr(this, 'scGridFieldOdd');" onclick="click_tr(this, 'scGridFieldOdd');" id="SC_ancor5">
- <td rowspan="1" class="scGridBlockBg" style="width: 3px; display:none;" nowrap="" align="" valign="" height="0px">&nbsp;</td>
- <td rowspan="1" class="scGridFieldOddFont css_porao_grid_line" style="" align="" valign="middle" height="0px"><span id="id_sc_field_porao_5">5</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_rcarga_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_rcarga_5">&nbsp;</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_porto_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_porto_5">HOUSTON</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_carga_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_carga_5">CHAPA GROSSA</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_peso_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_peso_5">5.420.000</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_pesoconf_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_pesoconf_5">1.669.167</span></td>
- <td rowspan="1" class="scGridFieldOddFont css_pesosaldo_grid_line" style="" nowrap="" align="" valign="middle" height="0px"><span id="id_sc_field_pesosaldo_5">3.750.833</span></td>
-</tr>
- <tr class="scGridSubtotal">
- <td class="scGridBlockBg" style="width: 3px; display:none;">&nbsp;</td>
- <td class="scGridSubtotalFont" style="text-align: left;" nowrap="" colspan="4"></td>
- <td class="scGridSubtotalFont css_peso_sub_tot" nowrap="">5.420.000</td>
- <td class="scGridSubtotalFont css_pesoconf_sub_tot" nowrap="">1.669.167</td>
- <td class="scGridSubtotalFont css_pesosaldo_sub_tot" nowrap="">3.750.833</td>
-</tr><tr>
+    <TR >
+     <TD class="scGridBlock" style="text-align:left;"  style="text-align: left;"  colspan="8"><table></table></TD>
+    </TR>
+    <TR  class="scGridFieldOdd"  style="page-break-inside: avoid;" onmouseover="over_tr(this, 'scGridFieldOdd');" onmouseout="out_tr(this, 'scGridFieldOdd');" onclick="click_tr(this, 'scGridFieldOdd');" id="SC_ancor3">
+     <TD rowspan="1" class="scGridBlockBg" style="width: 3px; display:none;"  style="" NOWRAP align="" valign=""   HEIGHT="0px">&nbsp;</TD>
+     <TD rowspan="1" class="scGridFieldOddFont css_porao_grid_line"  style=""  align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_porao_3">4</span></TD>
+     <TD rowspan="1" class="scGridFieldOddFont css_rcarga_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_rcarga_3">&nbsp;</span></TD>
+     <TD rowspan="1" class="scGridFieldOddFont css_porto_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_porto_3">GUAYAQUIL</span></TD>
+     <TD rowspan="1" class="scGridFieldOddFont css_carga_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_carga_3">FIO MAQUINA</span></TD>
+     <TD rowspan="1" class="scGridFieldOddFont css_peso_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_peso_3">2.614.766</span></TD>
+     <TD rowspan="1" class="scGridFieldOddFont css_pesoconf_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_pesoconf_3">2.614.766</span></TD>
+     <TD rowspan="1" class="scGridFieldOddFont css_pesosaldo_grid_line"  style="" NOWRAP align="" valign="middle"   HEIGHT="0px"><span id="id_sc_field_pesosaldo_3">0</span></TD>
+</TR>
+    <TR class="scGridSubtotal">
+    <TD class="scGridBlockBg" style="width: 3px; display:none;">&nbsp;</TD>
+     <TD class="scGridSubtotalFont"   style="text-align: left;"  NOWRAP colspan="4" ></TD>
+     <TD class="scGridSubtotalFont css_peso_sub_tot"  NOWRAP >2.614.766</TD>
+     <TD class="scGridSubtotalFont css_pesoconf_sub_tot"  NOWRAP >2.614.766</TD>
+     <TD class="scGridSubtotalFont css_pesosaldo_sub_tot"  NOWRAP >0</TD>
+<tr>
 <td class="scGridBlockBg" style="width: 3px; display:none; height: 20px;">&nbsp;</td>
 <td class="scGridTotal" style="height: 20px;" colspan="8">&nbsp;</td>
 </tr>
- <tr class="scGridTotal">
- <td class="scGridBlockBg" style="width: 3px; display:none;">&nbsp;</td>
- <td class="scGridTotalFont" style="text-align: left;" colspan="4">Total Geral(5)</td>
- <td class="scGridTotalFont css_peso_tot_ger" nowrap="">31.000.000</td>
- <td class="scGridTotalFont css_pesoconf_tot_ger" nowrap="">5.187.828</td>
- <td class="scGridTotalFont css_pesosaldo_tot_ger" nowrap="">25.812.172</td>
-</tr></tbody></table></td></tr> 
- </tbody></table>
- </td>
- </tr>
- <tr id="sc_grid_foot">
- <td class="scGridTabelaTd" style="vertical-align: top">
-<span style="white-space: pre-line;font-size:17pt">* ATENÇÃO CONFERENTES CHEFE E LINGADAS:**
+    <TR class="scGridTotal">
+    <TD class="scGridBlockBg" style="width: 3px; display:none;">&nbsp;</TD>
+     <TD class="scGridTotalFont" style="text-align: left;"  colspan="4">Total Geral(3)</TD>
+     <TD class="scGridTotalFont css_peso_tot_ger"  NOWRAP >9.605.028</TD>
+     <TD class="scGridTotalFont css_pesoconf_tot_ger"  NOWRAP >9.589.605</TD>
+     <TD class="scGridTotalFont css_pesosaldo_tot_ger"  NOWRAP >15.423</TD>
+</TABLE></TD></tr>    </TR>
+   </table>
+  </TD>
+ </TR>
+ <TR id="sc_grid_foot">
+  <TD class="scGridTabelaTd" style="vertical-align: top">
+<span style='white-space: pre-line;font-size:17pt'>* ATENÇÃO CONFERENTE CHEFE E LINGADA(S). **
+
 ** ABORDAR NAS REUNIÕES DE SEGURANÇA O TEMA A RESPEITO DO "ASSÉDIO SEXUAL E MORAL" NO AMBIENTE DE TRABALHO.
-** CAMPANHA DE SEGURANÇA GERDAU - REGRAS ESPECÍFICAS PARA UTILIZAÇÃO DE MADEIRA:
-1. É PROIBIDO JOGAR MADEIRAS;
-2. É PROIBIDO PEGAR MAIS DE UMA MADEIRA AO MESMO TEMPO;
-3. LEMBRE-SE DE MOVIMENTAR MADEIRA SEGURANDO COM AS DUAS MÃOS;
-4. LEMBRE-SE DE NÃO ESPALHAR/TIRAR DA CAIXA MADEIRAS DESNECESSÁRIAS;
-5. LEMBRE-SE DE NÃO SEGURAR MADEIRA COM A MÃO AO MOVIMENTAR A CARGA, USAR TOCO L.
-*** OPERAÇÃO CADENCIADA: UMA MANOBRA POR VEZ. ***
-** EM CASO DE CHUVA AVALIE AS CONDIÇÕES DE SEGURANÇA DOS TRABALHADORES. **
-** DIVULGUEM AS REGRAS DE OURO: **
-1ª - NÃO SE APROXIMAR DE CARGA OU DE EQUIPAMENTO EM MOVIMENTO;
-2ª - USAR A HASTE DE SEGURANÇA;
-3ª - NÃO FICAR EMBAIXO DE CARGA SUSPENSA;
-4ª - NÃO FICAR EM CIMA DE CARGA SUSPENSA;
-5ª - NÃO SEGURAR MADEIRA COM AS MÃOS (USAR O TOCO 'L');
-6ª - USAR O EPI ADEQUADO CONFORME O TIPO DE OPERAÇÃO;
-** COMUNIQUEM AOS EMPILHADEIRISTAS QUE É TERMINANTEMENTE PROIBIDO BURLAR O SISTEMA ANTI-ATROPELAMENTO DAS MÁQUINAS À BORDO. AS MÁQUINAS POSSUEM SISTEMA DE TELEMETRIA MONITORANDO TODAS AS INFORMAÇÕES.
-** ORIENTEM ÀS EQUIPES DE TRABALHO QUE O ACESSO AOS PORÕES E GUINDASTES DE BORDO SÓ ESTÁ AUTORIZADO MEDIANTE A UTILIZAÇÃO DO CINTO DE SEGURANÇA COM TALABARTE. **
-** DIVULGUE O MATERIAL DE PERCEPÇÃO DE RISCOS PARA OS TRABALHADORES NA R.D.S. (MATERIAL DISPONÍVEL NO EMAIL DO TPS) **
-** CAMPANHA SOBRE A IMPULSIVIDADE E O CADENCIAMENTO NAS OPERAÇÕES PORTUÁRIAS (CHEFE ABORDAR O ASSUNTO NA RDS - MATERIAL DE APOIO NO EMAIL TPS) **
+
+* (LINGADAS) É INDISPENSÁVEL VERIFICAR SE A PLACA APRESENTADA CORRESPONDE EXATAMENTE ÀQUELA CONSTANTE NA ORDEM DE CARREGAMENTO E NO TICKET DE BALANÇA. CASO TENHA DIVERGÊNCIA NÃO AUTORIZE O CARREGAMENTO. *
+
+** EM CASO DE CHUVA AVALIE AS CONDIÇÕES DE SEGURANÇA DOS TRABALHADORES.
+
+* TRABALHO CADENCIADO.*
+
+* ORIENTEM OS TRABALHADORES PELA UTILIZAÇÃO DE EPI ADEQUADO À OPERAÇÃO.*
+
 * LEMBREM SEMPRE DO COMPORTAMENTO SEGURO DOS TRABALHADORES. *
-* UTILIZAÇÃO DO CELULAR LIBERADA APENAS PARA AS LIDERANÇAS. *
-* EXECUTEM O TRABALHO COM SEGURANÇA *
-* ATENTAR PARA LIMITES DE TONELAGEM POR FIADA*
+
+* REGISTRE TODA FALTA E ACÚMULO NA OBSERVAÇÃO DO RELATÓRIO RESUMO. *
+
+** EM CASO DE EMERGÊNCIA PARA SOLICITAR ATENDIMENTO COM AMBULÂNCIA LIGUE PARA CCCOM VPORTS: (27) 3359-8869 **
+
+
+                              
 </span>
- </td>
- </tr>
- </tbody></table>
- </div>
- </td></tr>
- </tbody></table>
-</body></html>
+  </TD>
+ </TR>
+   </TABLE>
+   </div>
+   </TR>
+   </TD>
+   </TABLE>
+   </body>
+   <script type="text/javascript">
+   NM_ancor_ult_lig = '';
+   function NM_liga_tbody(tbody, Obj, Apl)
+   {
+      Nivel = parseInt (Obj[tbody].substr(3));
+      for (ind = tbody + 1; ind < Obj.length; ind++)
+      {
+           Nv = parseInt (Obj[ind].substr(3));
+           Tp = Obj[ind].substr(0, 3);
+           if (Nivel == Nv && Tp == 'top')
+           {
+               break;
+           }
+           if (((Nivel + 1) == Nv && Tp == 'top') || (Nivel == Nv && Tp == 'bot'))
+           {
+               document.getElementById('tbody_' + Apl + '_' + ind + '_' + Tp).style.display='';
+           } 
+      }
+   }
+   function NM_apaga_tbody(tbody, Obj, Apl)
+   {
+      Nivel = Obj[tbody].substr(3);
+      for (ind = tbody + 1; ind < Obj.length; ind++)
+      {
+           Nv = Obj[ind].substr(3);
+           Tp = Obj[ind].substr(0, 3);
+           if ((Nivel == Nv && Tp == 'top') || Nv < Nivel)
+           {
+               break;
+           }
+           if ((Nivel != Nv) || (Nivel == Nv && Tp == 'bot'))
+           {
+               document.getElementById('tbody_' + Apl + '_' + ind + '_' + Tp).style.display='none';
+               if (Tp == 'top')
+               {
+                   document.getElementById('b_open_' + Apl + '_' + ind).style.display='';
+                   document.getElementById('b_close_' + Apl + '_' + ind).style.display='none';
+               } 
+           } 
+      }
+   }
+   NM_obj_ant = '';
+   function NM_apaga_div_lig(obj_nome)
+   {
+      if (NM_obj_ant != '')
+      {
+          NM_obj_ant.style.display='none';
+      }
+      obj = document.getElementById(obj_nome);
+      NM_obj_ant = obj;
+      ind_time = setTimeout("obj.style.display='none'", 300);
+      return ind_time;
+   }
+   function NM_btn_disable()
+   {
+   }
+   nm_gp_fim = "fim";
+   </script>
+   </HTML>

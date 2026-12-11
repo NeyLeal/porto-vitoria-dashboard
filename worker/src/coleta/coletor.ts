@@ -1,10 +1,11 @@
-import { registrarCiclo, registrarFalha } from "../registro.ts";
+import { registrarCiclo, registrarFalha, registrarLogin } from "../registro.ts";
+import type { DiagnosticoLogin } from "../registro.ts";
 import { cargaPredominante, analisarPlanejamento } from "./parserPlanejamento.ts";
 import { poroesEmJson, producaoEmJson } from "./consolidacao.ts";
 import { BLOQUEIO_LOGIN_MS } from "./estado.ts";
 import type { DestinoDaColeta, InicioDoCiclo } from "./estado.ts";
 import { decodificarLatin1 } from "./html.ts";
-import { credenciaisCodificaveis, entrar } from "./login.ts";
+import { credenciaisCodificaveis, diagnosticoVazio, entrar } from "./login.ts";
 import type { Credenciais } from "./login.ts";
 import { analisarPainel } from "./parserPainel.ts";
 import { analisarTernos } from "./parserTernos.ts";
@@ -17,6 +18,7 @@ import {
   CAMINHO_TERNOS,
   caminhoDaViagem,
 } from "./sce.ts";
+import { paginaSemSessao } from "./sessao.ts";
 import { FalhaSce } from "./tipos.ts";
 import type { Etapa, StatusFonte } from "./tipos.ts";
 
@@ -62,15 +64,21 @@ async function resumo(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   return saida;
 }
 
-function exigirSessao(pagina: Pagina, etapa: Etapa): void {
-  if (eCaminhoDeLogin(pagina.caminho)) {
-    throw new FalhaSce("login_recusado", etapa);
-  }
-}
+const MARCADOR_MENU_ABERTO = "menuEmAnd";
+const MARCADOR_MENU_ENCERRADO = "menuEncerrado";
+const VERSAO_ANALISE = "v2";
 
 interface Resultado {
   painelOk: boolean;
   layoutNoDetalhe: boolean;
+}
+
+interface Sessao {
+  cliente: ClienteSce;
+  logins: () => number;
+  entrar: (pagina?: Pagina) => Promise<void>;
+  registrarDiagnostico: (menu: boolean | null) => void;
+  verificar: (pagina: Pagina, marcadorMenu: string | null, etapa: Etapa, htmlDecodificado?: string) => Promise<string>;
 }
 
 async function ciclo(
@@ -81,62 +89,111 @@ async function ciclo(
 ): Promise<Resultado> {
   const cliente = new ClienteSce(deps, inicio.cookie);
   let logins = 0;
+  let diagnostico: DiagnosticoLogin | null = null;
+  const registrarDiagnostico = (menu: boolean | null): void => {
+    if (diagnostico !== null) {
+      registrarLogin(diagnostico, menu);
+      diagnostico = null;
+    }
+  };
+  const bloquear = async (): Promise<void> => {
+    await destino.bloquearLogin(deps.relogio() + BLOQUEIO_LOGIN_MS);
+  };
   const entrarNoSce = async (pagina?: Pagina): Promise<void> => {
     const agora = deps.relogio();
     if (logins >= 1 || agora < inicio.loginBloqueadoAte) {
       throw new FalhaSce("login_em_espera", "login_formulario");
     }
     logins += 1;
+    const atual = diagnosticoVazio();
+    diagnostico = atual;
     try {
-      await entrar(cliente, credenciais, agora, pagina);
+      await entrar(cliente, credenciais, agora, pagina, atual);
     } catch (erro) {
+      if (erro instanceof FalhaSce && erro.etapa === "login_formulario" && erro.status > 0 && atual.getStatus === null) {
+        atual.getStatus = erro.status;
+      }
+      registrarDiagnostico(null);
+      cliente.limparCookie();
       if (erro instanceof FalhaSce && (erro.motivo === "login_recusado" || erro.etapa === "login_envio")) {
-        await destino.bloquearLogin(deps.relogio() + BLOQUEIO_LOGIN_MS);
+        await bloquear();
       }
       throw erro;
     }
     await destino.salvarSessao(cliente.cookie);
   };
+  const verificar = async (pagina: Pagina, marcadorMenu: string | null, etapa: Etapa, htmlDecodificado?: string): Promise<string> => {
+    const html = htmlDecodificado ?? decodificarLatin1(pagina.bytes);
+    if (!eCaminhoDeLogin(pagina.caminho) && !paginaSemSessao(html, marcadorMenu)) {
+      return html;
+    }
+    cliente.limparCookie();
+    if (logins > 0) {
+      await bloquear();
+    }
+    throw new FalhaSce("sem_sessao", etapa);
+  };
+  const sessao: Sessao = { cliente, logins: () => logins, entrar: entrarNoSce, registrarDiagnostico, verificar };
   try {
-    return await executar(destino, inicio, deps, cliente, entrarNoSce);
+    return await executar(destino, inicio, deps, sessao);
   } finally {
+    registrarDiagnostico(null);
     if (cliente.cookieMudou) {
       await destino.salvarSessao(cliente.cookie);
     }
   }
 }
 
-async function lerPainelAberto(
-  cliente: ClienteSce,
-  entrarNoSce: (pagina?: Pagina) => Promise<void>,
-): Promise<Pagina> {
+function semSessaoNaPagina(pagina: Pagina, html: string, marcadorMenu: string): boolean {
+  return eCaminhoDeLogin(pagina.caminho) || paginaSemSessao(html, marcadorMenu);
+}
+
+async function lerPainelAberto(sessao: Sessao): Promise<{ pagina: Pagina; html: string }> {
+  const { cliente } = sessao;
   if (cliente.cookie === null) {
-    await entrarNoSce();
+    await sessao.entrar();
   }
-  let pagina = await cliente.obter(CAMINHO_PAINEL_ABERTO, "painel");
-  if (eCaminhoDeLogin(pagina.caminho)) {
-    await entrarNoSce(pagina);
+  let pagina: Pagina;
+  try {
     pagina = await cliente.obter(CAMINHO_PAINEL_ABERTO, "painel");
-    exigirSessao(pagina, "painel");
+  } catch (erro) {
+    sessao.registrarDiagnostico(null);
+    throw erro;
   }
-  return pagina;
+  let html = decodificarLatin1(pagina.bytes);
+  if (sessao.logins() > 0) {
+    sessao.registrarDiagnostico(html.includes(MARCADOR_MENU_ABERTO));
+  }
+  if (semSessaoNaPagina(pagina, html, MARCADOR_MENU_ABERTO) && sessao.logins() === 0) {
+    cliente.limparCookie();
+    await sessao.entrar(eCaminhoDeLogin(pagina.caminho) ? pagina : undefined);
+    try {
+      pagina = await cliente.obter(CAMINHO_PAINEL_ABERTO, "painel");
+    } catch (erro) {
+      sessao.registrarDiagnostico(null);
+      throw erro;
+    }
+    html = decodificarLatin1(pagina.bytes);
+    sessao.registrarDiagnostico(html.includes(MARCADOR_MENU_ABERTO));
+  }
+  await sessao.verificar(pagina, MARCADOR_MENU_ABERTO, "painel", html);
+  return { pagina, html };
 }
 
 async function executar(
   destino: DestinoDaColeta,
   inicio: InicioDoCiclo,
   deps: DependenciasDeRede,
-  cliente: ClienteSce,
-  entrarNoSce: (pagina?: Pagina) => Promise<void>,
+  sessao: Sessao,
 ): Promise<Resultado> {
-  const pagina = await lerPainelAberto(cliente, entrarNoSce);
-  const hash = await resumo(pagina.bytes);
+  const { pagina, html } = await lerPainelAberto(sessao);
+  const hash = `${VERSAO_ANALISE}:${await resumo(pagina.bytes)}`;
   if (hash === inicio.hashPainel && inicio.resultadoPainel === "layout_mudou") {
     throw new FalhaSce("layout_mudou", "painel");
   }
   if (hash !== inicio.hashPainel || inicio.resultadoPainel !== "ok") {
     try {
-      const cartoes = analisarPainel(decodificarLatin1(pagina.bytes), "menuEmAnd", "painel");
+      const cartoes = analisarPainel(html, MARCADOR_MENU_ABERTO, "painel");
       await destino.aplicarPainel(cartoes, hash);
     } catch (erro) {
       if (erro instanceof FalhaSce && erro.motivo === "layout_mudou") {
@@ -146,22 +203,22 @@ async function executar(
     }
   }
   const resultado: Resultado = { painelOk: true, layoutNoDetalhe: false };
-  const leuEncerradas = await lerEncerradas(destino, deps, cliente);
-  if (!leuEncerradas && cliente.restante() >= 2) {
-    resultado.layoutNoDetalhe = await lerDetalhe(destino, deps, cliente);
+  const leuEncerradas = await lerEncerradas(destino, deps, sessao);
+  if (!leuEncerradas && sessao.cliente.restante() >= 2) {
+    resultado.layoutNoDetalhe = await lerDetalhe(destino, deps, sessao);
   }
   return resultado;
 }
 
-async function lerEncerradas(destino: DestinoDaColeta, deps: DependenciasDeRede, cliente: ClienteSce): Promise<boolean> {
+async function lerEncerradas(destino: DestinoDaColeta, deps: DependenciasDeRede, sessao: Sessao): Promise<boolean> {
   const saidas = await destino.viagensSaidas();
-  if (saidas.length === 0 || cliente.restante() < 1) {
+  if (saidas.length === 0 || sessao.cliente.restante() < 1) {
     return false;
   }
   try {
-    const pagina = await cliente.obter(CAMINHO_PAINEL_ENCERRADO, "painel_encerrado");
-    exigirSessao(pagina, "painel_encerrado");
-    const cartoes = analisarPainel(decodificarLatin1(pagina.bytes), "menuEncerrado", "painel_encerrado");
+    const pagina = await sessao.cliente.obter(CAMINHO_PAINEL_ENCERRADO, "painel_encerrado");
+    const html = await sessao.verificar(pagina, MARCADOR_MENU_ENCERRADO, "painel_encerrado");
+    const cartoes = analisarPainel(html, MARCADOR_MENU_ENCERRADO, "painel_encerrado");
     await destino.aplicarEncerradas(deps.relogio(), cartoes);
   } catch (erro) {
     registrarFalha(comoFalha(erro, "painel_encerrado"));
@@ -169,23 +226,22 @@ async function lerEncerradas(destino: DestinoDaColeta, deps: DependenciasDeRede,
   return true;
 }
 
-async function lerDetalhe(destino: DestinoDaColeta, deps: DependenciasDeRede, cliente: ClienteSce): Promise<boolean> {
+async function lerDetalhe(destino: DestinoDaColeta, deps: DependenciasDeRede, sessao: Sessao): Promise<boolean> {
+  const { cliente } = sessao;
   const agora = deps.relogio();
   const escolhida = await destino.proximoDetalhe(agora, cliente.restante() >= 3);
   if (escolhida === null) {
     return false;
   }
   try {
-    exigirSessao(await cliente.obter(caminhoDaViagem(escolhida.viagem, "viagem"), "viagem"), "viagem");
+    await sessao.verificar(await cliente.obter(caminhoDaViagem(escolhida.viagem, "viagem"), "viagem"), null, "viagem");
     let poroes: ReturnType<typeof analisarPlanejamento> = [];
     if (escolhida.tipo === "volume") {
       const planejamento = await cliente.obter(CAMINHO_PLANEJAMENTO, "planejamento");
-      exigirSessao(planejamento, "planejamento");
-      poroes = analisarPlanejamento(decodificarLatin1(planejamento.bytes));
+      poroes = analisarPlanejamento(await sessao.verificar(planejamento, null, "planejamento"));
     }
     const ternos = await cliente.obter(CAMINHO_TERNOS, "ternos");
-    exigirSessao(ternos, "ternos");
-    const producao = analisarTernos(decodificarLatin1(ternos.bytes), new Date(deps.relogio()));
+    const producao = analisarTernos(await sessao.verificar(ternos, null, "ternos"), new Date(deps.relogio()));
     await destino.gravarDetalhe(
       deps.relogio(),
       escolhida.viagem,

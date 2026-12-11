@@ -4,6 +4,7 @@ import {
   codificarLatin1,
   corpoDoLogin,
   credenciaisCodificaveis,
+  diagnosticoVazio,
   entrar,
   loginAceito,
 } from "../../src/coleta/login.ts";
@@ -294,6 +295,44 @@ describe("entrar no SCE", () => {
     await expect(entrar(new ClienteSce(deps, null), credenciais, 99)).rejects.toMatchObject({
       motivo: "login_recusado",
     });
+  });
+
+  it("preenche o diagnostico so com numeros e booleanos, sem texto do SCE", async () => {
+    const { deps } = servidor(() => ok('{"redirInfo":{"a":"SENTINELA"},"x":"SENTINELA"}'));
+    const diagnostico = diagnosticoVazio();
+    await entrar(new ClienteSce(deps, null), credenciais, 99, undefined, diagnostico);
+    expect(diagnostico).toEqual({
+      getStatus: 200,
+      postStatus: 200,
+      cookie: true,
+      redirInfo: true,
+      json: true,
+      tamanho: '{"redirInfo":{"a":"SENTINELA"},"x":"SENTINELA"}'.length,
+    });
+    expect(JSON.stringify(diagnostico)).not.toContain("SENTINELA");
+  });
+
+  it("login sem redirInfo, com json ou sem json, recusa e marca o diagnostico", async () => {
+    for (const [corpo, json] of [
+      ['{"outro":1}', true],
+      ["<html>pagina</html>", false],
+    ] as const) {
+      const { deps } = servidor(() => ok(corpo));
+      const diagnostico = diagnosticoVazio();
+      await expect(entrar(new ClienteSce(deps, null), credenciais, 99, undefined, diagnostico)).rejects.toMatchObject({
+        motivo: "login_recusado",
+      });
+      expect(diagnostico).toMatchObject({ postStatus: 200, redirInfo: false, json });
+    }
+  });
+
+  it("guarda o status do POST quando o SCE responde com erro", async () => {
+    const { deps } = servidor(() => new Response("x", { status: 500 }));
+    const diagnostico = diagnosticoVazio();
+    await expect(entrar(new ClienteSce(deps, null), credenciais, 99, undefined, diagnostico)).rejects.toMatchObject({
+      motivo: "http_status",
+    });
+    expect(diagnostico).toMatchObject({ getStatus: 200, postStatus: 500, tamanho: null });
   });
 
   it("reaproveita a pagina de login que ja veio no redirecionamento", async () => {

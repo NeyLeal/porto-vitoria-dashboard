@@ -18,7 +18,8 @@ import {
   montarUsuarios,
   pedido,
 } from "./apoio.ts";
-import { cenarioPadrao, criarSimulador } from "./sce.ts";
+import { PAGINA_FORMULARIO_F1, PAGINA_NAO_AUTORIZADO, cenarioPadrao, criarSimulador, emLatin1 } from "./sce.ts";
+import type { Simulador } from "./sce.ts";
 import { FalhaSce } from "../../src/coleta/tipos.ts";
 
 const CREDENCIAIS = { usuario: "usuario-teste", senha: "senha-teste" };
@@ -93,7 +94,7 @@ describe("coleta do SCE", () => {
     const corpo = await agora();
     expect(corpo.versao).toBe(3);
     expect(corpo.fonte).toBe("ok");
-    expect(corpo.operacoes).toHaveLength(15);
+    expect(corpo.operacoes).toHaveLength(14);
     expect(Object.keys(corpo)).toEqual(["versao", "lido_em", "verificado_em", "fonte", "resumo", "operacoes"]);
   });
 
@@ -216,7 +217,7 @@ describe("coleta do SCE", () => {
     await executarColeta(destino(), CREDENCIAIS, sim.deps);
     const antes = await agora();
     const texto = new TextDecoder("latin1").decode(painelAbertos);
-    const inicio = texto.indexOf('<div style="background');
+    const inicio = texto.indexOf("<div style='background");
     const fim = texto.lastIndexOf("</div>");
     const bloco = texto.slice(inicio, fim);
     const gigante = texto.slice(0, inicio) + bloco.repeat(70) + texto.slice(fim);
@@ -247,17 +248,17 @@ describe("coleta do SCE", () => {
     const sim = criarSimulador(INICIO);
     await executarColeta(destino(), CREDENCIAIS, sim.deps);
     const aberto = new TextDecoder("latin1").decode(painelAbertos);
-    const primeira = /data-viagem="(\d+)"/.exec(aberto)?.[1] ?? "";
-    const semPrimeira = aberto.replace(`data-viagem="${primeira}"`, 'data-viagem="1"');
+    const primeira = /data-viagem='(\d+)'/.exec(aberto)?.[1] ?? "";
+    const semPrimeira = aberto.replace(`data-viagem='${primeira}'`, "data-viagem='1'");
     const parcial = Uint8Array.from(
-      semPrimeira.replace(/<div[^>]*data-viagem="1"[\s\S]*?<\/div>\s*<\/div>/, ""),
+      semPrimeira.replace(/<div[^>]*data-viagem='1'[\s\S]*?<\/div>\s*<\/div>/, ""),
       (letra) => letra.charCodeAt(0) & 255,
     );
     sim.cenario.painel = parcial;
     const encerrada = new TextDecoder("latin1").decode(sim.cenario.encerrados);
-    const idEncerrada = /data-viagem="(\d+)"/.exec(encerrada)?.[1] ?? "";
+    const idEncerrada = /data-viagem='(\d+)'/.exec(encerrada)?.[1] ?? "";
     sim.cenario.encerrados = Uint8Array.from(
-      encerrada.replace(`data-viagem="${idEncerrada}"`, `data-viagem="${primeira}"`),
+      encerrada.replace(`data-viagem='${idEncerrada}'`, `data-viagem='${primeira}'`),
       (letra) => letra.charCodeAt(0) & 255,
     );
     sim.avancar(120000);
@@ -286,9 +287,11 @@ describe("coleta do SCE", () => {
     expect(todo).not.toContain("SENTINELA");
     for (const linha of logs) {
       const objeto = JSON.parse(linha) as Record<string, unknown>;
-      expect(Object.keys(objeto).every((chave) => ["fonte", "motivo", "status", "etapa", "ms"].includes(chave))).toBe(
-        true,
-      );
+      const permitidas =
+        objeto["evento"] === "login"
+          ? ["fonte", "evento", "get_status", "post_status", "cookie", "redir_info", "json", "tamanho", "menu"]
+          : ["fonte", "motivo", "status", "etapa", "ms"];
+      expect(Object.keys(objeto).every((chave) => permitidas.includes(chave))).toBe(true);
     }
   });
 
@@ -317,7 +320,7 @@ describe("coleta do SCE", () => {
   it("mesmo painel que ja deu layout_mudou continua layout_mudou sem ser processado", async () => {
     const sim = criarSimulador(INICIO);
     const texto = new TextDecoder("latin1").decode(painelAbertos);
-    const inicio = texto.indexOf('<div style="background');
+    const inicio = texto.indexOf("<div style='background");
     const fim = texto.lastIndexOf("</div>");
     const gigante = texto.slice(0, inicio) + texto.slice(inicio, fim).repeat(70) + texto.slice(fim);
     sim.cenario.painel = Uint8Array.from(gigante, (letra) => letra.charCodeAt(0) & 255);
@@ -451,6 +454,258 @@ describe("coleta do SCE", () => {
     }
     for (const motivo of ["rede", "http_status", "login_recusado", "tempo_esgotado", "erro_interno"] as const) {
       expect(new FalhaSce(motivo, "ciclo", 500).message).toBe(motivo);
+    }
+  });
+
+  async function cookieGuardado(): Promise<string | null> {
+    return runInDurableObject(destino(), (_instancia: Armazenamento, estado) =>
+      estado.storage.sql.exec<{ cookie: string | null }>("SELECT cookie FROM sce_estado").one().cookie,
+    );
+  }
+
+  function posts(sim: Simulador): number {
+    return sim.registros.filter((registro) => registro.metodo === "POST").length;
+  }
+
+  function registrosDeLogin(): Record<string, unknown>[] {
+    return logs.map((linha) => JSON.parse(linha) as Record<string, unknown>).filter((objeto) => objeto["evento"] === "login");
+  }
+
+  function motivos(): unknown[] {
+    return logs.map((linha) => (JSON.parse(linha) as Record<string, unknown>)["motivo"]);
+  }
+
+  it("pagina 200 com Usuario nao autorizado refaz o login uma unica vez dentro de quatro requisicoes", async () => {
+    const sim = criarSimulador(INICIO);
+    await executarColeta(destino(), CREDENCIAIS, sim.deps);
+    sim.cenario.sessaoValida = false;
+    sim.cenario.semSessaoComo = "nao_autorizado";
+    sim.zerar();
+    sim.avancar(120000);
+    expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("ok");
+    expect(sim.registros.map((registro) => `${registro.metodo} ${registro.caminho.split("?")[0] ?? ""}`)).toEqual([
+      "GET /PainelViagem/PainelViagem.php",
+      "GET /Login/",
+      "POST /Login/",
+      "GET /PainelViagem/PainelViagem.php",
+    ]);
+    expect(await cookieGuardado()).toBe("autenticada-1");
+    expect(sim.registros.every((registro) => registro.url.startsWith("https://sce-es.containersol.com.br/"))).toBe(true);
+  });
+
+  it("formulario F1 de login em pagina 200 tambem e sessao invalida e o action nunca vira destino", async () => {
+    const sim = criarSimulador(INICIO);
+    await executarColeta(destino(), CREDENCIAIS, sim.deps);
+    sim.cenario.sessaoValida = false;
+    sim.cenario.semSessaoComo = "formulario_f1";
+    sim.zerar();
+    sim.avancar(120000);
+    expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("ok");
+    expect(posts(sim)).toBe(1);
+    expect(sim.registros.every((registro) => registro.url.startsWith("https://sce-es.containersol.com.br/"))).toBe(true);
+    expect(sim.registros.filter((registro) => registro.caminho.startsWith("/Login/"))).toHaveLength(2);
+  });
+
+  it("login aceito sem sessao de verdade: sem_sessao, cookie apagado e um unico envio de senha em tres execucoes", async () => {
+    const cenario = cenarioPadrao();
+    cenario.loginNaoCriaSessao = true;
+    cenario.semSessaoComo = "nao_autorizado";
+    const sim = criarSimulador(INICIO, cenario);
+    let total = 0;
+    for (let indice = 0; indice < 3; indice += 1) {
+      sim.zerar();
+      expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("falhou");
+      total += posts(sim);
+      sim.avancar(120000);
+    }
+    expect(total).toBe(1);
+    expect(motivos()).toContain("sem_sessao");
+    expect(motivos()).not.toContain("layout_mudou");
+    expect(await cookieGuardado()).toBeNull();
+    sim.avancar(31 * 60000);
+    sim.zerar();
+    await executarColeta(destino(), CREDENCIAIS, sim.deps);
+    expect(posts(sim)).toBe(1);
+  });
+
+  it("sessao vencida cujo novo login continua sem sessao nao faz segundo login na mesma execucao", async () => {
+    const sim = criarSimulador(INICIO);
+    await executarColeta(destino(), CREDENCIAIS, sim.deps);
+    sim.cenario.sessaoValida = false;
+    sim.cenario.loginNaoCriaSessao = true;
+    sim.cenario.semSessaoComo = "nao_autorizado";
+    sim.zerar();
+    sim.avancar(120000);
+    expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("falhou");
+    expect(posts(sim)).toBe(1);
+    expect(sim.registros.length).toBeLessThanOrEqual(4);
+    expect(motivos()).toContain("sem_sessao");
+    expect(await cookieGuardado()).toBeNull();
+    sim.avancar(120000);
+    sim.zerar();
+    await executarColeta(destino(), CREDENCIAIS, sim.deps);
+    expect(sim.registros).toHaveLength(0);
+  });
+
+  it("cartao com o texto Usuario nao autorizado e menu presente nao refaz login nem apaga o cookie", async () => {
+    const sim = criarSimulador(INICIO);
+    await executarColeta(destino(), CREDENCIAIS, sim.deps);
+    const texto = new TextDecoder("latin1").decode(painelAbertos).replace("BBC AUSTRIA", "Usuário não autorizado Fseg");
+    sim.cenario.painel = emLatin1(texto);
+    sim.zerar();
+    sim.avancar(120000);
+    expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("ok");
+    expect(sim.registros.some((registro) => registro.caminho.startsWith("/Login/"))).toBe(false);
+    expect(await cookieGuardado()).toBe("autenticada-1");
+  });
+
+  it("layout_mudou so com menu presente; sem menu e com formulario de login e sem_sessao", async () => {
+    const sim = criarSimulador(INICIO);
+    sim.cenario.painel = emLatin1("<html><a class='menuEmAnd'>x</a><div data-viagem='1&x'></div></html>");
+    expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("layout_mudou");
+    expect(motivos()).toContain("layout_mudou");
+    expect(motivos()).not.toContain("sem_sessao");
+    expect(await cookieGuardado()).toBe("autenticada-1");
+    logs.length = 0;
+    sim.cenario.painel = emLatin1(PAGINA_FORMULARIO_F1);
+    sim.avancar(120000);
+    expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("falhou");
+    expect(motivos()).toContain("sem_sessao");
+    expect(motivos()).not.toContain("layout_mudou");
+  });
+
+  it("500, queda de rede, timeout, pagina grande demais e layout_mudou mantem o cookie guardado com o motivo de cada caso", async () => {
+    const sim = criarSimulador(INICIO);
+    await executarColeta(destino(), CREDENCIAIS, sim.deps);
+    const casos: { motivo: string; aplicar: () => void }[] = [
+      { motivo: "http_status", aplicar: () => (sim.cenario.respostaDe = (r) => (r.caminho.startsWith("/PainelViagem/") ? new Response("erro", { status: 500 }) : null)) },
+      {
+        motivo: "rede",
+        aplicar: () =>
+          (sim.cenario.respostaDe = (r) => {
+            if (r.caminho.startsWith("/PainelViagem/")) {
+              throw new Error("queda");
+            }
+            return null;
+          }),
+      },
+      { motivo: "tempo_esgotado", aplicar: () => (sim.cenario.nuncaResponde = (r) => r.caminho.startsWith("/PainelViagem/")) },
+      { motivo: "grande_demais", aplicar: () => (sim.cenario.respostaDe = (r) => (r.caminho.startsWith("/PainelViagem/") ? new Response(new Uint8Array(3 * 1024 * 1024), { status: 200 }) : null)) },
+      {
+        motivo: "layout_mudou",
+        aplicar: () =>
+          (sim.cenario.respostaDe = (r) => (r.caminho.startsWith("/PainelViagem/") ? new Response(emLatin1("<a class='menuEmAnd'>x</a><div data-viagem='9&'></div>"), { status: 200 }) : null)),
+      },
+    ];
+    for (const caso of casos) {
+      sim.cenario.respostaDe = null;
+      sim.cenario.nuncaResponde = null;
+      caso.aplicar();
+      sim.deps.timeoutMs = caso.motivo === "tempo_esgotado" ? 20 : 5000;
+      sim.avancar(120000);
+      sim.zerar();
+      logs.length = 0;
+      await executarColeta(destino(), CREDENCIAIS, sim.deps);
+      expect(motivos(), caso.motivo).toContain(caso.motivo);
+      expect(motivos(), caso.motivo).not.toContain("sem_sessao");
+      expect(sim.registros.some((registro) => registro.caminho.startsWith("/Login/")), caso.motivo).toBe(false);
+      expect(await cookieGuardado(), caso.motivo).toBe("autenticada-1");
+    }
+  });
+
+  it("sessao invalida no detalhe apaga o cookie e nao faz login na mesma execucao", async () => {
+    const sim = criarSimulador(INICIO);
+    await executarColeta(destino(), CREDENCIAIS, sim.deps);
+    sim.cenario.respostaDe = (registro) =>
+      registro.caminho.startsWith("/PainelViagemSession/") ? new Response(emLatin1(PAGINA_NAO_AUTORIZADO), { status: 200 }) : null;
+    sim.avancar(120000);
+    sim.zerar();
+    await executarColeta(destino(), CREDENCIAIS, sim.deps);
+    expect(sim.registros.some((registro) => registro.caminho.startsWith("/PainelViagemSession/"))).toBe(true);
+    expect(sim.registros.some((registro) => registro.caminho.startsWith("/Login/"))).toBe(false);
+    expect(await cookieGuardado()).toBeNull();
+    expect(motivos()).toContain("sem_sessao");
+    sim.cenario.respostaDe = null;
+    sim.avancar(120000);
+    sim.zerar();
+    expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("ok");
+    expect(posts(sim)).toBe(1);
+  });
+
+  it("redirInfo com URL externa nao gera requisicao a outro host e a senha so vai ao SCE", async () => {
+    const cenario = cenarioPadrao();
+    cenario.corpoDoLogin = '{"redirInfo":"https://evil.example/captura"}';
+    const sim = criarSimulador(INICIO, cenario);
+    expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("ok");
+    expect(sim.registros.every((registro) => registro.url.startsWith("https://sce-es.containersol.com.br/"))).toBe(true);
+    const envios = sim.registros.filter((registro) => registro.corpo?.includes(CREDENCIAIS.senha) === true);
+    expect(envios.map((registro) => registro.url)).toEqual(["https://sce-es.containersol.com.br/Login/"]);
+  });
+
+  it("login sem redirInfo registra login_recusado e nao guarda sessao", async () => {
+    for (const corpo of ['{"outro":1}', "texto sem json", '{"redirInfo":""}']) {
+      await reset();
+      logs.length = 0;
+      const cenario = cenarioPadrao();
+      cenario.corpoDoLogin = corpo;
+      const sim = criarSimulador(INICIO, cenario);
+      expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("falhou");
+      expect(motivos()).toContain("login_recusado");
+      expect(await cookieGuardado()).toBeNull();
+    }
+  });
+
+  it("diagnostico do login: um registro com campos fixos e tipados, sem nenhum texto do SCE", async () => {
+    const cenario = cenarioPadrao();
+    cenario.corpoDoLogin = '{"redirInfo":{"url":"menu"},"extra":"SENTINELACORPOLOGIN"}';
+    cenario.cookieDaSessao = "SENTINELACOOKIE";
+    cenario.tokenDoFormulario = "SENTINELACSRF";
+    const sim = criarSimulador(INICIO, cenario);
+    await executarColeta(destino(), { usuario: "SENTINELAUSUARIO", senha: "SENTINELASENHA" }, sim.deps);
+    const registros = registrosDeLogin();
+    expect(registros).toHaveLength(1);
+    const registro = registros[0] ?? {};
+    expect(Object.keys(registro)).toEqual([
+      "fonte",
+      "evento",
+      "get_status",
+      "post_status",
+      "cookie",
+      "redir_info",
+      "json",
+      "tamanho",
+      "menu",
+    ]);
+    expect(registro).toMatchObject({ get_status: 200, post_status: 200, cookie: true, redir_info: true, json: true, menu: true });
+    expect(typeof registro["tamanho"]).toBe("number");
+    expect(registro["tamanho"]).toBe(cenario.corpoDoLogin.length);
+    expect(logs.join("\n")).not.toContain("SENTINELA");
+  });
+
+  it("diagnostico do login recusado marca redir_info falso e menu nulo", async () => {
+    const cenario = cenarioPadrao();
+    cenario.corpoDoLogin = "<html>SENTINELACORPO</html>";
+    const sim = criarSimulador(INICIO, cenario);
+    await executarColeta(destino(), CREDENCIAIS, sim.deps);
+    const registros = registrosDeLogin();
+    expect(registros).toHaveLength(1);
+    expect(registros[0]).toMatchObject({ get_status: 200, post_status: 200, redir_info: false, json: false, menu: null });
+    expect(logs.join("\n")).not.toContain("SENTINELACORPO");
+  });
+
+  it("amostras reais: nomes de pessoas, matriculas, C/M e Fiscal nunca chegam a saida nem ao estado", async () => {
+    const sim = criarSimulador(INICIO);
+    await executarColeta(destino(), CREDENCIAIS, sim.deps);
+    for (let indice = 0; indice < 6; indice += 1) {
+      sim.avancar(120000);
+      await executarColeta(destino(), CREDENCIAIS, sim.deps);
+    }
+    const bruto = JSON.stringify(await agora());
+    const estado = await runInDurableObject(destino(), (_instancia: Armazenamento, armazenamento) =>
+      JSON.stringify(armazenamento.storage.sql.exec("SELECT * FROM sce_viagens").toArray()),
+    );
+    for (const saida of [bruto, estado, logs.join("\n")]) {
+      expect(saida).not.toMatch(/NOME|C\/M|Fiscal|ctercorpon/);
     }
   });
 

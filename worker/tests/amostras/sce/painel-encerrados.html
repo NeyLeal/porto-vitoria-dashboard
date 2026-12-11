@@ -1,560 +1,834 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
-<div class="navbar">
- <a class="menuEmAnd btn" style="margin-right:10px" href="?vFiltroF=1">Em Aberto</a>
- <a class="menuEncerrado btn" style="margin-right:10px" href="?vFiltroF=2">Encerrado</a>
- <a href="?op=nova_viagem" class="btn"> Nova Operação</a>
-<form method="get" action="?" style="display:inline-block;padding:0;margin:0">
- <label class="LabelFiltro">Termino:
- <select class="meses" required="" name="mes">
- <option value="0"></option><option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option><option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option><option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option> </select>
- </label>
- <input id="ano" type="number" name="ano" class="ano" maxlength="4" value="2026" required="">
- <input type="hidden" name="vFiltroF" value="2">
- <button id="okfiltro" class="filter" type="submit"> &gt; </button>
- </form>
+<html>
+	<head>
+		
+<script src="/scriptcase/prod/third/jquery/js/jquery.js"></script>
+<link rel="stylesheet" href="/scriptcase/prod/third/jquery/css/smoothness/jquery-ui.css"/>
+<script src="/scriptcase/prod/third/jquery/js/jquery-ui.js"></script>
+
+<style>
+	html,body{
+		margin:0;
+		padding:0;
+	}
+	
+    .bloco_navio{ 
+		font-family:tahoma,arial,sans-serif;
+		font-size:10pt; 
+		-webkit-box-sizing: border-box;
+       -moz-box-sizing: border-box;
+            box-sizing: border-box;
+	    width:240px; cursor:pointer;
+        border: 1px solid #A5BBC2;
+        border-radius: 5px;
+        margin: 5px;
+		padding:0px;
+        float:left;
+        display: block;
+        text-align: center;
+        background: #fefefe; 
+        background: -moz-linear-gradient(top,  #fefefe 1%, #f3f3f3 100%); 
+        background: -webkit-gradient(linear, left top, left bottom, color-stop(1%,#fefefe), color-stop(100%,#f3f3f3)); 
+        background: -webkit-linear-gradient(top,  #fefefe 1%,#f3f3f3 100%); 
+        background: -o-linear-gradient(top,  #fefefe 1%,#f3f3f3 100%); 
+        background: -ms-linear-gradient(top,  #fefefe 1%,#f3f3f3 100%); 
+        background: linear-gradient(to bottom,  #fefefe 1%,#f3f3f3 100%); 
+        filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#fefefe', endColorstr='#f3f3f3',GradientType=0 ); 
+		transition:0.4s;
+		-moz-transition:0.4s;
+		-webkit-transition:0.4s;
+		-ms-transition:0.4s;
+      }
+	.bloco_navio:hover{
+		box-shadow:0px 0px 15px #333;
+		border-color:#333;
+	}
+    .bloco_navio h2{ 
+		width:100%;
+		padding:0px;margin:0px;
+		margin-bottom:20px;
+		float:left;
+		display:inline-block;
+        border-radius: 3px 3px 0 0;
+        height: 24px;
+        text-align: center;
+        font-weight: bold;
+        font-size: 18px;
+        font-family: Calibri, Verdana;
+		
+        filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#c3cde2', endColorstr='#94aac0',GradientType=0 ); 
+     }
+	
+	.bloco{
+		border-bottom:1px solid #ccc;
+		text-align:justify;
+	}
+	
+    .bloco p{margin:3px;font-size:10pt;}
+    .bloco p span.label{width:70px; text-align: right; font-weight: bold;display:inline-block;}
+   	.bloco table{font-size:10pt;width:100%;text-align:right;}
+   	.bloco tbody tr td:first-child{
+		width:70px;
+		font-weight:bold;
+	}
+	
+	.btn{
+		padding:3px;
+		background-color:#ddd;
+		color:#333;
+		border:1px solid #ccc;
+		border-radius: 3px; 
+		margin-left:10px; 
+	    margin-top: 9px;
+		font: 12px tahoma,arial,sans-serif !important;
+		text-decoration:none;
+	
+	}
+	.btn:hover{
+		box-shadow: 0px 0p 3px #333;
+		border:1px solid #888;
+	
+	}
+	
+	.navbar {
+	    background: #024B83;
+    	padding: 10px;
+		color:#eee;
+	}
+
+	.filter{
+		margin-right: 10px;
+		background-color: #eee;
+		border-radius: 50px;
+		padding: 3px 5px;
+		color: #333;
+		border: 1px solid #ccc;
+	cursor:pointer;
+	}
+	.filter:hover{
+		background-color: #ccc;
+	}
+   
+	.ano {
+		width:55px;
+	}
+
+</style>
+
+
+	</head>
+<body>
+<div class='navbar' >
+	<a class='menuEmAnd btn' style='margin-right:10px' href='?vFiltroF=1'>Em Aberto</a>
+	<a class='menuEncerrado btn' style='margin-right:10px' href='?vFiltroF=2'>Encerrado</a>
+	<a href="?op=nova_viagem" class='btn' > Nova Operação</a>
+
+		
+
+<form method='get' action='?' style='display:inline-block;padding:0;margin:0'>
+		<label class="LabelFiltro">Termino:
+			<select class="meses" required name='mes'>
+				<option value='0'  ></option><option value='1'  >Janeiro</option><option value='2'  >Fevereiro</option><option value='3'  >Março</option><option value='4'  >Abril</option><option value='5'  >Maio</option><option value='6'  >Junho</option><option value='7'  >Julho</option><option value='8'  >Agosto</option><option value='9'  >Setembro</option><option value='10'  >Outubro</option><option value='11'  >Novembro</option><option value='12'  >Dezembro</option>			</select>
+		</label>
+
+		<input id='ano' type='number' name='ano' class="ano" maxlength="4" value="2026" required>
+		<input type='hidden' name='vFiltroF' value='2'>
+		<button id='okfiltro'  class='filter' type='submit'> > </button>
+	</form>
+
 </div>
- <div style="background: #FFFFFF;" class="bloco_navio" id="atrac_prognv_ano" title="Programação:" data-viagem="8283">
- <h2>GRANDE SIERRA LEONE<br>GSL0736SB(TVV 11776)</h2>
- <span style="position: relative; top: -43px; left: 105px;"> Vol</span>
- <div class="bloco">
- <p><span class="label">Operador:</span> LOG-IN TVV </p>
- <p><span class="label">Berço: </span> VIX206 - PORTMAC </p>
- </div>
- <div class="bloco"> 
- <p><span class="label">Início: </span> 08/12/2026 </p>
- <p><span class="label">Término: </span> 08/12/2026 </p>
- <p><span class="label">Ult. Req.: </span> 08/12/2026 - 19h </p>
- </div>
- <div class="bloco"> 
- <table>
- <thead>
- <tr><th style="color: brown; white-space: nowrap;">DIV.</th><th>Units</th><th>Tons</th><th>%</th>
- </tr></thead>
- <tbody>
- <tr>
- <td>Previsto:</td> 
- <td>371</td> 
- <td>1.734.129</td>
- <td rowspan="3" style="font-size: 25px;">100</td>
- </tr>
- <tr>
- <td>Realizado:</td> 
- <td>371</td> 
- <td>1.734.129</td>
- </tr>
- <tr>
- <td>Saldo:</td> 
- <td>0</td> 
- <td>0</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- <div style="background: #FFFF91;" class="bloco_navio" id="atrac_prognv_ano" title="Programação:" data-viagem="8288">
- <h2>SKANDI VITORIA<br></h2>
- <span style="position: relative; top: -43px; left: 105px;"> Vol</span>
- <div class="bloco">
- <p><span class="label">Operador:</span> GAVEA LOGISTICA LTDA </p>
- <p><span class="label">Berço: </span> VIX103 - Vitoria </p>
- </div>
- <div class="bloco"> 
- <p><span class="label">Início: </span> 07/12/2026 </p>
- <p><span class="label">Término: </span> 08/12/2026 </p>
- <p><span class="label">Ult. Req.: </span> 08/12/2026 - 07h </p>
- </div>
- <div class="bloco"> 
- <table>
- <thead>
- <tr><th style="color: brown; white-space: nowrap;">OFFSHORE</th><th>Units</th><th>Tons</th><th>%</th>
- </tr></thead>
- <tbody>
- <tr>
- <td>Previsto:</td> 
- <td>31</td> 
- <td>126.000</td>
- <td rowspan="3" style="font-size: 25px;">100</td>
- </tr>
- <tr>
- <td>Realizado:</td> 
- <td>31</td> 
- <td>126.000</td>
- </tr>
- <tr>
- <td>Saldo:</td> 
- <td>0</td> 
- <td>0</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- <div style="background: #97CBFF;" class="bloco_navio" id="atrac_prognv_ano" title="Programação:" data-viagem="8282">
- <h2>LOG-IN PANTANAL<br>VOY 627S (TVV 11769)</h2>
- <span style="position: relative; top: -43px; left: 105px;"> Con</span>
- <div class="bloco">
- <p><span class="label">Operador:</span> LOG-IN TVV </p>
- <p><span class="label">Berço: </span> VIX203 - TVV </p>
- </div>
- <div class="bloco"> 
- <p><span class="label">Início: </span> 06/12/2026 </p>
- <p><span class="label">Término: </span> 07/12/2026 </p>
- <p><span class="label">Ult. Req.: </span> 07/12/2026 - 19h </p>
- </div>
- <div class="bloco"> 
- <table>
- <thead>
- <tr><th style="color: brown; white-space: nowrap;">Cont</th><th>Units</th><th>Tons</th><th>%</th>
- </tr></thead>
- <tbody>
- <tr>
- <td>Previsto:</td> 
- <td>1.339</td> 
- <td>18.682.187</td>
- <td rowspan="3" style="font-size: 25px;">100</td>
- </tr>
- <tr>
- <td>Realizado:</td> 
- <td>1.339</td> 
- <td>18.682.187</td>
- </tr>
- <tr>
- <td>Saldo:</td> 
- <td>0</td> 
- <td>0</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- <div style="background: #97CBFF;" class="bloco_navio" id="atrac_prognv_ano" title="Programação:" data-viagem="8280">
- <h2>GREEN PARANAGUA<br>VOY 15 (TVV 11779)</h2>
- <span style="position: relative; top: -43px; left: 105px;"> Con</span>
- <div class="bloco">
- <p><span class="label">Operador:</span> LOG-IN TVV </p>
- <p><span class="label">Berço: </span> VIX204 - TVV </p>
- </div>
- <div class="bloco"> 
- <p><span class="label">Início: </span> 05/12/2026 </p>
- <p><span class="label">Término: </span> 06/12/2026 </p>
- <p><span class="label">Ult. Req.: </span> 06/12/2026 - 19h </p>
- </div>
- <div class="bloco"> 
- <table>
- <thead>
- <tr><th style="color: brown; white-space: nowrap;">Cont</th><th>Units</th><th>Tons</th><th>%</th>
- </tr></thead>
- <tbody>
- <tr>
- <td>Previsto:</td> 
- <td>863</td> 
- <td>3.262.439</td>
- <td rowspan="3" style="font-size: 25px;">100</td>
- </tr>
- <tr>
- <td>Realizado:</td> 
- <td>863</td> 
- <td>3.262.439</td>
- </tr>
- <tr>
- <td>Saldo:</td> 
- <td>0</td> 
- <td>0</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- <div style="background: #00FFFF;" class="bloco_navio" id="atrac_prognv_ano" title="Programação:" data-viagem="8275">
- <h2>ETHRA GOLD<br></h2>
- <span style="position: relative; top: -43px; left: 105px;"> Vol</span>
- <div class="bloco">
- <p><span class="label">Operador:</span> GERDAU </p>
- <p><span class="label">Berço: </span> PRMPS2 - P. Mole </p>
- </div>
- <div class="bloco"> 
- <p><span class="label">Início: </span> 05/12/2026 </p>
- <p><span class="label">Término: </span> 07/12/2026 </p>
- <p><span class="label">Ult. Req.: </span> 07/12/2026 - 07h </p>
- </div>
- <div class="bloco"> 
- <table>
- <thead>
- <tr><th style="color: brown; white-space: nowrap;">TARUGO</th><th>Units</th><th>Tons</th><th>%</th>
- </tr></thead>
- <tbody>
- <tr>
- <td>Previsto:</td> 
- <td>10.592</td> 
- <td>16.681.890</td>
- <td rowspan="3" style="font-size: 25px;">100</td>
- </tr>
- <tr>
- <td>Realizado:</td> 
- <td>10.592</td> 
- <td>16.681.890</td>
- </tr>
- <tr>
- <td>Saldo:</td> 
- <td>0</td> 
- <td>0</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- <div style="background: #97FF97;" class="bloco_navio" id="atrac_prognv_ano" title="Programação:" data-viagem="8264">
- <h2>CLOVER ACE<br>VOY 128A</h2>
- <span style="position: relative; top: -43px; left: 105px;"> Car</span>
- <div class="bloco">
- <p><span class="label">Operador:</span> POSEIDON </p>
- <p><span class="label">Berço: </span> VIX201 - Capuaba </p>
- </div>
- <div class="bloco"> 
- <p><span class="label">Início: </span> 05/12/2026 </p>
- <p><span class="label">Término: </span> 05/12/2026 </p>
- <p><span class="label">Ult. Req.: </span> 05/12/2026 - 19h </p>
- </div>
- <div class="bloco"> 
- <table>
- <thead>
- <tr><th style="color: brown; white-space: nowrap;">Veic</th><th>Units</th><th>Tons</th><th>%</th>
- </tr></thead>
- <tbody>
- <tr>
- <td>Previsto:</td> 
- <td>1.159</td> 
- <td>2.249.632</td>
- <td rowspan="3" style="font-size: 25px;">100</td>
- </tr>
- <tr>
- <td>Realizado:</td> 
- <td>1.159</td> 
- <td>2.249.632</td>
- </tr>
- <tr>
- <td>Saldo:</td> 
- <td>0</td> 
- <td>0</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- <div style="background: #97FF97;" class="bloco_navio" id="atrac_prognv_ano" title="Programação:" data-viagem="8272">
- <h2>CHIEF SEATTLE<br>VOY 01</h2>
- <span style="position: relative; top: -43px; left: 105px;"> Vol</span>
- <div class="bloco">
- <p><span class="label">Operador:</span> LOG-IN TVV </p>
- <p><span class="label">Berço: </span> VIX202 - Capuaba </p>
- </div>
- <div class="bloco"> 
- <p><span class="label">Início: </span> 04/12/2026 </p>
- <p><span class="label">Término: </span> 06/12/2026 </p>
- <p><span class="label">Ult. Req.: </span> 06/12/2026 - 13h </p>
- </div>
- <div class="bloco"> 
- <table>
- <thead>
- <tr><th style="color: brown; white-space: nowrap;">FERT.</th><th>Units</th><th>Tons</th><th>%</th>
- </tr></thead>
- <tbody>
- <tr>
- <td>Previsto:</td> 
- <td>524</td> 
- <td>16.484.190</td>
- <td rowspan="3" style="font-size: 25px;">100</td>
- </tr>
- <tr>
- <td>Realizado:</td> 
- <td>524</td> 
- <td>16.484.190</td>
- </tr>
- <tr>
- <td>Saldo:</td> 
- <td>0</td> 
- <td>0</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- <div style="background: #97CBFF;" class="bloco_navio" id="atrac_prognv_ano" title="Programação:" data-viagem="8261">
- <h2>COSCO SHIPPING VISION<br>VOY 26 (TVV 11774)</h2>
- <span style="position: relative; top: -43px; left: 105px;"> Con</span>
- <div class="bloco">
- <p><span class="label">Operador:</span> LOG-IN TVV </p>
- <p><span class="label">Berço: </span> VIX203 - TVV </p>
- </div>
- <div class="bloco"> 
- <p><span class="label">Início: </span> 04/12/2026 </p>
- <p><span class="label">Término: </span> 05/12/2026 </p>
- <p><span class="label">Ult. Req.: </span> 05/12/2026 - 01h </p>
- </div>
- <div class="bloco"> 
- <table>
- <thead>
- <tr><th style="color: brown; white-space: nowrap;">Cont</th><th>Units</th><th>Tons</th><th>%</th>
- </tr></thead>
- <tbody>
- <tr>
- <td>Previsto:</td> 
- <td>816</td> 
- <td>6.730.740</td>
- <td rowspan="3" style="font-size: 25px;">100</td>
- </tr>
- <tr>
- <td>Realizado:</td> 
- <td>816</td> 
- <td>6.730.740</td>
- </tr>
- <tr>
- <td>Saldo:</td> 
- <td>0</td> 
- <td>0</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- <div style="background: #00FFFF;" class="bloco_navio" id="atrac_prognv_ano" title="Programação:" data-viagem="8270">
- <h2>JAMAICA BAY<br>(USI - CARGA AMT)</h2>
- <span style="position: relative; top: -43px; left: 105px;"> Vol</span>
- <div class="bloco">
- <p><span class="label">Operador:</span> USIMINAS </p>
- <p><span class="label">Berço: </span> PRMPS3 - P. Mole </p>
- </div>
- <div class="bloco"> 
- <p><span class="label">Início: </span> 03/12/2026 </p>
- <p><span class="label">Término: </span> 07/12/2026 </p>
- <p><span class="label">Ult. Req.: </span> 07/12/2026 - 01h </p>
- </div>
- <div class="bloco"> 
- <table>
- <thead>
- <tr><th style="color: brown; white-space: nowrap;">Bob</th><th>Units</th><th>Tons</th><th>%</th>
- </tr></thead>
- <tbody>
- <tr>
- <td>Previsto:</td> 
- <td>1.588</td> 
- <td>34.231.018</td>
- <td rowspan="3" style="font-size: 25px;">100</td>
- </tr>
- <tr>
- <td>Realizado:</td> 
- <td>1.588</td> 
- <td>34.231.018</td>
- </tr>
- <tr>
- <td>Saldo:</td> 
- <td>0</td> 
- <td>0</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- <div style="background: #97FF97;" class="bloco_navio" id="atrac_prognv_ano" title="Programação:" data-viagem="8277">
- <h2>BALSA TS8<br></h2>
- <span style="position: relative; top: -43px; left: 105px;"> Vol</span>
- <div class="bloco">
- <p><span class="label">Operador:</span> LOTUS </p>
- <p><span class="label">Berço: </span> VIX201 - Capuaba </p>
- </div>
- <div class="bloco"> 
- <p><span class="label">Início: </span> 02/12/2026 </p>
- <p><span class="label">Término: </span> 02/12/2026 </p>
- <p><span class="label">Ult. Req.: </span> 02/12/2026 - 01h </p>
- </div>
- <div class="bloco"> 
- <table>
- <thead>
- <tr><th style="color: brown; white-space: nowrap;">BOBINA OFF</th><th>Units</th><th>Tons</th><th>%</th>
- </tr></thead>
- <tbody>
- <tr>
- <td>Previsto:</td> 
- <td>7</td> 
- <td>325.000</td>
- <td rowspan="3" style="font-size: 25px;">100</td>
- </tr>
- <tr>
- <td>Realizado:</td> 
- <td>7</td> 
- <td>325.000</td>
- </tr>
- <tr>
- <td>Saldo:</td> 
- <td>0</td> 
- <td>0</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- <div style="background: #00FFFF;" class="bloco_navio" id="atrac_prognv_ano" title="Programação:" data-viagem="8274">
- <h2>TELEMACHUS<br>(AMT)</h2>
- <span style="position: relative; top: -43px; left: 105px;"> Vol</span>
- <div class="bloco">
- <p><span class="label">Operador:</span> ArcelorMittal </p>
- <p><span class="label">Berço: </span> PRMPS1 - P. Mole </p>
- </div>
- <div class="bloco"> 
- <p><span class="label">Início: </span> 02/12/2026 </p>
- <p><span class="label">Término: </span> 08/12/2026 </p>
- <p><span class="label">Ult. Req.: </span> 08/12/2026 - 13h </p>
- </div>
- <div class="bloco"> 
- <table>
- <thead>
- <tr><th style="color: brown; white-space: nowrap;">PLACA</th><th>Units</th><th>Tons</th><th>%</th>
- </tr></thead>
- <tbody>
- <tr>
- <td>Previsto:</td> 
- <td>1.724</td> 
- <td>21.412.650</td>
- <td rowspan="3" style="font-size: 25px;">100</td>
- </tr>
- <tr>
- <td>Realizado:</td> 
- <td>1.724</td> 
- <td>21.412.650</td>
- </tr>
- <tr>
- <td>Saldo:</td> 
- <td>0</td> 
- <td>0</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- <div style="background: #00FFFF;" class="bloco_navio" id="atrac_prognv_ano" title="Programação:" data-viagem="8273">
- <h2>TELEMACHUS<br>(USI - CARGA AMT)</h2>
- <span style="position: relative; top: -43px; left: 105px;"> Vol</span>
- <div class="bloco">
- <p><span class="label">Operador:</span> USIMINAS </p>
- <p><span class="label">Berço: </span> PRMPS1 - P. Mole </p>
- </div>
- <div class="bloco"> 
- <p><span class="label">Início: </span> 02/12/2026 </p>
- <p><span class="label">Término: </span> 06/12/2026 </p>
- <p><span class="label">Ult. Req.: </span> 06/12/2026 - 07h </p>
- </div>
- <div class="bloco"> 
- <table>
- <thead>
- <tr><th style="color: brown; white-space: nowrap;">PLACA</th><th>Units</th><th>Tons</th><th>%</th>
- </tr></thead>
- <tbody>
- <tr>
- <td>Previsto:</td> 
- <td>770</td> 
- <td>9.529.930</td>
- <td rowspan="3" style="font-size: 25px;">100</td>
- </tr>
- <tr>
- <td>Realizado:</td> 
- <td>770</td> 
- <td>9.529.930</td>
- </tr>
- <tr>
- <td>Saldo:</td> 
- <td>0</td> 
- <td>0</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- <div style="background: #97CBFF;" class="bloco_navio" id="atrac_prognv_ano" title="Programação:" data-viagem="8271">
- <h2>LOG-IN DISCOVERY<br>VOY 749S (TVV 11761)</h2>
- <span style="position: relative; top: -43px; left: 105px;"> Con</span>
- <div class="bloco">
- <p><span class="label">Operador:</span> LOG-IN TVV </p>
- <p><span class="label">Berço: </span> VIX204 - TVV </p>
- </div>
- <div class="bloco"> 
- <p><span class="label">Início: </span> 01/12/2026 </p>
- <p><span class="label">Término: </span> 02/12/2026 </p>
- <p><span class="label">Ult. Req.: </span> 02/12/2026 - 01h </p>
- </div>
- <div class="bloco"> 
- <table>
- <thead>
- <tr><th style="color: brown; white-space: nowrap;">Cont</th><th>Units</th><th>Tons</th><th>%</th>
- </tr></thead>
- <tbody>
- <tr>
- <td>Previsto:</td> 
- <td>2.084</td> 
- <td>24.725.205</td>
- <td rowspan="3" style="font-size: 25px;">100</td>
- </tr>
- <tr>
- <td>Realizado:</td> 
- <td>2.084</td> 
- <td>24.725.205</td>
- </tr>
- <tr>
- <td>Saldo:</td> 
- <td>0</td> 
- <td>0</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- <div style="background: #00FFFF;" class="bloco_navio" id="atrac_prognv_ano" title="Programação:" data-viagem="8269">
- <h2>LEGIONY POLSKIE<br>(PLACA - EUROPA)</h2>
- <span style="position: relative; top: -43px; left: 105px;"> Vol</span>
- <div class="bloco">
- <p><span class="label">Operador:</span> ArcelorMittal </p>
- <p><span class="label">Berço: </span> PRMPS2 - P. Mole </p>
- </div>
- <div class="bloco"> 
- <p><span class="label">Início: </span> 01/12/2026 </p>
- <p><span class="label">Término: </span> 05/12/2026 </p>
- <p><span class="label">Ult. Req.: </span> 05/12/2026 - 07h </p>
- </div>
- <div class="bloco"> 
- <table>
- <thead>
- <tr><th style="color: brown; white-space: nowrap;">PLACA</th><th>Units</th><th>Tons</th><th>%</th>
- </tr></thead>
- <tbody>
- <tr>
- <td>Previsto:</td> 
- <td>1.117</td> 
- <td>29.870.320</td>
- <td rowspan="3" style="font-size: 25px;">100</td>
- </tr>
- <tr>
- <td>Realizado:</td> 
- <td>1.117</td> 
- <td>29.870.320</td>
- </tr>
- <tr>
- <td>Saldo:</td> 
- <td>0</td> 
- <td>0</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
- <!--<div class='bloco_navio' id='start'>
- <h2>Viagem Start Pendente</h2>
- <div class='bloco'> 
- <table>
- <thead>
- <th>Navio</th><th>Inicio</th><th>Tickets.</th>
- </thead>
- <tbody>
- </tbody>
- </table>
- </div>
- </div> -->
-</body></html>
+
+		<div style='background: #FFFFFF;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8283' >
+							
+				<h2>GRANDE SIERRA LEONE<br>GSL0736SB(TVV 11776)</h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Vol</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> LOG-IN TVV	</p>
+					<p><span class='label'>Berço:	</span>	VIX206 - PORTMAC		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 08/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 08/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 08/12/2026 - 19h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>DIV.</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>371</td>	
+								<td>1.734.129</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>371</td>	
+								<td>1.734.129</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #97CBFF;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8260' >
+							
+				<h2>UAL COLOGNE<br>VOY 126168</h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Vol</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> LOG-IN TVV	</p>
+					<p><span class='label'>Berço:	</span>	VIX203 - TVV		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 08/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 09/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 09/12/2026 - 19h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>TUBO</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>752</td>	
+								<td>1.454.957</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>752</td>	
+								<td>1.454.957</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #00FFFF;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8285' >
+							
+				<h2>CETUS BOTTLENOSE<br></h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Vol</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> GERDAU	</p>
+					<p><span class='label'>Berço:	</span>	PRMPS2 - P. Mole		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 07/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 10/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 10/12/2026 - 07h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>P.Sid</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>7.735</td>	
+								<td>13.271.394</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>7.735</td>	
+								<td>13.271.394</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #FFFF91;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8288' >
+							
+				<h2>SKANDI VITORIA<br></h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Vol</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> GAVEA LOGISTICA LTDA	</p>
+					<p><span class='label'>Berço:	</span>	VIX103 - Vitoria		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 07/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 08/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 08/12/2026 - 07h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>OFFSHORE</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>31</td>	
+								<td>126.000</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>31</td>	
+								<td>126.000</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #97CBFF;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8282' >
+							
+				<h2>LOG-IN PANTANAL<br>VOY 627S (TVV 11769)</h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Con</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> LOG-IN TVV	</p>
+					<p><span class='label'>Berço:	</span>	VIX203 - TVV		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 06/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 07/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 07/12/2026 - 19h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>Cont</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>1.339</td>	
+								<td>18.682.187</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>1.339</td>	
+								<td>18.682.187</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #97CBFF;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8280' >
+							
+				<h2>GREEN PARANAGUA<br>VOY 15 (TVV 11779)</h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Con</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> LOG-IN TVV	</p>
+					<p><span class='label'>Berço:	</span>	VIX204 - TVV		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 05/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 06/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 06/12/2026 - 19h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>Cont</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>863</td>	
+								<td>3.262.439</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>863</td>	
+								<td>3.262.439</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #00FFFF;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8275' >
+							
+				<h2>ETHRA GOLD<br></h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Vol</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> GERDAU	</p>
+					<p><span class='label'>Berço:	</span>	PRMPS2 - P. Mole		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 05/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 07/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 07/12/2026 - 07h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>TARUGO</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>10.592</td>	
+								<td>16.681.890</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>10.592</td>	
+								<td>16.681.890</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #97FF97;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8264' >
+							
+				<h2>CLOVER ACE<br>VOY 128A</h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Car</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> POSEIDON	</p>
+					<p><span class='label'>Berço:	</span>	VIX201 - Capuaba		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 05/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 05/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 05/12/2026 - 19h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>Veic</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>1.159</td>	
+								<td>2.249.632</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>1.159</td>	
+								<td>2.249.632</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #97FF97;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8272' >
+							
+				<h2>CHIEF SEATTLE<br>VOY 01</h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Vol</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> LOG-IN TVV	</p>
+					<p><span class='label'>Berço:	</span>	VIX202 - Capuaba		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 04/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 06/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 06/12/2026 - 13h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>FERT.</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>524</td>	
+								<td>16.484.190</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>524</td>	
+								<td>16.484.190</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #97CBFF;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8261' >
+							
+				<h2>COSCO SHIPPING VISION<br>VOY 26 (TVV 11774)</h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Con</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> LOG-IN TVV	</p>
+					<p><span class='label'>Berço:	</span>	VIX203 - TVV		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 04/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 05/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 05/12/2026 - 01h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>Cont</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>816</td>	
+								<td>6.730.740</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>816</td>	
+								<td>6.730.740</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #00FFFF;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8270' >
+							
+				<h2>JAMAICA BAY<br>(USI - CARGA AMT)</h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Vol</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> USIMINAS	</p>
+					<p><span class='label'>Berço:	</span>	PRMPS3 - P. Mole		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 03/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 07/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 07/12/2026 - 01h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>Bob</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>1.588</td>	
+								<td>34.231.018</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>1.588</td>	
+								<td>34.231.018</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #97FF97;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8277' >
+							
+				<h2>BALSA TS8<br></h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Vol</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> LOTUS	</p>
+					<p><span class='label'>Berço:	</span>	VIX201 - Capuaba		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 02/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 02/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 02/12/2026 - 01h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>BOBINA OFF</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>7</td>	
+								<td>325.000</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>7</td>	
+								<td>325.000</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #00FFFF;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8274' >
+							
+				<h2>TELEMACHUS<br>(AMT)</h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Vol</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> ArcelorMittal	</p>
+					<p><span class='label'>Berço:	</span>	PRMPS1 - P. Mole		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 02/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 08/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 08/12/2026 - 13h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>PLACA</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>1.724</td>	
+								<td>21.412.650</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>1.724</td>	
+								<td>21.412.650</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #00FFFF;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8273' >
+							
+				<h2>TELEMACHUS<br>(USI - CARGA AMT)</h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Vol</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> USIMINAS	</p>
+					<p><span class='label'>Berço:	</span>	PRMPS1 - P. Mole		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 02/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 06/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 06/12/2026 - 07h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>PLACA</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>770</td>	
+								<td>9.529.930</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>770</td>	
+								<td>9.529.930</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #97CBFF;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8271' >
+							
+				<h2>LOG-IN DISCOVERY<br>VOY 749S (TVV 11761)</h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Con</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> LOG-IN TVV	</p>
+					<p><span class='label'>Berço:	</span>	VIX204 - TVV		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 01/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 02/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 02/12/2026 - 01h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>Cont</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>2.084</td>	
+								<td>24.725.205</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>2.084</td>	
+								<td>24.725.205</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<div style='background: #00FFFF;' class='bloco_navio' id='atrac_prognv_ano' title='Programa&ccedil;&atilde;o:' data-viagem='8269' >
+							
+				<h2>LEGIONY POLSKIE<br>(PLACA - EUROPA)</h2>
+				
+				<span style='position: relative; top: -43px; left: 105px;'> Vol</span>
+			
+				<div class='bloco'>
+					<p><span class='label'>Operador:</span> ArcelorMittal	</p>
+					<p><span class='label'>Berço:	</span>	PRMPS2 - P. Mole		</p>
+				</div>
+				<div class='bloco'>   
+					<p><span class='label'>Início:	</span> 01/12/2026	</p>
+										   <p><span class='label'>Término:	</span> 05/12/2026	</p>
+										<p><span class='label'>Ult. Req.:	</span> 05/12/2026 - 07h	</p>
+				</div>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th style='color: brown; white-space: nowrap;'>PLACA</th><th>Units</th><th>Tons</th><th>%</th>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Previsto:</td>	
+								<td>1.117</td>	
+								<td>29.870.320</td>
+								<td rowspan='3' style='font-size: 25px;'>100</td>
+							</tr>
+							<tr>
+								<td>Realizado:</td>	
+								<td>1.117</td>	
+								<td>29.870.320</td>
+							</tr>
+							<tr>
+								<td>Saldo:</td> 
+								<td>0</td>	
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+								
+				</div>
+			</div>
+				<!--<div class='bloco_navio' id='start'>
+							
+				<h2>Viagem Start Pendente</h2>
+				<div class='bloco'>  
+					<table>
+						<thead>
+							<th>Navio</th><th>Inicio</th><th>Tickets.</th>
+						</thead>
+						<tbody>
+													</tbody>
+					</table>
+								
+				</div>
+			</div> -->
+	<script type="text/javascript">
+	
+  $().ready(function(){
+		$('.bloco_navio').click( function(){
+			window.location.href = '../PainelViagemSession/PainelViagemSession.php?vViagem='+$(this).data('viagem');
+		});
+
+  });
+</script>

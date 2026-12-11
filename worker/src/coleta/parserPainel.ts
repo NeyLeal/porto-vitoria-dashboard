@@ -1,4 +1,4 @@
-import { celulas, conteudoDaTag, entre } from "./html.ts";
+import { celulas, conteudoDaTag, depoisDaTagComAtributo, entre, proximoAtributo } from "./html.ts";
 import { bercoETerminal, navioDe } from "./normalizacao.ts";
 import { viagemValida } from "./sce.ts";
 import { inteiroComPonto, semAcentos, textoLimpo, textoSeguro } from "./texto.ts";
@@ -8,8 +8,6 @@ import type { CartaoPainel, Etapa, Quantidade, TipoOperacao } from "./tipos.ts";
 
 export const MAXIMO_OPERACOES = 200;
 
-const MARCADOR_VIAGEM = 'data-viagem="';
-const MARCADOR_ROTULO = 'class="label">';
 const MAXIMO_ID = 16;
 
 const TIPOS = new Map<string, TipoOperacao>([
@@ -38,7 +36,11 @@ function rotulos(segmento: string): Map<string, string> {
   const encontrados = new Map<string, string>();
   let posicao = 0;
   for (;;) {
-    const rotulo = entre(segmento, posicao, MARCADOR_ROTULO, "</span>");
+    const aposTag = depoisDaTagComAtributo(segmento, posicao, "class", "label");
+    if (aposTag === null) {
+      break;
+    }
+    const rotulo = entre(segmento, aposTag, "", "</span>");
     if (rotulo === null) {
       break;
     }
@@ -89,9 +91,9 @@ function analisarCartao(segmento: string, viagem: string, etapa: Etapa): CartaoP
     inicio: inicioTexto === null ? null : dataBrParaIso(inicioTexto),
     ultimaRequisicao: textoDe("ult. req."),
     etiqueta,
-    previsto: quantidade(segmento, "Previsto:</td>", etapa),
-    realizado: quantidade(segmento, "Realizado:</td>", etapa),
-    saldo: quantidade(segmento, "Saldo:</td>", etapa),
+    previsto: quantidade(segmento, "Previsto:", etapa),
+    realizado: quantidade(segmento, "Realizado:", etapa),
+    saldo: quantidade(segmento, "Saldo:", etapa),
   };
 }
 
@@ -99,28 +101,23 @@ export function analisarPainel(html: string, marcadorMenu: string, etapa: Etapa)
   if (!html.includes(marcadorMenu)) {
     throw falhaDeLayout(etapa);
   }
-  const inicios: number[] = [];
-  let posicao = html.indexOf(MARCADOR_VIAGEM);
-  while (posicao !== -1) {
-    inicios.push(posicao);
+  const inicios: { valor: string; inicio: number; fim: number }[] = [];
+  let atributo = proximoAtributo(html, 0, "data-viagem");
+  while (atributo !== null) {
+    inicios.push(atributo);
     if (inicios.length > MAXIMO_OPERACOES) {
       throw falhaDeLayout(etapa);
     }
-    posicao = html.indexOf(MARCADOR_VIAGEM, posicao + MARCADOR_VIAGEM.length);
+    atributo = proximoAtributo(html, atributo.fim, "data-viagem");
   }
   const cartoes: CartaoPainel[] = [];
   const vistos = new Set<string>();
-  inicios.forEach((inicio, indice) => {
-    const comecoValor = inicio + MARCADOR_VIAGEM.length;
-    const fimValor = html.indexOf('"', comecoValor);
-    if (fimValor === -1 || fimValor - comecoValor > MAXIMO_ID) {
+  inicios.forEach((atual, indice) => {
+    const viagem = atual.valor;
+    if (viagem.length > MAXIMO_ID || !viagemValida(viagem) || vistos.has(viagem)) {
       return;
     }
-    const viagem = html.slice(comecoValor, fimValor);
-    if (!viagemValida(viagem) || vistos.has(viagem)) {
-      return;
-    }
-    const cartao = analisarCartao(html.slice(fimValor, inicios[indice + 1] ?? html.length), viagem, etapa);
+    const cartao = analisarCartao(html.slice(atual.fim, inicios[indice + 1]?.inicio ?? html.length), viagem, etapa);
     if (cartao !== null) {
       vistos.add(viagem);
       cartoes.push(cartao);

@@ -5,6 +5,7 @@ import { bercoETerminal, navioDe } from "../../src/coleta/normalizacao.ts";
 import { analisarPainel } from "../../src/coleta/parserPainel.ts";
 import { analisarPlanejamento, cargaPredominante } from "../../src/coleta/parserPlanejamento.ts";
 import { analisarTernos } from "../../src/coleta/parserTernos.ts";
+import { paginaSemSessao } from "../../src/coleta/sessao.ts";
 import { dataBrParaIso, diaParaData } from "../../src/coleta/tempo.ts";
 import { inteiroComPonto, inteiroComVirgula, textoLimpo, textoSeguro } from "../../src/coleta/texto.ts";
 import { FalhaSce } from "../../src/coleta/tipos.ts";
@@ -29,21 +30,21 @@ function pagina(...cartoes: string[]): string {
 }
 
 describe("painel do SCE", () => {
-  it("le os quinze cartoes de Em Aberto com tipo, berco, terminal, inicio e quantidades", () => {
+  it("le os quatorze cartoes de Em Aberto com tipo, berco, terminal, inicio e quantidades", () => {
     const cartoes = abertos();
-    expect(cartoes).toHaveLength(15);
+    expect(cartoes).toHaveLength(14);
     const spanaco = cartoes.find((cartao) => cartao.viagem === "8287");
     expect(spanaco).toMatchObject({
       navio: "SPANACO STAR",
       tipo: "volume",
       operador: "GERDAU",
-      berco: "PRMPS1",
+      berco: "PRMPS2",
       terminal: "Praia Mole",
-      inicio: "2026-12-11",
+      inicio: "2026-12-10",
       etiqueta: "BLOCO",
       previsto: { unidades: 195, kg: 5544380 },
-      realizado: { unidades: 0, kg: 0 },
-      saldo: { unidades: 195, kg: 5544380 },
+      realizado: { unidades: 15, kg: 528860 },
+      saldo: { unidades: 180, kg: 5015520 },
     });
   });
 
@@ -53,17 +54,17 @@ describe("painel do SCE", () => {
       ["8297", "volume", "PORTMAC"],
       ["8295", "conteiner", "TVV"],
     ]);
-    expect(cartoes.map((cartao) => cartao.nomeSce)).toEqual(["GREEN KOTKA VOY 18", "GREEN KOTKA VOY 18 (TVV 11773)"]);
+    expect(cartoes[0]?.nomeSce).toBe("GREEN KOTKA VOY 18");
   });
 
   it("le o tipo veiculo, a ultima requisicao e a etiqueta do cabecalho", () => {
     const carro = abertos().find((cartao) => cartao.viagem === "8298");
-    expect(carro).toMatchObject({ tipo: "veiculo", ultimaRequisicao: "10/12/2026 - 13h", etiqueta: "Veic" });
+    expect(carro).toMatchObject({ tipo: "veiculo", ultimaRequisicao: "10/12/2026 - 01h", etiqueta: "Veic" });
   });
 
   it("le Encerrado mesmo com o rotulo Termino", () => {
     const cartoes = analisarPainel(amostra("painel-encerrados.html"), "menuEncerrado", "painel_encerrado");
-    expect(cartoes).toHaveLength(14);
+    expect(cartoes).toHaveLength(16);
     expect(cartoes[0]).toMatchObject({
       viagem: "8283",
       navio: "GRANDE SIERRA LEONE",
@@ -133,23 +134,131 @@ describe("painel do SCE", () => {
   });
 });
 
+function paraAspasDuplas(html: string): string {
+  return html.replaceAll("'", '"');
+}
+
+function comEspacosNosAtributos(html: string): string {
+  return html.replaceAll(/ (class|id|data-viagem)='/g, " $1 =\t'").replaceAll(/ (class|id|data-viagem)="/g, " $1\t= \"");
+}
+
+describe("painel real em producao", () => {
+  it("le os quatorze cartoes do painel aberto com todos os campos preenchidos", () => {
+    const cartoes = abertos();
+    expect(cartoes).toHaveLength(14);
+    for (const cartao of cartoes) {
+      expect(cartao.navio).not.toBe("");
+      expect(cartao.operador).not.toBeNull();
+      expect(cartao.berco).not.toBeNull();
+      expect(cartao.inicio).not.toBeNull();
+      for (const quantidade of [cartao.previsto, cartao.realizado, cartao.saldo]) {
+        expect(quantidade.unidades).not.toBeNull();
+        expect(quantidade.kg).not.toBeNull();
+      }
+    }
+  });
+
+  it("o mesmo painel com aspas duplas da o mesmo resultado, aberto e encerrado", () => {
+    const aberto = amostra("painel-abertos.html");
+    expect(abertos(paraAspasDuplas(aberto))).toEqual(abertos(aberto));
+    const encerrado = amostra("painel-encerrados.html");
+    const ler = (html: string) => analisarPainel(html, "menuEncerrado", "painel_encerrado");
+    expect(ler(paraAspasDuplas(encerrado))).toEqual(ler(encerrado));
+    expect(ler(encerrado).length).toBeGreaterThan(0);
+  });
+
+  it("aceita espacos e tabs em volta do igual dos atributos", () => {
+    const aberto = amostra("painel-abertos.html");
+    expect(abertos(comEspacosNosAtributos(aberto))).toEqual(abertos(aberto));
+    expect(abertos(comEspacosNosAtributos(paraAspasDuplas(aberto)))).toEqual(abertos(aberto));
+  });
+
+  it("planejamento e ternos aceitam aspas simples, duplas e espacos", () => {
+    const volume = amostra("planejamento-volume.html");
+    const esperado = analisarPlanejamento(volume);
+    expect(esperado).toHaveLength(3);
+    const simples = volume.replaceAll('id="id_sc_field_', "id = 'id_sc_field_").replaceAll(/(id = 'id_sc_field_[a-z]+_\d+)"/g, "$1'");
+    expect(analisarPlanejamento(simples)).toEqual(esperado);
+    expect(analisarPlanejamento(comEspacosNosAtributos(volume))).toEqual(esperado);
+    const ternos = amostra("ternos-volume.html");
+    const linhas = analisarTernos(ternos, AGORA);
+    expect(analisarTernos(ternos.replaceAll('"', "'"), AGORA)).toEqual(linhas);
+    expect(analisarTernos(comEspacosNosAtributos(ternos), AGORA)).toEqual(linhas);
+  });
+
+  it("planejamento de contêiner com Registros nao encontrados devolve lista vazia", () => {
+    expect(analisarPlanejamento(amostra("planejamento-conteiner.html"))).toEqual([]);
+  });
+
+  it("paginas de 2 MB com aspas desbalanceadas e tabs terminam rapido", () => {
+    const lixo = (trecho: string): string => trecho.repeat(Math.ceil((2 * 1024 * 1024) / trecho.length));
+    const paginas = [
+      `<a class='menuEmAnd'>${lixo(" class=' data-viagem=\" id\t=\t'")}`,
+      lixo(" id=' class=\" cdiatit\t'"),
+      lixo(" id\t=\t\"id_sc_field_porao_1 class='ctertit"),
+      `<div id="div_session_write"></div><div class="cdiatit"> 10</div><div class="cpertit"> 13h</div>${lixo('<div class="ctertit"> #-</div>')}<div class="ctercorpo">x</div>`,
+      `<div class="cdiatit"> 99</div><div class="cpertit"> 13h</div>${lixo('<div class="ctertit"> #A</div>')}<div class="ctercorpo">x</div>`,
+      `<a class='menuEmAnd'>${lixo("<div data-viagem='1'>")}`,
+    ];
+    for (const pagina of paginas) {
+      const antes = performance.now();
+      try {
+        analisarPainel(pagina, "menuEmAnd", "painel");
+      } catch {
+        void 0;
+      }
+      try {
+        analisarPlanejamento(pagina);
+      } catch {
+        void 0;
+      }
+      try {
+        analisarTernos(pagina, AGORA);
+      } catch {
+        void 0;
+      }
+      expect(performance.now() - antes).toBeLessThan(50);
+    }
+  });
+});
+
+describe("deteccao de sessao invalida", () => {
+  it("sem menu e com Usuario nao autorizado, Fseg ou F1 e sessao invalida", () => {
+    expect(paginaSemSessao("<html>Usuário não autorizado</html>", "menuEmAnd")).toBe(true);
+    expect(paginaSemSessao("<html>Usu&aacute;rio n&atilde;o autorizado</html>", "menuEmAnd")).toBe(true);
+    expect(paginaSemSessao("<form name='Fseg' action='x'></form>", "menuEmAnd")).toBe(true);
+    expect(paginaSemSessao('<form id="F1" name = "F1"></form>', "menuEmAnd")).toBe(true);
+    expect(paginaSemSessao("<form name='F1'></form>", null)).toBe(true);
+  });
+
+  it("com o menu presente nunca e sessao invalida, mesmo com o texto num cartao", () => {
+    expect(paginaSemSessao("<a class='menuEmAnd'></a><h2>Usuário não autorizado</h2><form name='Fseg'>", "menuEmAnd")).toBe(false);
+  });
+
+  it("pagina sem menu e sem marcador de login nao e sessao invalida", () => {
+    expect(paginaSemSessao("<html>outra coisa</html>", "menuEmAnd")).toBe(false);
+    expect(paginaSemSessao(amostra("ternos-volume.html"), null)).toBe(false);
+    expect(paginaSemSessao(amostra("planejamento-volume.html"), null)).toBe(false);
+  });
+});
+
 describe("planejamento do SCE", () => {
   it("le os poroes de uma operacao de volume", () => {
     const poroes = analisarPlanejamento(amostra("planejamento-volume.html"));
-    expect(poroes.length).toBeGreaterThan(3);
+    expect(poroes.map((porao) => porao.porao)).toEqual(["2", "3", "4"]);
     expect(poroes[0]).toEqual({
-      porao: "1",
-      portoDestino: "HOUSTON",
-      carga: "CHAPA GROSSA",
-      planejadoKg: 4997000,
-      conferidoKg: 1074676,
-      saldoKg: 3922324,
+      porao: "2",
+      portoDestino: "GUAYAQUIL",
+      carga: "FIO MAQUINA",
+      planejadoKg: 3737185,
+      conferidoKg: 3721762,
+      saldoKg: 15423,
     });
-    expect(cargaPredominante(poroes)).toBe("CHAPA GROSSA");
+    expect(cargaPredominante(poroes)).toBe("FIO MAQUINA");
   });
 
   it("devolve lista vazia para Registros nao encontrados", () => {
-    expect(analisarPlanejamento(amostra("planejamento-sem-registros.html"))).toEqual([]);
+    expect(analisarPlanejamento(amostra("planejamento-conteiner.html"))).toEqual([]);
   });
 
   it("falha quando a pagina nao tem poroes nem a mensagem de vazio", () => {
@@ -170,12 +279,13 @@ describe("planejamento do SCE", () => {
 describe("ternos do SCE", () => {
   it("le dia, turno, equipe, unidades e kg com virgula de milhar", () => {
     const linhas = analisarTernos(amostra("ternos-volume.html"), AGORA);
-    expect(linhas[0]).toEqual({ data: "2026-12-10", periodo: "13h", porao: "1", unidades: 73, kg: 112818 });
-    expect(linhas.some((linha) => linha.data === "2026-12-09" && linha.periodo === "01h")).toBe(true);
+    expect(linhas).toHaveLength(21);
+    expect(linhas[1]).toEqual({ data: "2026-12-10", periodo: "19h", porao: "2", unidades: 104, kg: 228726 });
+    expect(linhas[0]).toEqual({ data: "2026-12-10", periodo: "01h", porao: "2", unidades: null, kg: null });
   });
 
   it("le equipes de conteiner e veiculo e trata barra sozinha como null", () => {
-    expect(analisarTernos(amostra("ternos-conteiner.html"), AGORA)).toHaveLength(29);
+    expect(analisarTernos(amostra("ternos-conteiner.html"), AGORA)).toHaveLength(33);
     expect(analisarTernos(amostra("ternos-veiculos.html"), AGORA)).toEqual([
       { data: "2026-12-10", periodo: "13h", porao: "CR", unidades: 50, kg: 85544 },
       { data: "2026-12-10", periodo: "13h", porao: "MQ", unidades: null, kg: null },
@@ -235,6 +345,18 @@ describe("amostras sem dados de pessoas", () => {
       }
       for (const achado of html.matchAll(/(?:C\/M|Fiscal)=([^<]*)</g)) {
         expect((achado[1] ?? "").trim()).toMatch(/^(0000 )?NOME$/);
+      }
+    }
+  });
+
+  it("nao tem cookie, token preenchido, e-mail nem CPF", () => {
+    for (const nome of ARQUIVOS) {
+      const html = amostra(nome);
+      expect(html).not.toMatch(/PHPSESSID=/i);
+      expect(html).not.toMatch(/\d{3}\.\d{3}\.\d{3}-\d{2}/);
+      expect(html).not.toMatch(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+      for (const achado of html.matchAll(/csrf_token[^>]*>/gi)) {
+        expect(achado[0]).not.toMatch(/value\s*=\s*["'][^"']+["']/i);
       }
     }
   });

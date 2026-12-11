@@ -1,6 +1,7 @@
 import { decodificarLatin1 } from "./html.ts";
 import { eCaminhoDeLogin } from "./rede.ts";
-import type { ClienteSce, Pagina } from "./rede.ts";
+import type { ClienteSce, Pagina, RespostaDeEnvio } from "./rede.ts";
+import type { DiagnosticoLogin } from "../registro.ts";
 import { CAMINHO_LOGIN, tokenValido } from "./sce.ts";
 import { FalhaSce } from "./tipos.ts";
 
@@ -113,26 +114,43 @@ export function corpoDoLogin(credenciais: Credenciais, formulario: FormularioLog
   return partes.join("&");
 }
 
-export function loginAceito(texto: string): boolean {
+export interface RespostaDoLogin {
+  json: boolean;
+  redirInfo: boolean;
+}
+
+export function analisarRespostaDoLogin(texto: string): RespostaDoLogin {
   const inicio = texto.indexOf("{");
   const fim = texto.lastIndexOf("}");
   if (inicio === -1 || fim <= inicio) {
-    return false;
+    return { json: false, redirInfo: false };
   }
   let analisado: unknown;
   try {
     analisado = JSON.parse(texto.slice(inicio, fim + 1));
   } catch {
-    return false;
+    return { json: false, redirInfo: false };
   }
   if (typeof analisado !== "object" || analisado === null) {
-    return false;
+    return { json: false, redirInfo: false };
   }
   const redirecionamento = (analisado as Record<string, unknown>)["redirInfo"];
   if (typeof redirecionamento === "string") {
-    return redirecionamento !== "";
+    return { json: true, redirInfo: redirecionamento !== "" };
   }
-  return typeof redirecionamento === "object" && redirecionamento !== null && Object.keys(redirecionamento).length > 0;
+  return {
+    json: true,
+    redirInfo:
+      typeof redirecionamento === "object" && redirecionamento !== null && Object.keys(redirecionamento).length > 0,
+  };
+}
+
+export function loginAceito(texto: string): boolean {
+  return analisarRespostaDoLogin(texto).redirInfo;
+}
+
+export function diagnosticoVazio(): DiagnosticoLogin {
+  return { getStatus: null, postStatus: null, cookie: false, redirInfo: false, json: false, tamanho: null };
 }
 
 export async function entrar(
@@ -140,14 +158,30 @@ export async function entrar(
   credenciais: Credenciais,
   momento: number,
   paginaDoFormulario?: Pagina,
+  diagnostico: DiagnosticoLogin = diagnosticoVazio(),
 ): Promise<void> {
   const pagina = paginaDoFormulario ?? (await cliente.obter(CAMINHO_LOGIN, "login_formulario"));
+  diagnostico.getStatus = 200;
   if (!eCaminhoDeLogin(pagina.caminho)) {
     throw new FalhaSce("layout_mudou", "login_formulario");
   }
   const formulario = analisarFormulario(decodificarLatin1(pagina.bytes));
-  const resposta = await cliente.enviar(CAMINHO_LOGIN, corpoDoLogin(credenciais, formulario, momento), "login_envio");
-  if (!loginAceito(resposta.texto) || cliente.cookie === null) {
+  let resposta: RespostaDeEnvio;
+  try {
+    resposta = await cliente.enviar(CAMINHO_LOGIN, corpoDoLogin(credenciais, formulario, momento), "login_envio");
+  } catch (erro) {
+    if (erro instanceof FalhaSce && erro.status > 0) {
+      diagnostico.postStatus = erro.status;
+    }
+    throw erro;
+  }
+  const analise = analisarRespostaDoLogin(resposta.texto);
+  diagnostico.postStatus = resposta.status;
+  diagnostico.tamanho = resposta.texto.length;
+  diagnostico.json = analise.json;
+  diagnostico.redirInfo = analise.redirInfo;
+  diagnostico.cookie = cliente.cookie !== null;
+  if (!analise.redirInfo || cliente.cookie === null) {
     throw new FalhaSce("login_recusado", "login_envio", resposta.status);
   }
 }

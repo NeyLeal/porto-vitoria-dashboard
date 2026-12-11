@@ -16,6 +16,78 @@ export function entre(html: string, de: number, abre: string, fecha: string): Tr
   return { valor: html.slice(comeco, termino), fim: termino + fecha.length };
 }
 
+const MAXIMO_VALOR_ATRIBUTO = 512;
+
+export interface Atributo {
+  valor: string;
+  inicio: number;
+  fim: number;
+}
+
+function eBranco(caractere: string): boolean {
+  return caractere === " " || caractere === "\t" || caractere === "\n" || caractere === "\r" || caractere === "\f";
+}
+
+function pularBrancos(html: string, de: number): number {
+  let cursor = de;
+  while (eBranco(html.charAt(cursor))) {
+    cursor += 1;
+  }
+  return cursor;
+}
+
+export function proximoAtributo(html: string, de: number, nome: string): Atributo | null {
+  let posicao = de;
+  for (;;) {
+    const achado = html.indexOf(nome, posicao);
+    if (achado === -1) {
+      return null;
+    }
+    posicao = achado + nome.length;
+    if (achado === 0 || !eBranco(html.charAt(achado - 1))) {
+      continue;
+    }
+    const igual = pularBrancos(html, posicao);
+    if (html.charAt(igual) !== "=") {
+      continue;
+    }
+    const abertura = pularBrancos(html, igual + 1);
+    const aspas = html.charAt(abertura);
+    if (aspas !== '"' && aspas !== "'") {
+      continue;
+    }
+    const inicioValor = abertura + 1;
+    const tamanho = html.slice(inicioValor, inicioValor + MAXIMO_VALOR_ATRIBUTO + 1).indexOf(aspas);
+    if (tamanho === -1) {
+      continue;
+    }
+    return { valor: html.slice(inicioValor, inicioValor + tamanho), inicio: achado, fim: inicioValor + tamanho + 1 };
+  }
+}
+
+export function fimDaTag(html: string, de: number): number | null {
+  const fecha = html.indexOf(">", de);
+  return fecha === -1 ? null : fecha + 1;
+}
+
+export function depoisDaTagComAtributo(html: string, de: number, nome: string, valor: string): number | null {
+  let posicao = de;
+  for (;;) {
+    const atributo = proximoAtributo(html, posicao, nome);
+    if (atributo === null) {
+      return null;
+    }
+    posicao = atributo.fim;
+    if (atributo.valor === valor) {
+      return fimDaTag(html, atributo.fim);
+    }
+  }
+}
+
+export function temTagComAtributo(html: string, nome: string, valor: string): boolean {
+  return depoisDaTagComAtributo(html, 0, nome, valor) !== null;
+}
+
 export function conteudoDaTag(tagCompleta: string): string {
   return tagCompleta.slice(tagCompleta.indexOf(">") + 1);
 }
