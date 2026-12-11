@@ -1,23 +1,22 @@
 import { useEffect, useRef } from 'react';
 import type { DadosAgora } from '../dados/tipos';
 import {
-  coletaAtrasada,
   descreverTempoRelativo,
-  instanteVerificado,
+  MOTIVO_FONTE,
   minutosDesde,
   TITULO_BOTAO_ATUALIZAR,
 } from '../dominio/atualizacao';
 import { formatarHora } from '../dominio/formato';
 
 interface Props {
-  agora: DadosAgora | null;
+  dados: DadosAgora | null;
   agoraMs: number;
   atualizando: boolean;
   retorno: string | null;
   onAtualizar: () => void;
 }
 
-export function FaixaAtualizacao({ agora, agoraMs, atualizando, retorno, onAtualizar }: Props) {
+export function FaixaAtualizacao({ dados, agoraMs, atualizando, retorno, onAtualizar }: Props) {
   const botao = useRef<HTMLButtonElement>(null);
   const tinhaFoco = useRef(false);
 
@@ -35,26 +34,24 @@ export function FaixaAtualizacao({ agora, agoraMs, atualizando, retorno, onAtual
     onAtualizar();
   };
 
-  const verificado = agora === null ? null : instanteVerificado(agora);
-  const minutos = minutosDesde(verificado, agoraMs);
-  const atrasada = coletaAtrasada(minutos);
+  const minutos = minutosDesde(dados?.lido_em ?? null, agoraMs);
+  const relativo = minutos === null ? null : descreverTempoRelativo(minutos);
   return (
     <section className="faixa" aria-label="Atualização dos dados">
       <div className="faixa-texto">
         <p>
           <span role="status" aria-live="polite" aria-atomic="true">
-            {verificado === null ? 'Dados ainda não verificados' : `Dados verificados às ${formatarHora(verificado)}`}
-            {atrasada && (
-              <strong className="faixa-atraso">
-                {' '}
-                <span aria-hidden="true">⚠</span> Coleta atrasada
-              </strong>
-            )}
+            {dados === null ? 'SCE ainda não lido' : `SCE lido às ${formatarHora(dados.lido_em)}`}
           </span>
-          {minutos !== null && <span className="faixa-relativo"> ({descreverTempoRelativo(minutos)})</span>}
+          {relativo !== null && <span className="faixa-relativo"> ({relativo})</span>}
         </p>
-        {agora !== null && agora.fonte_atualizada_em !== null && (
-          <p>Vports atualizou às {formatarHora(agora.fonte_atualizada_em)}</p>
+        {dados !== null && dados.fonte !== 'ok' && (
+          <p className="faixa-aviso">
+            <span role="status">
+              <span aria-hidden="true">⚠</span> A leitura do SCE não foi atualizada: {MOTIVO_FONTE[dados.fonte]}.
+            </span>
+            {relativo !== null && <span> Última leitura boa {relativo}.</span>}
+          </p>
         )}
       </div>
       <div className="faixa-acao">
@@ -68,7 +65,7 @@ export function FaixaAtualizacao({ agora, agoraMs, atualizando, retorno, onAtual
           onClick={aoClicar}
         >
           {atualizando && <span className="girando" aria-hidden="true" />}
-          {atualizando ? 'Atualizando…' : 'Atualizar agora'}
+          {atualizando ? 'Atualizando…' : 'Atualizar'}
         </button>
         <span className="faixa-retorno" role="status" aria-live="polite" aria-atomic="true">
           {retorno}

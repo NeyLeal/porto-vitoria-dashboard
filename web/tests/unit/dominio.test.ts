@@ -1,23 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import { validarAgora } from '../../src/dados/validar';
-import { coletaAtrasada, descreverTempoRelativo, instanteVerificado, minutosDesde } from '../../src/dominio/atualizacao';
-import { chegadasNoPeriodo, horasDeEspera, naBarraComEspera } from '../../src/dominio/fila';
-import { PERIODO_FILA_PADRAO } from '../../src/dominio/periodoFila';
-import { filtrarNavios, opcoesDeFiltro } from '../../src/dominio/filtros';
-import { formatarDataHora, formatarHora, formatarHoras, formatarNumero, formatarPorcentagem, SEM_VALOR } from '../../src/dominio/formato';
-import { diaSaoPaulo } from '../../src/dominio/periodo';
+import { descreverTempoRelativo, instanteVerificado, minutosDesde } from '../../src/dominio/atualizacao';
+import {
+  formatarDataHora,
+  formatarDiaMes,
+  formatarHora,
+  formatarPorcentagem,
+  formatarPorcentagemPorExtenso,
+  SEM_VALOR,
+} from '../../src/dominio/formato';
+import { agruparPorNavio, FILTROS_INICIAIS, filtrarOperacoes, listarTerminais } from '../../src/dominio/operacoes';
+import {
+  formatarToneladas,
+  formatarUnidades,
+  limitarBarra,
+  semPrevisao,
+  textoFaltam,
+  textoRealizado,
+  totalizarPoroes,
+  ultimosDiasProducao,
+} from '../../src/dominio/quantidades';
 import { normalizarTexto } from '../../src/dominio/texto';
-import { AGORA_MS, criarAgora, criarAgoraComVerificacao } from '../fixtures/dados';
+import { AGORA_MS, criarAgora, LIDO_EM_ISO, VERIFICADO_ISO } from '../fixtures/dados';
 
 const agora = validarAgora(criarAgora());
-const SEM_FILTRO = { terminal: null, carga: null, sentido: null, empresa: null };
 
-describe('periodo', () => {
-  it('converte instantes para o dia de São Paulo', () => {
-    expect(diaSaoPaulo(Date.parse('2026-12-10T01:30:00Z'))).toBe('2026-12-09');
-    expect(diaSaoPaulo(Date.parse('2026-12-10T03:00:00Z'))).toBe('2026-12-10');
-  });
-});
+function operacaoDe(navio: string, indice = 0) {
+  const achadas = agora.operacoes.filter((operacao) => operacao.navio === navio);
+  const operacao = achadas[indice];
+  if (operacao === undefined) {
+    throw new Error('operação de teste ausente');
+  }
+  return operacao;
+}
 
 describe('formato', () => {
   it('mostra data e hora no horário de Brasília', () => {
@@ -34,13 +49,129 @@ describe('formato', () => {
     expect(formatarHora('lixo')).toBe(SEM_VALOR);
   });
 
-  it('formata números, horas, porcentagens e dias', () => {
-    expect(formatarNumero(1234.5)).toBe('1.234,5');
-    expect(formatarNumero(null)).toBe(SEM_VALOR);
-    expect(formatarHoras(3.5)).toBe('3,5 h');
-    expect(formatarHoras(null)).toBe(SEM_VALOR);
+  it('formata porcentagens com vírgula e por extenso', () => {
     expect(formatarPorcentagem(40)).toBe('40%');
-    expect(formatarPorcentagem(null)).toBe(SEM_VALOR);
+    expect(formatarPorcentagem(98.91)).toBe('98,9%');
+    expect(formatarPorcentagemPorExtenso(98.91)).toContain('por cento');
+  });
+
+  it('formata dia e mês da produção', () => {
+    expect(formatarDiaMes('2026-12-10')).toBe('10/12');
+  });
+});
+
+describe('quantidades', () => {
+  it('converte kg em toneladas com uma casa decimal e vírgula', () => {
+    expect(formatarToneladas(288000)).toBe('288,0');
+    expect(formatarToneladas(9500545)).toBe('9.500,5');
+    expect(formatarToneladas(9605028)).toBe('9.605,0');
+    expect(formatarToneladas(104483)).toBe('104,5');
+    expect(formatarToneladas(0)).toBe('0,0');
+    expect(formatarToneladas(49)).toBe('0,0');
+    expect(formatarToneladas(50)).toBe('0,1');
+  });
+
+  it('formata unidades com separador de milhar', () => {
+    expect(formatarUnidades(15400)).toBe('15.400');
+    expect(formatarUnidades(0)).toBe('0');
+    expect(formatarUnidades(4278)).toBe('4.278');
+  });
+
+  it('monta o texto de realizado e de faltam do exemplo do contrato', () => {
+    const ethra = operacaoDe('ETHRA GOLD');
+    expect(textoRealizado(ethra)).toBe('4.278 de 4.310 un · 9.500,5 de 9.605,0 t');
+    expect(textoFaltam(ethra)).toBe('faltam 32 un · 104,5 t');
+  });
+
+  it('mostra 288 t e 15.400 un', () => {
+    expect(textoRealizado(operacaoDe('GREEN KOTKA', 0))).toBe('400 de 1.000 un · 115,2 de 288,0 t');
+    expect(textoRealizado(operacaoDe('GREEN KOTKA', 1))).toBe('15.400 de 15.400 un · 154.000,0 de 154.000,0 t');
+    expect(textoFaltam(operacaoDe('GREEN KOTKA', 1))).toBe('faltam 0 un · 0,0 t');
+  });
+
+  it('trata previsto zero como sem previsão', () => {
+    const encerrada = operacaoDe('NORDIC SEA');
+    expect(semPrevisao(encerrada)).toBe(true);
+    expect(textoRealizado(encerrada)).toBe('12 un · 24,0 t');
+    expect(semPrevisao(operacaoDe('ETHRA GOLD'))).toBe(false);
+  });
+
+  it('não mostra faltam negativo', () => {
+    const ethra = { ...operacaoDe('ETHRA GOLD'), saldo: { unidades: -5, kg: -2000 } };
+    expect(textoFaltam(ethra)).toBe('faltam 0 un · 0,0 t');
+  });
+
+  it('limita a barra entre 0 e 100', () => {
+    expect(limitarBarra(140)).toBe(100);
+    expect(limitarBarra(-3)).toBe(0);
+    expect(limitarBarra(40)).toBe(40);
+  });
+
+  it('soma os porões e calcula o percentual do total', () => {
+    const total = totalizarPoroes(operacaoDe('ETHRA GOLD').poroes);
+    expect(total.planejado_kg).toBe(9605028);
+    expect(total.conferido_kg).toBe(9500545);
+    expect(total.saldo_kg).toBe(104483);
+    expect(total.percentual).toBeCloseTo(98.91, 1);
+    expect(totalizarPoroes([]).percentual).toBe(0);
+  });
+
+  it('pega os últimos 3 dias distintos, do mais novo ao mais antigo, e soma por turno', () => {
+    const dias = ultimosDiasProducao(operacaoDe('ETHRA GOLD').producao);
+    expect(dias.map((dia) => dia.data)).toEqual(['2026-12-10', '2026-12-09', '2026-12-08']);
+    const turno13 = dias[0]?.turnos['13h'];
+    expect(turno13?.unidades).toBe(73);
+    expect(turno13?.kg).toBe(112818);
+    expect(turno13?.semProducao).toBe(false);
+    expect(dias[0]?.turnos['07h']?.unidades).toBe(40);
+    expect(dias[0]?.turnos['01h']).toBeUndefined();
+  });
+
+  it('soma porões no mesmo turno e marca turno sem produção quando tudo é nulo', () => {
+    const dias = ultimosDiasProducao([
+      { data: '2026-12-10', periodo: '13h', porao: '1', unidades: 10, kg: 1000 },
+      { data: '2026-12-10', periodo: '13h', porao: '2', unidades: 5, kg: 500 },
+      { data: '2026-12-10', periodo: '19h', porao: '1', unidades: null, kg: null },
+    ]);
+    expect(dias[0]?.turnos['13h']).toMatchObject({ unidades: 15, kg: 1500, semProducao: false });
+    expect(dias[0]?.turnos['13h']?.porPorao).toHaveLength(2);
+    expect(dias[0]?.turnos['19h']?.semProducao).toBe(true);
+  });
+
+  it('devolve lista vazia sem produção', () => {
+    expect(ultimosDiasProducao([])).toEqual([]);
+  });
+});
+
+describe('operacoes', () => {
+  it('agrupa por navio mantendo a posição da primeira operação', () => {
+    const grupos = agruparPorNavio(agora.operacoes);
+    expect(grupos.map((grupo) => grupo.navio)).toEqual(['ETHRA GOLD', 'GREEN KOTKA', 'MAR DO SUL', 'ARTEMIS', 'NORDIC SEA']);
+    expect(grupos[1]?.operacoes.map((operacao) => operacao.tipo)).toEqual(['volume', 'conteiner']);
+  });
+
+  it('mantém a ordem da API quando as operações de um navio não são vizinhas', () => {
+    const [a, b, c] = agora.operacoes;
+    if (a === undefined || b === undefined || c === undefined) {
+      throw new Error('fixture incompleta');
+    }
+    const grupos = agruparPorNavio([a, { ...b, navio: 'OUTRO' }, { ...c, navio: a.navio }]);
+    expect(grupos.map((grupo) => grupo.navio)).toEqual([a.navio, 'OUTRO']);
+    expect(grupos[0]?.operacoes).toHaveLength(2);
+  });
+
+  it('filtra por terminal, tipo e situação, também combinados', () => {
+    const operacoes = agora.operacoes;
+    expect(filtrarOperacoes(operacoes, FILTROS_INICIAIS)).toHaveLength(6);
+    expect(filtrarOperacoes(operacoes, { ...FILTROS_INICIAIS, terminal: 'Praia Mole' })).toHaveLength(2);
+    expect(filtrarOperacoes(operacoes, { ...FILTROS_INICIAIS, tipo: 'conteiner' })).toHaveLength(1);
+    expect(filtrarOperacoes(operacoes, { ...FILTROS_INICIAIS, situacao: 'aguardando' })).toHaveLength(1);
+    expect(filtrarOperacoes(operacoes, { terminal: 'Praia Mole', tipo: 'veiculo', situacao: 'em_operacao' })).toHaveLength(1);
+    expect(filtrarOperacoes(operacoes, { terminal: 'TVV', tipo: 'volume', situacao: null })).toHaveLength(0);
+  });
+
+  it('lista terminais em ordem e sem repetição', () => {
+    expect(listarTerminais(agora.operacoes)).toEqual(['Capuaba', 'Praia Mole', 'TVV', 'Vitória']);
   });
 });
 
@@ -52,24 +183,17 @@ describe('texto', () => {
 });
 
 describe('atualizacao', () => {
-  it('usa a verificação quando existe e a coleta quando não existe', () => {
-    expect(instanteVerificado(agora)).toBe('2026-12-09T13:30:00-03:00');
-    const comVerificacao = validarAgora(criarAgoraComVerificacao());
-    expect(instanteVerificado(comVerificacao)).toBe('2026-12-09T13:50:00-03:00');
+  it('usa a verificação quando existe e a leitura quando não existe', () => {
+    expect(instanteVerificado(agora)).toBe(VERIFICADO_ISO);
+    expect(instanteVerificado({ ...agora, verificado_em: null })).toBe(LIDO_EM_ISO);
   });
 
   it('conta minutos inteiros e ignora datas inválidas', () => {
-    expect(minutosDesde('2026-12-09T13:50:00-03:00', AGORA_MS)).toBe(10);
-    expect(minutosDesde('2026-12-09T13:50:30-03:00', AGORA_MS)).toBe(9);
-    expect(minutosDesde('2026-12-09T15:00:00-03:00', AGORA_MS)).toBe(0);
+    expect(minutosDesde('2026-12-10T20:35:00-03:00', AGORA_MS)).toBe(10);
+    expect(minutosDesde('2026-12-10T20:35:30-03:00', AGORA_MS)).toBe(9);
+    expect(minutosDesde('2026-12-10T21:00:00-03:00', AGORA_MS)).toBe(0);
     expect(minutosDesde('x', AGORA_MS)).toBeNull();
     expect(minutosDesde(null, AGORA_MS)).toBeNull();
-  });
-
-  it('marca atraso só acima de 60 minutos', () => {
-    expect(coletaAtrasada(60)).toBe(false);
-    expect(coletaAtrasada(61)).toBe(true);
-    expect(coletaAtrasada(null)).toBe(false);
   });
 
   it('descreve o tempo relativo em português', () => {
@@ -79,71 +203,5 @@ describe('atualizacao', () => {
     expect(descreverTempoRelativo(135)).toBe('há 2 h 15 min');
     expect(descreverTempoRelativo(24 * 60)).toBe('há 1 dia');
     expect(descreverTempoRelativo(3 * 24 * 60)).toBe('há 3 dias');
-  });
-});
-
-describe('fila', () => {
-  it('calcula horas de espera e ignora datas futuras ou inválidas', () => {
-    expect(horasDeEspera('2026-12-09T08:00:00-03:00', AGORA_MS)).toBe(6);
-    expect(horasDeEspera('2026-12-09T15:00:00-03:00', AGORA_MS)).toBeNull();
-    expect(horasDeEspera('x', AGORA_MS)).toBeNull();
-    expect(horasDeEspera(null, AGORA_MS)).toBeNull();
-  });
-
-  it('ordena a barra pela maior espera', () => {
-    const fila = naBarraComEspera(agora.navios, AGORA_MS);
-    expect(fila.map((item) => item.navio.navio)).toEqual(['ATLANTIC STAR', 'GRAN VIA']);
-    expect(fila[0]?.horasEspera).toBe(24);
-  });
-
-  it('lista as chegadas do período padrão em ordem', () => {
-    expect(chegadasNoPeriodo(agora.navios, AGORA_MS, PERIODO_FILA_PADRAO).map((navio) => navio.navio)).toEqual([
-      'ARTEMIS',
-      'NORDIC',
-      'TARDIO',
-    ]);
-  });
-});
-
-describe('filtros', () => {
-  it('filtra navios por terminal, carga e sentido, também combinados', () => {
-    expect(filtrarNavios(agora.navios, SEM_FILTRO)).toHaveLength(7);
-    expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, terminal: 'TVV' })).toHaveLength(2);
-    expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, carga: 'Café' })).toHaveLength(2);
-    expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, sentido: 'embarque' })).toHaveLength(4);
-    expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, terminal: 'TVV', carga: 'Celulose', sentido: 'embarque' })).toHaveLength(2);
-    expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, terminal: 'Vitória', carga: 'Celulose' })).toHaveLength(0);
-  });
-
-  it('filtra navios por empresa sem diferenciar acento nem caixa e por trecho do nome', () => {
-    const nomes = (empresa: string | null): (string | null)[] =>
-      filtrarNavios(agora.navios, { ...SEM_FILTRO, empresa }).map((navio) => navio.navio);
-    expect(nomes('multilift')).toEqual(['MACAE', 'ATLANTIC STAR']);
-    expect(nomes('MULTILIFT LOGISTICA')).toEqual(['ATLANTIC STAR']);
-    expect(nomes('  multilift   operador portuario ')).toEqual(['MACAE']);
-    expect(nomes('msc')).toEqual(['MACAE']);
-    expect(nomes('')).toHaveLength(7);
-    expect(nomes(null)).toHaveLength(7);
-    expect(nomes('inexistente')).toEqual([]);
-  });
-
-  it('trata caracteres especiais da busca como texto, sem erro', () => {
-    expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, empresa: '(' })).toEqual([]);
-    expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, empresa: '.*' })).toEqual([]);
-    expect(filtrarNavios(agora.navios, { ...SEM_FILTRO, empresa: '<img onerror=x>' })).toEqual([]);
-  });
-
-  it('monta opções ordenadas e sem repetição, com as empresas', () => {
-    const opcoes = opcoesDeFiltro(agora.navios);
-    expect(opcoes.terminais).toEqual(['Capuaba', 'TVV', 'Vitória']);
-    expect(opcoes.cargas).toContain('Celulose');
-    expect(opcoes.sentidos).toEqual(['desembarque', 'embarque']);
-    expect(opcoes.empresas).toEqual([
-      'AGENCIA EXEMPLO',
-      'MSC DO BRASIL LTDA',
-      'MULTILIFT LOGÍSTICA LTDA',
-      'MULTILIFT OPERADOR PORTUÁRIO LTDA',
-      'OPERADOR EXEMPLO',
-    ]);
   });
 });

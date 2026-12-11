@@ -1,52 +1,40 @@
 import { ErroDados } from './erros';
-import {
-  MAX_ACESSOS,
-  MAX_AGENDA,
-  MAX_BERCOS,
-  MAX_CARGAS,
-  MAX_CONFERENCIAS,
-  MAX_NAVIOS,
-  MAX_POROES,
-  MAX_PRODUCAO,
-} from './limites';
+import { MAX_ACESSOS, MAX_OPERACOES, MAX_POROES, MAX_PRODUCAO } from './limites';
 import type {
   Acesso,
-  Berco,
-  Carga,
-  CargaMovimentada,
-  Conferencia,
   DadosAgora,
-  EventoAgenda,
-  Movimentacao,
-  Navio,
-  PoraoConferencia,
-  ProducaoConferencia,
-  QuantidadeConferencia,
-  Resumo,
+  Operacao,
+  Porao,
+  Producao,
+  Quantidade,
   ResultadoAcesso,
+  ResumoOperacoes,
   Sessao,
-  Situacao,
-  StatusBerco,
+  SituacaoOperacao,
   StatusFonte,
-  TipoAgenda,
-  TipoConferencia,
-  UnidadeMovimentacao,
+  TipoOperacao,
 } from './tipos';
 
 type Objeto = Record<string, unknown>;
 
-const SITUACOES: readonly string[] = ['atracado', 'na_barra', 'esperado'];
-const STATUS_BERCO: readonly string[] = ['disponivel', 'atracado', 'manutencao', 'indisponivel'];
-const TIPOS_AGENDA: readonly string[] = ['atracacao', 'manutencao', 'indisponivel'];
-const STATUS_FONTE: readonly string[] = ['ok', 'falhou', 'layout_mudou', 'sem_credencial'];
-const TIPOS_CONFERENCIA: readonly string[] = ['volume', 'conteiner', 'veiculo'];
+export const VERSAO_SUPORTADA = 3;
+
+const SITUACOES: readonly SituacaoOperacao[] = ['em_operacao', 'aguardando', 'encerrada'];
+const STATUS_FONTE: readonly StatusFonte[] = ['ok', 'falhou', 'layout_mudou', 'sem_credencial'];
+const TIPOS_OPERACAO: readonly TipoOperacao[] = ['volume', 'conteiner', 'veiculo'];
 const RESULTADOS_ACESSO: readonly string[] = ['entrou', 'falhou', 'bloqueado', 'saiu'];
-const UNIDADES_MOVIMENTACAO: readonly string[] = ['t', 'un'];
 const PADRAO_DATA_HORA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+const PADRAO_DATA = /^\d{4}-\d{2}-\d{2}$/;
+const PADRAO_TURNO = /^\d{2}h$/;
 const MAX_NUMERO = 1e12;
+const MAX_PROGRESSO = 100000;
 
 function ehObjeto(valor: unknown): valor is Objeto {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+}
+
+function formato(rotulo: string): ErroDados {
+  return new ErroDados('esquema', `Dados fora do formato esperado: ${rotulo}.`);
 }
 
 export function texto(valor: unknown, maximo = 200): string | null {
@@ -57,12 +45,6 @@ export function texto(valor: unknown, maximo = 200): string | null {
   return aparado === '' ? null : aparado.slice(0, maximo);
 }
 
-export function numero(valor: unknown, minimo = 0, maximo = MAX_NUMERO): number | null {
-  return typeof valor === 'number' && Number.isFinite(valor) && valor >= minimo && valor <= maximo
-    ? valor
-    : null;
-}
-
 export function dataHora(valor: unknown): string | null {
   if (typeof valor !== 'string' || valor.length > 40 || !PADRAO_DATA_HORA.test(valor)) {
     return null;
@@ -70,16 +52,70 @@ export function dataHora(valor: unknown): string | null {
   return Number.isNaN(Date.parse(valor)) ? null : valor;
 }
 
-function porcentagem(valor: unknown): number | null {
-  if (typeof valor !== 'number' || Number.isNaN(valor)) {
+function textoObrigatorio(valor: unknown, maximo: number, rotulo: string): string {
+  if (typeof valor !== 'string') {
+    throw formato(rotulo);
+  }
+  const aparado = valor.trim();
+  if (aparado === '') {
+    throw formato(rotulo);
+  }
+  if (aparado.length > maximo) {
+    throw new ErroDados('limite', `Dados acima do limite aceito: ${rotulo} é longo demais.`);
+  }
+  return aparado;
+}
+
+function textoOpcional(valor: unknown, maximo: number, rotulo: string): string | null {
+  if (valor === null || valor === undefined) {
     return null;
   }
-  return Math.min(100, Math.max(0, valor));
+  if (typeof valor !== 'string') {
+    throw formato(rotulo);
+  }
+  const aparado = valor.trim();
+  if (aparado === '') {
+    return null;
+  }
+  if (aparado.length > maximo) {
+    throw new ErroDados('limite', `Dados acima do limite aceito: ${rotulo} é longo demais.`);
+  }
+  return aparado;
+}
+
+function numeroPositivo(valor: unknown, rotulo: string, maximo = MAX_NUMERO): number {
+  if (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0 || valor > maximo) {
+    throw formato(rotulo);
+  }
+  return valor;
+}
+
+function numeroOpcional(valor: unknown, rotulo: string): number | null {
+  return valor === null || valor === undefined ? null : numeroPositivo(valor, rotulo);
+}
+
+function numeroComSinal(valor: unknown, rotulo: string): number {
+  if (typeof valor !== 'number' || !Number.isFinite(valor) || Math.abs(valor) > MAX_NUMERO) {
+    throw formato(rotulo);
+  }
+  return valor;
+}
+
+function dataHoraObrigatoria(valor: unknown, rotulo: string): string {
+  const lida = dataHora(valor);
+  if (lida === null) {
+    throw formato(rotulo);
+  }
+  return lida;
+}
+
+function dataHoraOpcional(valor: unknown, rotulo: string): string | null {
+  return valor === null || valor === undefined ? null : dataHoraObrigatoria(valor, rotulo);
 }
 
 function lista(valor: unknown, maximo: number, rotulo: string): unknown[] {
   if (!Array.isArray(valor)) {
-    throw new ErroDados('esquema', `Dados fora do formato esperado: ${rotulo} ausente.`);
+    throw formato(`${rotulo} ausente`);
   }
   if (valor.length > maximo) {
     throw new ErroDados('limite', `Dados acima do limite aceito: ${rotulo} tem itens demais.`);
@@ -87,242 +123,101 @@ function lista(valor: unknown, maximo: number, rotulo: string): unknown[] {
   return valor as unknown[];
 }
 
-function raiz(valor: unknown): Objeto {
+function objeto(valor: unknown, rotulo: string): Objeto {
   if (!ehObjeto(valor)) {
-    throw new ErroDados('esquema', 'Dados fora do formato esperado.');
-  }
-  if (valor['versao'] !== 2) {
-    const informada = typeof valor['versao'] === 'number' ? String(valor['versao']) : 'ausente';
-    throw new ErroDados('versao', `Versão dos dados não suportada (${informada}); o painel entende a versão 2.`);
+    throw formato(rotulo);
   }
   return valor;
 }
 
-function validarCargas(valor: unknown): Carga[] {
-  if (!Array.isArray(valor)) {
-    return [];
-  }
-  const cargas: Carga[] = [];
-  for (const item of (valor as unknown[]).slice(0, MAX_CARGAS)) {
-    if (!ehObjeto(item)) {
-      continue;
-    }
-    cargas.push({
-      operacao: texto(item['operacao'], 40),
-      mercadoria: texto(item['mercadoria']),
-      quantidade: numero(item['quantidade']),
-      unidade: texto(item['unidade'], 20),
-      embalagem: texto(item['embalagem'], 60),
-    });
-  }
-  return cargas;
-}
-
-function validarCargaMovimentada(item: unknown): CargaMovimentada | null {
-  if (!ehObjeto(item)) {
-    return null;
-  }
-  const mercadoria = texto(item['mercadoria']);
-  const total = numero(item['total']);
-  const movimentado = numero(item['movimentado']);
-  const restante = numero(item['restante']);
-  if (mercadoria === null || total === null || movimentado === null || restante === null) {
-    return null;
-  }
-  return {
-    mercadoria,
-    operador: texto(item['operador']),
-    total,
-    movimentado,
-    restante,
-    progresso_pct: numero(item['progresso_pct'], 0, 100),
-  };
-}
-
-function validarMovimentacao(valor: unknown): Movimentacao | null {
+function raiz(valor: unknown): Objeto {
   if (!ehObjeto(valor)) {
-    return null;
+    throw new ErroDados('esquema', 'Dados fora do formato esperado.');
   }
-  const total = numero(valor['total']);
-  const movimentado = numero(valor['movimentado']);
-  const restante = numero(valor['restante']);
-  if (total === null || movimentado === null || restante === null) {
-    return null;
+  if (valor['versao'] !== VERSAO_SUPORTADA) {
+    const informada = typeof valor['versao'] === 'number' ? String(valor['versao']) : 'ausente';
+    throw new ErroDados(
+      'versao',
+      `Versão dos dados não suportada (${informada}); o painel entende a versão ${String(VERSAO_SUPORTADA)}.`,
+    );
   }
-  const unidade = valor['unidade'];
-  const cargas: CargaMovimentada[] = [];
-  if (Array.isArray(valor['cargas'])) {
-    for (const item of (valor['cargas'] as unknown[]).slice(0, MAX_CARGAS)) {
-      const carga = validarCargaMovimentada(item);
-      if (carga !== null) {
-        cargas.push(carga);
-      }
-    }
+  return valor;
+}
+
+function enumerado<T extends string>(valor: unknown, permitidos: readonly T[], rotulo: string): T {
+  const achado = permitidos.find((permitido) => permitido === valor);
+  if (achado === undefined) {
+    throw formato(rotulo);
   }
+  return achado;
+}
+
+function quantidade(valor: unknown, rotulo: string, comSinal: boolean): Quantidade {
+  const origem = objeto(valor, rotulo);
+  const ler = comSinal ? numeroComSinal : numeroPositivo;
+  return { unidades: ler(origem['unidades'], `${rotulo}.unidades`), kg: ler(origem['kg'], `${rotulo}.kg`) };
+}
+
+function validarPorao(item: unknown): Porao {
+  const origem = objeto(item, 'porão');
   return {
-    unidade: typeof unidade === 'string' && UNIDADES_MOVIMENTACAO.includes(unidade) ? (unidade as UnidadeMovimentacao) : null,
-    total,
-    movimentado,
-    restante,
-    progresso_pct: numero(valor['progresso_pct'], 0, 100),
-    cargas,
+    porao: textoOpcional(origem['porao'], 20, 'porão'),
+    porto_destino: textoOpcional(origem['porto_destino'], 80, 'destino do porão'),
+    carga: textoOpcional(origem['carga'], 120, 'carga do porão'),
+    planejado_kg: numeroPositivo(origem['planejado_kg'], 'planejado_kg'),
+    conferido_kg: numeroPositivo(origem['conferido_kg'], 'conferido_kg'),
+    saldo_kg: numeroComSinal(origem['saldo_kg'], 'saldo_kg'),
   };
 }
 
-function quantidadeConferencia(valor: unknown): QuantidadeConferencia {
-  const origem = ehObjeto(valor) ? valor : {};
-  return { unidades: numero(origem['unidades']), kg: numero(origem['kg']) };
-}
-
-function validarPorao(item: unknown): PoraoConferencia | null {
-  if (!ehObjeto(item)) {
-    return null;
+function validarProducao(item: unknown): Producao {
+  const origem = objeto(item, 'produção');
+  const data = textoObrigatorio(origem['data'], 10, 'data da produção');
+  const periodo = textoObrigatorio(origem['periodo'], 10, 'turno da produção');
+  if (!PADRAO_DATA.test(data) || !PADRAO_TURNO.test(periodo)) {
+    throw formato('produção');
   }
   return {
-    porao: texto(item['porao'], 20),
-    porto_destino: texto(item['porto_destino'], 80),
-    carga: texto(item['carga'], 120),
-    planejado_kg: numero(item['planejado_kg']),
-    conferido_kg: numero(item['conferido_kg']),
-    saldo_kg: numero(item['saldo_kg'], -MAX_NUMERO),
+    data,
+    periodo,
+    porao: textoOpcional(origem['porao'], 20, 'porão da produção'),
+    unidades: numeroOpcional(origem['unidades'], 'unidades da produção'),
+    kg: numeroOpcional(origem['kg'], 'kg da produção'),
   };
 }
 
-function validarProducao(item: unknown): ProducaoConferencia | null {
-  if (!ehObjeto(item)) {
-    return null;
-  }
+function validarOperacao(item: unknown): Operacao {
+  const origem = objeto(item, 'operação');
+  const situacao = enumerado(origem['situacao'], SITUACOES, 'situação');
   return {
-    data: texto(item['data'], 10),
-    periodo: texto(item['periodo'], 10),
-    porao: texto(item['porao'], 20),
-    unidades: numero(item['unidades']),
-    kg: numero(item['kg']),
+    viagem: textoObrigatorio(origem['viagem'], 40, 'viagem'),
+    navio: textoObrigatorio(origem['navio'], 120, 'navio'),
+    nome_sce: textoOpcional(origem['nome_sce'], 200, 'nome no SCE'),
+    tipo: enumerado(origem['tipo'], TIPOS_OPERACAO, 'tipo'),
+    produto: textoOpcional(origem['produto'], 120, 'produto'),
+    operador: textoOpcional(origem['operador'], 120, 'operador'),
+    berco: textoOpcional(origem['berco'], 40, 'berço'),
+    terminal: textoOpcional(origem['terminal'], 80, 'terminal'),
+    inicio: textoOpcional(origem['inicio'], 10, 'início'),
+    situacao,
+    encerrada: origem['encerrada'] === true,
+    detalhe_lido_em: dataHoraOpcional(origem['detalhe_lido_em'], 'detalhe_lido_em'),
+    ultima_requisicao: textoOpcional(origem['ultima_requisicao'], 60, 'última requisição'),
+    previsto: quantidade(origem['previsto'], 'previsto', false),
+    realizado: quantidade(origem['realizado'], 'realizado', false),
+    saldo: quantidade(origem['saldo'], 'saldo', true),
+    progresso_pct: numeroPositivo(origem['progresso_pct'], 'progresso_pct', MAX_PROGRESSO),
+    poroes: lista(origem['poroes'], MAX_POROES, 'porões').map(validarPorao),
+    producao: lista(origem['producao'], MAX_PRODUCAO, 'produção').map(validarProducao),
   };
 }
 
-function validarConferencia(item: unknown): Conferencia | null {
-  if (!ehObjeto(item)) {
-    return null;
-  }
-  const tipo = item['tipo'];
-  if (typeof tipo !== 'string' || !TIPOS_CONFERENCIA.includes(tipo)) {
-    return null;
-  }
-  const saldo = ehObjeto(item['saldo']) ? item['saldo'] : {};
+function validarResumo(valor: unknown): ResumoOperacoes {
+  const origem = objeto(valor, 'resumo');
   return {
-    viagem: texto(item['viagem'], 40),
-    tipo: tipo as TipoConferencia,
-    encerrada: item['encerrada'] === true,
-    lido_em: dataHora(item['lido_em']),
-    ultima_requisicao: texto(item['ultima_requisicao'], 60),
-    previsto: quantidadeConferencia(item['previsto']),
-    realizado: quantidadeConferencia(item['realizado']),
-    saldo: {
-      unidades: numero(saldo['unidades'], -MAX_NUMERO),
-      kg: numero(saldo['kg'], -MAX_NUMERO),
-    },
-    progresso_pct: numero(item['progresso_pct'], 0, 100),
-    poroes: Array.isArray(item['poroes'])
-      ? coletarValidos((item['poroes'] as unknown[]).slice(0, MAX_POROES), validarPorao)
-      : [],
-    producao: Array.isArray(item['producao'])
-      ? coletarValidos((item['producao'] as unknown[]).slice(0, MAX_PRODUCAO), validarProducao)
-      : [],
-  };
-}
-
-function validarConferencias(valor: unknown): Conferencia[] {
-  if (!Array.isArray(valor)) {
-    return [];
-  }
-  return coletarValidos((valor as unknown[]).slice(0, MAX_CONFERENCIAS), validarConferencia);
-}
-
-function validarNavio(item: unknown): Navio | null {
-  if (!ehObjeto(item)) {
-    return null;
-  }
-  const situacao = item['situacao'];
-  if (typeof situacao !== 'string' || !SITUACOES.includes(situacao)) {
-    return null;
-  }
-  return {
-    duv: texto(item['duv'], 40),
-    situacao: situacao as Situacao,
-    atracacao: texto(item['atracacao'], 40),
-    navio: texto(item['navio']),
-    bandeira: texto(item['bandeira'], 60),
-    comprimento_m: numero(item['comprimento_m'], 0, 1000),
-    agencia: texto(item['agencia']),
-    operador: texto(item['operador']),
-    cais: texto(item['cais'], 80),
-    berco: texto(item['berco'], 40),
-    terminal: texto(item['terminal'], 80),
-    eta: dataHora(item['eta']),
-    chegada_barra: dataHora(item['chegada_barra']),
-    atracou_em: dataHora(item['atracou_em']),
-    saida_prevista: dataHora(item['saida_prevista']),
-    progresso_pct: porcentagem(item['progresso_pct']),
-    movimentacao: validarMovimentacao(item['movimentacao']),
-    cargas: validarCargas(item['cargas']),
-    conferencias: validarConferencias(item['conferencias']),
-  };
-}
-
-function validarBerco(item: unknown): Berco | null {
-  if (!ehObjeto(item)) {
-    return null;
-  }
-  const codigo = texto(item['codigo'], 40);
-  const status = item['status'];
-  if (codigo === null || typeof status !== 'string' || !STATUS_BERCO.includes(status)) {
-    return null;
-  }
-  return {
-    codigo,
-    nome: texto(item['nome']),
-    terminal: texto(item['terminal'], 80),
-    status: status as StatusBerco,
-    navio: texto(item['navio']),
-    inicio: dataHora(item['inicio']),
-    fim: dataHora(item['fim']),
-    motivo: texto(item['motivo'], 300),
-    observacao: texto(item['observacao'], 300),
-  };
-}
-
-function validarEvento(item: unknown): EventoAgenda | null {
-  if (!ehObjeto(item)) {
-    return null;
-  }
-  const berco = texto(item['berco'], 40);
-  const inicio = dataHora(item['inicio']);
-  const fim = dataHora(item['fim']);
-  const tipo = item['tipo'];
-  if (
-    berco === null ||
-    inicio === null ||
-    fim === null ||
-    typeof tipo !== 'string' ||
-    !TIPOS_AGENDA.includes(tipo) ||
-    Date.parse(fim) <= Date.parse(inicio)
-  ) {
-    return null;
-  }
-  return { berco, inicio, fim, tipo: tipo as TipoAgenda, descricao: texto(item['descricao']) };
-}
-
-function validarResumo(valor: unknown): Resumo {
-  const origem = ehObjeto(valor) ? valor : {};
-  const contagem = (chave: string): number => numero(origem[chave], 0, 100000) ?? 0;
-  return {
-    atracados: contagem('atracados'),
-    na_barra: contagem('na_barra'),
-    esperados: contagem('esperados'),
-    bercos_disponiveis: contagem('bercos_disponiveis'),
-    bercos_manutencao: contagem('bercos_manutencao'),
-    bercos_indisponiveis: contagem('bercos_indisponiveis'),
+    em_operacao: numeroPositivo(origem['em_operacao'], 'resumo.em_operacao', 100000),
+    aguardando: numeroPositivo(origem['aguardando'], 'resumo.aguardando', 100000),
+    encerradas: numeroPositivo(origem['encerradas'], 'resumo.encerradas', 100000),
   };
 }
 
@@ -339,35 +234,12 @@ function coletarValidos<T>(itens: unknown[], validar: (item: unknown) => T | nul
 
 export function validarAgora(bruto: unknown): DadosAgora {
   const origem = raiz(bruto);
-  const navios = coletarValidos(lista(origem['navios'], MAX_NAVIOS, 'navios'), validarNavio);
-  const bercos = coletarValidos(lista(origem['bercos'], MAX_BERCOS, 'berços'), validarBerco);
-  const agenda = coletarValidos(
-    Array.isArray(origem['agenda_bercos']) ? lista(origem['agenda_bercos'], MAX_AGENDA, 'agenda') : [],
-    validarEvento,
-  );
-  if (!ehObjeto(origem['resumo'])) {
-    throw new ErroDados('esquema', 'Dados fora do formato esperado: resumo ausente.');
-  }
-  const fontes = new Map<string, StatusFonte>();
-  if (ehObjeto(origem['fontes'])) {
-    for (const [chave, valor] of Object.entries(origem['fontes']).slice(0, 50)) {
-      const nome = texto(chave, 60);
-      if (nome !== null && typeof valor === 'string' && STATUS_FONTE.includes(valor)) {
-        fontes.set(nome, valor as StatusFonte);
-      } else if (nome !== null) {
-        fontes.set(nome, 'falhou');
-      }
-    }
-  }
   return {
-    verificado_em: dataHora(origem['verificado_em']),
-    coletado_em: dataHora(origem['coletado_em']),
-    fonte_atualizada_em: dataHora(origem['fonte_atualizada_em']),
+    lido_em: dataHoraObrigatoria(origem['lido_em'], 'lido_em'),
+    verificado_em: dataHoraOpcional(origem['verificado_em'], 'verificado_em'),
+    fonte: enumerado(origem['fonte'], STATUS_FONTE, 'fonte'),
     resumo: validarResumo(origem['resumo']),
-    navios,
-    bercos,
-    agenda_bercos: agenda,
-    fontes,
+    operacoes: lista(origem['operacoes'], MAX_OPERACOES, 'operações').map(validarOperacao),
   };
 }
 

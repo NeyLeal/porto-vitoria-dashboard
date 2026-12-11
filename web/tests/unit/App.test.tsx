@@ -6,15 +6,16 @@ import {
   AGORA_ISO,
   CARGA_HTML,
   criarAgora,
-  criarAgoraComHorizontes,
-  criarAgoraComVerificacao,
   criarAgoraMalicioso,
+  erroApi,
   fetchPorRotas,
   resposta,
   rotasApi,
+  TEXTO_BIDI,
+  TEXTO_LONGO,
   urlDaEntrada,
 } from '../fixtures/dados';
-import { abrirLista, botaoDaLista, escolherNaLista, pesquisarNaLista } from './ajudas';
+import { escolherNaLista } from './ajudas';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -27,245 +28,266 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const CONTAGEM_PADRAO = '5 navios · 6 operações';
+
 function montar(agora: unknown = criarAgora()) {
   vi.stubGlobal('fetch', fetchPorRotas({ ...rotasApi(), 'GET /api/agora': () => resposta(agora) }));
   return render(<App />);
 }
 
+function linhaDoNavio(nome: string): HTMLElement {
+  const botao = screen.getByRole('button', { name: nome });
+  const item = botao.closest('li');
+  if (item === null) {
+    throw new Error('linha do navio ausente');
+  }
+  return item;
+}
+
 describe('tela Agora', () => {
-  it('mostra o resumo, os berços e a lista de navios', async () => {
+  it('mostra os três cartões de resumo do SCE', async () => {
     montar();
-    expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('Verificando a sessão');
-    const resumo = await screen.findByRole('list', { name: 'Resumo da situação atual' });
-    expect(within(resumo).getByText('Atracados').previousSibling).toHaveTextContent('2');
-    expect(within(resumo).getByText('Na barra').previousSibling).toHaveTextContent('2');
-    expect(within(resumo).getByText('Esperados').previousSibling).toHaveTextContent('3');
-    expect(within(resumo).getByText('Berços livres').previousSibling).toHaveTextContent('1');
-    expect(screen.getByText('1 fora de operação')).toBeInTheDocument();
-    expect(screen.getByText('7 navios na lista')).toBeInTheDocument();
-    const tabela = screen.getByRole('table', { name: 'Navios por situação' });
-    expect(within(tabela).getAllByRole('row')).toHaveLength(8);
-    expect(within(tabela).getByText('SAPURA TOPAZIO')).toBeInTheDocument();
+    const resumo = await screen.findByRole('list', { name: 'Resumo das operações' });
+    expect(within(resumo).getByText('Em operação').previousSibling).toHaveTextContent('4');
+    expect(within(resumo).getByText('Aguardando início').previousSibling).toHaveTextContent('1');
+    expect(within(resumo).getByText('Encerradas (48 h)').previousSibling).toHaveTextContent('1');
+    expect(screen.getByText(CONTAGEM_PADRAO)).toBeInTheDocument();
   });
 
-  it('mostra a tabela de navios antes dos cartões de resumo e dos berços', async () => {
+  it('não mostra nada da Vports, de fila, de berços nem de agência', async () => {
     montar();
-    const resumo = await screen.findByRole('list', { name: 'Resumo da situação atual' });
-    const tabela = screen.getByRole('table', { name: 'Navios por situação' });
-    const bercos = screen.getByRole('heading', { name: 'Berços' });
-    expect(tabela.compareDocumentPosition(resumo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(resumo.compareDocumentPosition(bercos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await screen.findByText(CONTAGEM_PADRAO);
+    const texto = document.body.textContent;
+    expect(texto).not.toMatch(/Vports|Berços livres|Atracados|Na barra|Esperados|Agência|Fila/);
+    expect(screen.queryByRole('link', { name: 'Fila' })).toBeNull();
   });
 
-  it('mostra as colunas Agência e Operador com os valores de cada navio', async () => {
+  it('mostra uma linha por navio, na ordem da API, com as duas operações de um mesmo navio juntas', async () => {
     montar();
-    const tabela = await screen.findByRole('table', { name: 'Navios por situação' });
-    const cabecalhos = within(tabela).getAllByRole('columnheader').map((celula) => celula.textContent);
-    expect(cabecalhos.some((texto) => texto.startsWith('Agência'))).toBe(true);
-    expect(cabecalhos.some((texto) => texto.startsWith('Operador'))).toBe(true);
-    const linha = within(tabela).getByText('MACAE').closest('tr');
-    expect(linha).toHaveTextContent('MSC DO BRASIL LTDA');
-    expect(linha).toHaveTextContent('MULTILIFT OPERADOR PORTUÁRIO LTDA');
+    await screen.findByText(CONTAGEM_PADRAO);
+    const lista = screen.getByRole('list', { name: 'Operações por navio' });
+    const nomes = within(lista)
+      .getAllByRole('button', { expanded: false })
+      .map((botao) => botao.textContent);
+    expect(nomes).toEqual(['ETHRA GOLD', 'GREEN KOTKA', 'MAR DO SUL', 'ARTEMIS', 'NORDIC SEA']);
+    const kotka = linhaDoNavio('GREEN KOTKA');
+    expect(within(kotka).getByText('2 operações')).toBeInTheDocument();
+    expect(within(kotka).getAllByRole('progressbar')).toHaveLength(2);
+    expect(within(kotka).getByText('Volume')).toBeInTheDocument();
+    expect(within(kotka).getByText('Contêiner')).toBeInTheDocument();
   });
 
-  it('explica Agência e Operador em uma dica que abre ao clicar e fecha com Escape', async () => {
+  it('mostra progresso em unidades e toneladas e o que falta', async () => {
     montar();
-    const tabela = await screen.findByRole('table', { name: 'Navios por situação' });
+    await screen.findByText(CONTAGEM_PADRAO);
+    const ethra = linhaDoNavio('ETHRA GOLD');
+    expect(within(ethra).getByText('4.278 de 4.310 un · 9.500,5 de 9.605,0 t')).toBeInTheDocument();
+    expect(within(ethra).getByText('faltam 32 un · 104,5 t')).toBeInTheDocument();
+    expect(within(ethra).getByText('98,9%')).toBeInTheDocument();
+    expect(within(linhaDoNavio('GREEN KOTKA')).getByText('15.400 de 15.400 un · 154.000,0 de 154.000,0 t')).toBeInTheDocument();
+    expect(within(linhaDoNavio('NORDIC SEA')).getByText('Sem previsão')).toBeInTheDocument();
+  });
+
+  it('filtra por terminal, tipo e situação com contagem e estado vazio claro', async () => {
+    montar();
+    await screen.findByText(CONTAGEM_PADRAO);
     const usuario = userEvent.setup();
-    const dica = within(tabela).getByRole('button', { name: 'O que é Operador portuário' });
-    expect(dica).toHaveAttribute('aria-expanded', 'false');
-    const texto = document.getElementById(dica.getAttribute('aria-describedby') ?? '');
-    expect(texto).toHaveTextContent('Empresa que faz a carga e a descarga do navio, por exemplo MULTILIFT.');
-    expect(texto).not.toHaveClass('dica-aberta');
-    await usuario.click(dica);
-    expect(dica).toHaveAttribute('aria-expanded', 'true');
-    expect(texto).toHaveClass('dica-aberta');
-    await usuario.keyboard('{Escape}');
-    expect(dica).toHaveAttribute('aria-expanded', 'false');
-    const dicaAgencia = within(tabela).getByRole('button', { name: 'O que é Agência' });
-    expect(document.getElementById(dicaAgencia.getAttribute('aria-describedby') ?? '')).toHaveTextContent(
-      'Empresa que representa o navio no porto.',
-    );
+    await escolherNaLista(usuario, 'Terminal', 'Praia Mole');
+    expect(screen.getByText('2 navios · 2 operações')).toBeInTheDocument();
+    await escolherNaLista(usuario, 'Tipo', 'Veículo');
+    expect(screen.getByText('1 navio · 1 operação')).toBeInTheDocument();
+    await escolherNaLista(usuario, 'Situação', 'Encerrada');
+    expect(screen.getByText('Nenhuma operação corresponde aos filtros.')).toBeInTheDocument();
+    expect(screen.getByText('0 navios · 0 operações')).toBeInTheDocument();
   });
 
-  it('filtra por empresa escolhida na lista, por agência ou operador', async () => {
-    montar();
-    await screen.findByText('7 navios na lista');
-    const usuario = userEvent.setup();
-    await escolherNaLista(usuario, 'Empresa', 'MULTILIFT LOGÍSTICA LTDA');
-    expect(screen.getByText('1 navio na lista')).toBeInTheDocument();
-    await escolherNaLista(usuario, 'Empresa', 'MSC DO BRASIL LTDA');
-    expect(screen.getByText('1 navio na lista')).toBeInTheDocument();
-    await escolherNaLista(usuario, 'Empresa', 'Todas as empresas');
-    expect(screen.getByText('7 navios na lista')).toBeInTheDocument();
-  });
-
-  it('pesquisa a empresa sem diferenciar acento nem caixa, em agência e operador', async () => {
-    montar();
-    await screen.findByText('7 navios na lista');
-    const usuario = userEvent.setup();
-    await pesquisarNaLista(usuario, 'Empresa', 'multilift LOGISTICA');
-    expect(screen.getAllByRole('option').map((opcao) => opcao.textContent)).toEqual([
-      'Todas as empresas',
-      'MULTILIFT LOGÍSTICA LTDA',
-    ]);
-    await usuario.clear(screen.getByRole('combobox', { name: 'Pesquisar em Empresa' }));
-    await usuario.type(screen.getByRole('combobox', { name: 'Pesquisar em Empresa' }), 'multilift');
-    expect(screen.getAllByRole('option')).toHaveLength(3);
-  });
-
-  it('trata o texto pesquisado na empresa como texto, sem erro nem elementos novos', async () => {
-    const { container } = montar();
-    await screen.findByText('7 navios na lista');
-    const usuario = userEvent.setup();
-    const pesquisa = await abrirLista(usuario, 'Empresa');
-    await usuario.type(pesquisa, '(');
-    expect(screen.getByText('Nenhum resultado para “(”.')).toBeInTheDocument();
-    await usuario.clear(pesquisa);
-    await usuario.type(pesquisa, '<img src=x onerror=alert(1)>');
-    expect(screen.getByText('Nenhum resultado para “<img src=x onerror=alert(1)>”.')).toBeInTheDocument();
-    expect(container.querySelector('img')).toBeNull();
-    expect(screen.getByText('7 navios na lista')).toBeInTheDocument();
-  });
-
-  it('filtra por terminal, carga e sentido', async () => {
-    montar();
-    await screen.findByText('7 navios na lista');
-    const usuario = userEvent.setup();
-    await escolherNaLista(usuario, 'Terminal', 'TVV');
-    expect(screen.getByText('2 navios na lista')).toBeInTheDocument();
-    await escolherNaLista(usuario, 'Tipo de carga', 'Celulose');
-    await escolherNaLista(usuario, 'Sentido', 'desembarque');
-    expect(screen.getByText('Nenhum navio corresponde aos filtros.')).toBeInTheDocument();
-  });
-
-  it('não tem texto de ajuda no filtro Empresa', async () => {
-    montar();
-    await screen.findByText('7 navios na lista');
-    expect(screen.queryByText('Busca por agência ou operador')).toBeNull();
-    expect(document.querySelector('datalist')).toBeNull();
+  it('mostra mensagem quando a leitura não traz operações', async () => {
+    const agora = criarAgora();
+    agora['operacoes'] = [];
+    montar(agora);
+    expect(await screen.findByText('Nenhuma operação na última leitura do SCE.')).toBeInTheDocument();
   });
 
   it('mostra o rodapé com horário de Brasília e links seguros', async () => {
     montar();
-    await screen.findByText('7 navios na lista');
+    await screen.findByText(CONTAGEM_PADRAO);
     const rodape = screen.getByRole('contentinfo');
-    expect(within(rodape).getByText('09/12/2026 13:30')).toBeInTheDocument();
+    expect(within(rodape).getByText('10/12/2026 20:40')).toBeInTheDocument();
     for (const link of within(rodape).getAllByRole('link')) {
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     }
   });
 
-  it('avisa quando uma fonte não foi atualizada', async () => {
-    const agora = criarAgora();
-    agora['fontes'] = { atracados: 'ok', barra: 'falhou', lineup: 'layout_mudou', sce: 'sem_credencial' };
-    montar(agora);
-    await screen.findByText('7 navios na lista');
-    expect(screen.getByText(/as fontes barra, lineup não foram atualizadas/)).toBeInTheDocument();
-    expect(screen.queryByText(/sce/)).toBeNull();
-  });
-
-  it('mostra texto com HTML como texto literal, sem criar elementos', async () => {
-    const { container } = montar(criarAgoraMalicioso());
-    await screen.findByText('7 navios na lista');
+  it('mostra texto com HTML, bidi e textos longos como texto literal, sem criar elementos', async () => {
+    const agora = criarAgoraMalicioso();
+    ((agora['operacoes'] as Record<string, unknown>[])[1] as Record<string, unknown>)['produto'] = TEXTO_LONGO.slice(0, 120);
+    const { container } = montar(agora);
+    await screen.findByText(CONTAGEM_PADRAO);
     expect(screen.getAllByText(CARGA_HTML).length).toBeGreaterThan(0);
+    expect(screen.getByText(TEXTO_LONGO.slice(0, 120))).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: CARGA_HTML }));
+    expect(container.textContent).toContain(`${CARGA_HTML} · `);
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('script')).toBeNull();
     expect(container.querySelector('b')).toBeNull();
+    expect(container.textContent).toContain(TEXTO_BIDI);
+  });
+});
+
+describe('detalhe da operação', () => {
+  it('abre com clique, mostra porões e produção e fecha com Esc devolvendo o foco', async () => {
+    montar();
+    await screen.findByText(CONTAGEM_PADRAO);
+    const usuario = userEvent.setup();
+    const botao = screen.getByRole('button', { name: 'ETHRA GOLD' });
+    expect(botao).toHaveAttribute('aria-expanded', 'false');
+    await usuario.click(botao);
+    expect(botao).toHaveAttribute('aria-expanded', 'true');
+    const detalhe = document.getElementById(botao.getAttribute('aria-controls') ?? '');
+    expect(detalhe).not.toBeNull();
+    const dentro = within(detalhe as HTMLElement);
+    expect(dentro.getByText('Porão 1')).toBeInTheDocument();
+    expect(dentro.getByText('HOUSTON · CHAPA GROSSA')).toBeInTheDocument();
+    expect(dentro.getByText('Total geral')).toBeInTheDocument();
+    expect(dentro.getByText(/detalhe lido às 20:38/)).toBeInTheDocument();
+    const grade = dentro.getByRole('table', { name: 'Produção por dia e turno' });
+    expect(within(grade).getAllByRole('row')).toHaveLength(4);
+    expect(within(grade).getByText('73 un')).toBeInTheDocument();
+    expect(within(grade).queryByText('99 un')).toBeNull();
+    await usuario.keyboard('{Escape}');
+    expect(botao).toHaveAttribute('aria-expanded', 'false');
+    expect(botao).toHaveFocus();
+  });
+
+  it('abre e fecha pelo teclado com Enter e Espaço', async () => {
+    montar();
+    await screen.findByText(CONTAGEM_PADRAO);
+    const usuario = userEvent.setup();
+    const botao = screen.getByRole('button', { name: 'MAR DO SUL' });
+    botao.focus();
+    await usuario.keyboard('{Enter}');
+    expect(botao).toHaveAttribute('aria-expanded', 'true');
+    await usuario.keyboard(' ');
+    expect(botao).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('mantém só um detalhe aberto por vez', async () => {
+    montar();
+    await screen.findByText(CONTAGEM_PADRAO);
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole('button', { name: 'ETHRA GOLD' }));
+    await usuario.click(screen.getByRole('button', { name: 'ARTEMIS' }));
+    expect(screen.getByRole('button', { name: 'ETHRA GOLD' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'ARTEMIS' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByRole('heading', { level: 4 })).toHaveLength(1);
+  });
+
+  it('mostra o detalhe das duas operações de um navio', async () => {
+    montar();
+    await screen.findByText(CONTAGEM_PADRAO);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'GREEN KOTKA' }));
+    expect(screen.getAllByRole('heading', { level: 5 })).toHaveLength(2);
+  });
+
+  it('avisa operação sem porões, sem produção e detalhe ainda não lido', async () => {
+    montar();
+    await screen.findByText(CONTAGEM_PADRAO);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'MAR DO SUL' }));
+    expect(screen.getByText('Esta operação não tem porões planejados.')).toBeInTheDocument();
+    expect(screen.getByText('Sem produção.')).toBeInTheDocument();
+    expect(screen.getByText(/detalhe ainda não lido/)).toBeInTheDocument();
+  });
+
+  it('mostra "Sem produção" no turno em que todos os valores são nulos', async () => {
+    montar();
+    await screen.findByText(CONTAGEM_PADRAO);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'ARTEMIS' }));
+    const grade = screen.getByRole('table', { name: 'Produção por dia e turno' });
+    expect(within(grade).getByText('Sem produção')).toBeInTheDocument();
+  });
+
+  it('mostra o detalhe por porão ao focar o turno e ao clicar', async () => {
+    montar();
+    await screen.findByText(CONTAGEM_PADRAO);
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole('button', { name: 'ETHRA GOLD' }));
+    const grade = screen.getByRole('table', { name: 'Produção por dia e turno' });
+    const celula = within(grade).getByText('73 un').closest('button');
+    expect(celula).not.toBeNull();
+    const descricao = document.getElementById((celula as HTMLElement).getAttribute('aria-describedby') ?? '');
+    expect(descricao).toHaveTextContent('Porão 1: 73 un · 112,8 t');
+    expect(descricao).toHaveTextContent('Porão 31: sem produção');
+    await usuario.click(celula as HTMLElement);
+    expect(screen.getByText(/10\/12, turno 13h/, { selector: '.turno-detalhe' })).toBeInTheDocument();
   });
 });
 
 describe('faixa de atualização', () => {
-  const estadoDaFaixa = (): HTMLElement => within(screen.getByRole('region', { name: 'Atualização dos dados' })).getAllByRole('status')[0] as HTMLElement;
+  const estadoDaFaixa = (): HTMLElement =>
+    within(screen.getByRole('region', { name: 'Atualização dos dados' })).getAllByRole('status')[0] as HTMLElement;
 
-  it('usa a hora da coleta quando o arquivo não traz verificação', async () => {
+  it('mostra a hora da leitura do SCE e o tempo relativo fora da região de aviso', async () => {
     montar();
-    await screen.findByText('7 navios na lista');
-    expect(estadoDaFaixa()).toHaveTextContent('Dados verificados às 13:30');
-    expect(screen.getByText('(há 30 min)')).toBeInTheDocument();
-    expect(screen.getByText('Vports atualizou às 13:11')).toBeInTheDocument();
-  });
-
-  it('mostra a hora da verificação e o tempo relativo fora da região de aviso', async () => {
-    montar(criarAgoraComVerificacao());
-    await screen.findByText('7 navios na lista');
+    await screen.findByText(CONTAGEM_PADRAO);
     const estado = estadoDaFaixa();
-    expect(estado).toHaveTextContent('Dados verificados às 13:50');
-    expect(estado).not.toHaveTextContent('há 10 min');
-    expect(screen.getByText('(há 10 min)')).toBeInTheDocument();
+    expect(estado).toHaveTextContent('SCE lido às 20:40');
+    expect(estado).not.toHaveTextContent('há 4 min');
+    expect(screen.getByText('(há 4 min)')).toBeInTheDocument();
     expect(estado).toHaveAttribute('aria-live', 'polite');
     expect(estado).toHaveAttribute('aria-atomic', 'true');
+    expect(screen.queryByText(/não foi atualizada/)).toBeNull();
   });
 
-  it('não avisa atraso com exatamente 60 minutos', async () => {
-    montar(criarAgoraComVerificacao('2026-12-09T13:00:00-03:00'));
-    await screen.findByText('7 navios na lista');
-    expect(screen.queryByText(/Coleta atrasada/)).toBeNull();
+  it.each([
+    ['falhou', 'a leitura do SCE falhou'],
+    ['layout_mudou', 'o layout do SCE mudou'],
+    ['sem_credencial', 'falta a credencial de acesso ao SCE'],
+  ])('avisa com texto e ícone quando a fonte é %s e mostra a última leitura boa', async (fonte, motivo) => {
+    montar({ ...criarAgora(), fonte });
+    await screen.findByText(CONTAGEM_PADRAO);
+    expect(screen.getByText(new RegExp(`A leitura do SCE não foi atualizada: ${motivo}`))).toBeInTheDocument();
+    expect(screen.getByText('Última leitura boa há 4 min.')).toBeInTheDocument();
+    expect(screen.getByText('⚠')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('avisa com texto e ícone quando a verificação tem mais de 60 minutos', async () => {
-    montar(criarAgoraComVerificacao('2026-12-09T12:59:00-03:00'));
-    await screen.findByText('7 navios na lista');
-    expect(estadoDaFaixa()).toHaveTextContent('Coleta atrasada');
-    expect(screen.getByText('(há 1 h 1 min)')).toBeInTheDocument();
-  });
-
-  it('recalcula o tempo relativo a cada minuto sem mudar o texto anunciado até o atraso', async () => {
+  it('recalcula o tempo relativo a cada minuto sem mudar o texto anunciado', async () => {
     vi.useRealTimers();
     vi.useFakeTimers();
     vi.setSystemTime(new Date(AGORA_ISO));
-    montar(criarAgoraComVerificacao('2026-12-09T13:00:00-03:00'));
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(0);
-    });
-    const estado = estadoDaFaixa();
-    const textoInicial = estado.textContent;
-    expect(textoInicial).toBe('Dados verificados às 13:00');
-    expect(screen.getByText('(há 1 h)')).toBeInTheDocument();
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(60_000);
-    });
-    expect(screen.getByText('(há 1 h 1 min)')).toBeInTheDocument();
-    expect(estadoDaFaixa().textContent).toContain('Coleta atrasada');
-  });
-
-  it('mantém o texto anunciado igual enquanto só o tempo relativo muda', async () => {
-    vi.useRealTimers();
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(AGORA_ISO));
-    montar(criarAgoraComVerificacao());
+    montar();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     const antes = estadoDaFaixa().textContent;
-    expect(screen.getByText('(há 10 min)')).toBeInTheDocument();
+    expect(screen.getByText('(há 4 min)')).toBeInTheDocument();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(60_000);
     });
-    expect(screen.getByText('(há 11 min)')).toBeInTheDocument();
+    expect(screen.getByText('(há 5 min)')).toBeInTheDocument();
     expect(estadoDaFaixa().textContent).toBe(antes);
   });
 
-  it('o botão Atualizar agora busca os dados de novo', async () => {
+  it('o botão Atualizar busca os dados de novo', async () => {
     const simulado = vi.fn(fetchPorRotas(rotasApi()));
     vi.stubGlobal('fetch', simulado);
     render(<App />);
-    await screen.findByText('7 navios na lista');
-    const chamadasAgora = (): number => simulado.mock.calls.filter(([entrada]) => urlDaEntrada(entrada).endsWith('/api/agora')).length;
+    await screen.findByText(CONTAGEM_PADRAO);
+    const chamadasAgora = (): number =>
+      simulado.mock.calls.filter(([entrada]) => urlDaEntrada(entrada).endsWith('/api/agora')).length;
     const antes = chamadasAgora();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Atualizar agora' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Atualizar' }));
     await waitFor(() => {
       expect(chamadasAgora()).toBe(antes + 1);
     });
   });
 
-  it('aparece em todas as telas', async () => {
-    window.location.hash = '#/fila';
-    montar();
-    await screen.findByRole('heading', { name: 'Fila' });
+  it('aparece também na tela Acessos', async () => {
+    window.location.hash = '#/acessos';
+    vi.stubGlobal('fetch', fetchPorRotas(rotasApi({ admin: true })));
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Acessos' });
     expect(screen.getByRole('region', { name: 'Atualização dos dados' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Atualizar agora' })).toBeInTheDocument();
   });
 });
 
@@ -280,12 +302,39 @@ describe('estados de erro', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar os dados do painel.');
     vi.stubGlobal('fetch', fetchPorRotas(rotasApi()));
     await usuario.click(screen.getByRole('button', { name: 'Tentar de novo' }));
-    expect(await screen.findByText('7 navios na lista')).toBeInTheDocument();
+    expect(await screen.findByText(CONTAGEM_PADRAO)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('rejeita dados com versão desconhecida', async () => {
-    montar({ ...criarAgora(), versao: 1 });
+  it('mostra erro de rede com Tentar de novo', async () => {
+    vi.stubGlobal(
+      'fetch',
+      fetchPorRotas({
+        ...rotasApi(),
+        'GET /api/agora': () => {
+          throw new TypeError('sem rede');
+        },
+      }),
+    );
+    render(<App />);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
+  });
+
+  it('mostra a mensagem do 503 sem dados', async () => {
+    vi.stubGlobal(
+      'fetch',
+      fetchPorRotas({
+        ...rotasApi(),
+        'GET /api/agora': () => erroApi(503, 'sem_dados', 'Ainda não há dados. Tente em alguns minutos.'),
+      }),
+    );
+    render(<App />);
+    expect(await screen.findByText('Ainda não há dados. Tente em alguns minutos.')).toBeInTheDocument();
+  });
+
+  it.each([1, 2, 4])('rejeita dados com versão %s', async (versao) => {
+    montar({ ...criarAgora(), versao });
     expect(await screen.findByRole('alert')).toHaveTextContent('versão');
   });
 });
@@ -295,212 +344,39 @@ describe('atualização periódica', () => {
     vi.useRealTimers();
     vi.useFakeTimers();
     vi.setSystemTime(new Date(AGORA_ISO));
-    const boa = fetchPorRotas(rotasApi());
-    vi.stubGlobal('fetch', boa);
+    vi.stubGlobal('fetch', fetchPorRotas(rotasApi()));
     render(<App />);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(screen.getByText('7 navios na lista')).toBeInTheDocument();
+    expect(screen.getByText(CONTAGEM_PADRAO)).toBeInTheDocument();
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('sem rede')));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
     });
-    expect(screen.getByRole('alert')).toHaveTextContent('mostrando os dados da coleta de 09/12/2026 13:30');
-    expect(screen.getByText('7 navios na lista')).toBeInTheDocument();
-  });
-});
-
-describe('tela Fila', () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
-  afterEach(() => {
-    window.localStorage.clear();
-  });
-
-  function tabelaDeChegadas(nome: string): HTMLElement {
-    return screen.getByRole('table', { name: nome });
-  }
-
-  it('abre com Período em 30 dias, título, contagem e horizonte', async () => {
-    window.location.hash = '#/fila';
-    montar(criarAgoraComHorizontes());
-    await screen.findByRole('table', { name: 'Navios esperados nos próximos 30 dias' });
-    expect(screen.getByRole('heading', { name: 'Chegadas previstas nos próximos 30 dias' })).toBeInTheDocument();
-    expect(botaoDaLista('Período')).toHaveTextContent('Próximos 30 dias');
-    expect(screen.getByText('4 navios previstos')).toBeInTheDocument();
-    expect(screen.getByText('Previsões disponíveis até 09/03 (90 dias).')).toBeInTheDocument();
-  });
-
-  it('oferece as cinco opções de período', async () => {
-    window.location.hash = '#/fila';
-    montar();
-    await screen.findByRole('heading', { name: 'Fila' });
-    await abrirLista(userEvent.setup(), 'Período');
-    expect(screen.getAllByRole('option').map((opcao) => opcao.textContent)).toEqual([
-      'Próximos 7 dias',
-      'Próximos 15 dias',
-      'Próximos 30 dias',
-      'Próximos 60 dias',
-      'Tudo o que houver',
-    ]);
-  });
-
-  it('troca o período e atualiza título, legenda, contagem e linhas', async () => {
-    window.location.hash = '#/fila';
-    montar(criarAgoraComHorizontes());
-    await screen.findByRole('heading', { name: 'Fila' });
-    const usuario = userEvent.setup();
-    await escolherNaLista(usuario, 'Período', 'Próximos 7 dias');
-    expect(screen.getByRole('heading', { name: 'Chegadas previstas nos próximos 7 dias' })).toBeInTheDocument();
-    expect(within(tabelaDeChegadas('Navios esperados nos próximos 7 dias')).getAllByRole('row')).toHaveLength(3);
-    expect(screen.getByText('2 navios previstos')).toBeInTheDocument();
-    await escolherNaLista(usuario, 'Período', 'Tudo o que houver');
-    expect(screen.getByRole('heading', { name: 'Todas as chegadas previstas' })).toBeInTheDocument();
-    expect(within(tabelaDeChegadas('Todos os navios esperados')).getAllByRole('row')).toHaveLength(7);
-    expect(screen.getByText('6 navios previstos')).toBeInTheDocument();
-  });
-
-  it('guarda a escolha e a restaura ao reabrir a tela', async () => {
-    window.location.hash = '#/fila';
-    const { unmount } = montar();
-    await screen.findByRole('heading', { name: 'Fila' });
-    await escolherNaLista(userEvent.setup(), 'Período', 'Próximos 15 dias');
-    expect(window.localStorage.getItem('painel.fila.periodo')).toBe('15');
-    unmount();
-    montar();
-    await screen.findByRole('table', { name: 'Navios esperados nos próximos 15 dias' });
-    expect(botaoDaLista('Período')).toHaveTextContent('Próximos 15 dias');
-  });
-
-  it('volta ao padrão de 30 dias quando o valor guardado é inválido', async () => {
-    window.localStorage.setItem('painel.fila.periodo', '<img src=x>');
-    window.location.hash = '#/fila';
-    montar();
-    await screen.findByRole('table', { name: 'Navios esperados nos próximos 30 dias' });
-  });
-
-  it('informa sem erro que as previsões acabam antes do fim do período escolhido', async () => {
-    window.location.hash = '#/fila';
-    montar();
-    await screen.findByRole('heading', { name: 'Fila' });
-    await escolherNaLista(userEvent.setup(), 'Período', 'Próximos 60 dias');
-    expect(screen.getByText(/Previsões disponíveis até 20\/12 \(10 dias\)\./)).toBeInTheDocument();
-    expect(screen.getByText(/As previsões vão só até 20\/12, antes do fim do período escolhido\./)).toBeInTheDocument();
-    expect(screen.getByText('3 navios previstos')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('sem esperados com eta, avisa que não há previsões e mostra a mensagem vazia do período', async () => {
-    window.location.hash = '#/fila';
-    const agora = criarAgora();
-    agora['navios'] = (agora['navios'] as Record<string, unknown>[]).filter((navio) => navio['situacao'] !== 'esperado');
-    montar(agora);
-    expect(await screen.findByText('Não há previsões disponíveis.')).toBeInTheDocument();
-    expect(screen.getByText('Nenhuma chegada prevista para os próximos 30 dias.')).toBeInTheDocument();
-    expect(screen.getByText('0 navios previstos')).toBeInTheDocument();
-  });
-
-  it('lista Todos os terminais e os terminais dos navios', async () => {
-    window.location.hash = '#/fila';
-    montar();
-    await screen.findByRole('heading', { name: 'Fila' });
-    await abrirLista(userEvent.setup(), 'Terminal');
-    expect(screen.getAllByRole('option').map((opcao) => opcao.textContent)).toEqual(['Todos os terminais', 'Capuaba', 'TVV', 'Vitória']);
-  });
-
-  it('filtra Na barra e as chegadas por terminal sem mudar o período', async () => {
-    window.location.hash = '#/fila';
-    montar(criarAgoraComHorizontes());
-    await screen.findByRole('heading', { name: 'Fila' });
-    await escolherNaLista(userEvent.setup(), 'Terminal', 'Capuaba');
-    const barra = screen.getByRole('table', { name: 'Navios na barra com horas de espera' });
-    expect(within(barra).getAllByRole('row')).toHaveLength(2);
-    expect(within(barra).getByText('GRAN VIA')).toBeInTheDocument();
-    expect(screen.getByText('1 navio na barra')).toBeInTheDocument();
-    expect(within(tabelaDeChegadas('Navios esperados nos próximos 30 dias')).getAllByRole('row')).toHaveLength(4);
-    expect(screen.getByText('3 navios previstos')).toBeInTheDocument();
-    expect(botaoDaLista('Período')).toHaveTextContent('Próximos 30 dias');
-  });
-
-  it('combina Terminal e Empresa nas duas tabelas', async () => {
-    window.location.hash = '#/fila';
-    montar();
-    await screen.findByRole('heading', { name: 'Fila' });
-    const usuario = userEvent.setup();
-    await escolherNaLista(usuario, 'Terminal', 'TVV');
-    await escolherNaLista(usuario, 'Empresa', 'MULTILIFT LOGÍSTICA LTDA');
-    const barra = screen.getByRole('table', { name: 'Navios na barra com horas de espera' });
-    expect(within(barra).getAllByRole('row')).toHaveLength(2);
-    expect(within(barra).getByText('ATLANTIC STAR')).toBeInTheDocument();
-    expect(screen.getByText('Nenhuma chegada prevista para os próximos 30 dias.')).toBeInTheDocument();
-  });
-
-  it('lista a barra por espera e as chegadas dos próximos 30 dias', async () => {
-    window.location.hash = '#/fila';
-    montar();
-    const barra = await screen.findByRole('table', { name: 'Navios na barra com horas de espera' });
-    const linhas = within(barra).getAllByRole('row');
-    expect(linhas).toHaveLength(3);
-    expect(linhas[1]).toHaveTextContent('ATLANTIC STAR');
-    expect(linhas[1]).toHaveTextContent('24 h');
-    expect(linhas[2]).toHaveTextContent('GRAN VIA');
-    expect(linhas[2]).toHaveTextContent('6 h');
-    const chegadas = screen.getByRole('table', { name: 'Navios esperados nos próximos 30 dias' });
-    expect(within(chegadas).getAllByRole('row')).toHaveLength(4);
-    expect(within(chegadas).getByText('TARDIO')).toBeInTheDocument();
-  });
-
-  it('mostra Agência e Operador nas duas tabelas', async () => {
-    window.location.hash = '#/fila';
-    montar();
-    const barra = await screen.findByRole('table', { name: 'Navios na barra com horas de espera' });
-    expect(within(barra).getByRole('button', { name: 'O que é Agência' })).toBeInTheDocument();
-    expect(within(barra).getByRole('button', { name: 'O que é Operador portuário' })).toBeInTheDocument();
-    expect(within(barra).getByText('ATLANTIC STAR').closest('tr')).toHaveTextContent('MULTILIFT LOGÍSTICA LTDA');
-    const chegadas = screen.getByRole('table', { name: 'Navios esperados nos próximos 30 dias' });
-    expect(within(chegadas).getByRole('button', { name: 'O que é Operador portuário' })).toBeInTheDocument();
-  });
-
-  it('filtra as duas tabelas pela empresa', async () => {
-    window.location.hash = '#/fila';
-    montar();
-    await screen.findByRole('table', { name: 'Navios na barra com horas de espera' });
-    await escolherNaLista(userEvent.setup(), 'Empresa', 'MULTILIFT LOGÍSTICA LTDA');
-    const barra = screen.getByRole('table', { name: 'Navios na barra com horas de espera' });
-    expect(within(barra).getAllByRole('row')).toHaveLength(2);
-    expect(within(barra).getByText('ATLANTIC STAR')).toBeInTheDocument();
-    expect(screen.getByText('Nenhuma chegada prevista para os próximos 30 dias.')).toBeInTheDocument();
-    expect(screen.getByText('1 navio na barra')).toBeInTheDocument();
-    expect(screen.getByText('0 navios previstos')).toBeInTheDocument();
-  });
-
-  it('mostra mensagem quando não há navios na barra', async () => {
-    window.location.hash = '#/fila';
-    const agora = criarAgora();
-    agora['navios'] = [];
-    montar(agora);
-    expect(await screen.findByText('Nenhum navio na barra agora.')).toBeInTheDocument();
-    expect(screen.getByText('Nenhuma chegada prevista para os próximos 30 dias.')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('mostrando a leitura do SCE de 10/12/2026 20:40');
+    expect(screen.getByText(CONTAGEM_PADRAO)).toBeInTheDocument();
   });
 });
 
 describe('navegação', () => {
-  it('troca de tela pelo hash e marca a aba atual', async () => {
+  it('mostra só a aba Agora para quem não é admin', async () => {
     montar();
-    await screen.findByText('7 navios na lista');
+    await screen.findByText(CONTAGEM_PADRAO);
+    const abas = within(screen.getByRole('navigation', { name: 'Telas' })).getAllByRole('link');
+    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora']);
     expect(screen.getByRole('link', { name: 'Agora' })).toHaveAttribute('aria-current', 'page');
-    act(() => {
-      window.location.hash = '#/fila';
-      window.dispatchEvent(new HashChangeEvent('hashchange'));
-    });
-    expect(await screen.findByRole('heading', { name: 'Fila' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Fila' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it.each(['#/../../x', '#/linha-do-tempo', '#/historico', '#/acessos'])(
+  it('mostra Agora e Acessos para admin', async () => {
+    vi.stubGlobal('fetch', fetchPorRotas(rotasApi({ admin: true })));
+    render(<App />);
+    await screen.findByText(CONTAGEM_PADRAO);
+    const abas = within(screen.getByRole('navigation', { name: 'Telas' })).getAllByRole('link');
+    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora', 'Acessos']);
+  });
+
+  it.each(['#/../../x', '#/linha-do-tempo', '#/historico', '#/fila', '#/acessos'])(
     'ignora o hash %s e volta para Agora',
     async (hash) => {
       window.location.hash = hash;
@@ -509,16 +385,9 @@ describe('navegação', () => {
     },
   );
 
-  it('mostra só as abas Agora e Fila', async () => {
-    montar();
-    await screen.findByText('7 navios na lista');
-    const abas = within(screen.getByRole('navigation', { name: 'Telas' })).getAllByRole('link');
-    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora', 'Fila']);
-  });
-
   it('o link de pular leva o foco ao conteúdo sem mudar a tela', async () => {
     montar();
-    await screen.findByText('7 navios na lista');
+    await screen.findByText(CONTAGEM_PADRAO);
     await userEvent.setup().click(screen.getByRole('link', { name: 'Ir para o conteúdo' }));
     expect(screen.getByRole('main')).toHaveFocus();
     expect(window.location.hash).toBe('');

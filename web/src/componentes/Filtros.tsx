@@ -1,69 +1,66 @@
 import { ListaSuspensa, type OpcaoLista } from './ListaSuspensa';
-import type { Filtros as EstadoFiltros, FiltrosCategoria, OpcoesFiltro } from '../dominio/filtros';
-
-export type CampoFiltro = 'terminal' | 'carga' | 'sentido' | 'empresa';
-
-export const CAMPOS_NAVIOS: readonly CampoFiltro[] = ['terminal', 'carga', 'sentido', 'empresa'];
-export const CAMPOS_FILA: readonly CampoFiltro[] = ['terminal', 'empresa'];
+import { ROTULO_SITUACAO, ROTULO_TIPO } from './rotulos';
+import type { SituacaoOperacao, TipoOperacao } from '../dados/tipos';
+import type { Filtros as EstadoFiltros } from '../dominio/operacoes';
 
 interface Props {
   filtros: EstadoFiltros;
-  opcoes: OpcoesFiltro;
-  campos: readonly CampoFiltro[];
+  terminais: readonly string[];
   onMudar: (filtros: EstadoFiltros) => void;
 }
 
-function comTodos(rotulo: string, valores: readonly string[], atual: string | null): OpcaoLista[] {
-  const lista = atual !== null && !valores.includes(atual) ? [...valores, atual] : valores;
-  return [{ valor: '', rotulo }, ...lista.map((valor) => ({ valor, rotulo: valor }))];
+const TIPOS: readonly TipoOperacao[] = ['volume', 'conteiner', 'veiculo'];
+const SITUACOES: readonly SituacaoOperacao[] = ['em_operacao', 'aguardando', 'encerrada'];
+
+function opcoesTerminal(terminais: readonly string[], atual: string | null): OpcaoLista[] {
+  const lista = atual !== null && !terminais.includes(atual) ? [...terminais, atual] : terminais;
+  return [{ valor: '', rotulo: 'Todos os terminais' }, ...lista.map((valor) => ({ valor, rotulo: valor }))];
 }
 
-export function Filtros({ filtros, opcoes, campos, onMudar }: Props) {
-  const mudarCategoria = (chave: keyof FiltrosCategoria, valor: string): void => {
-    onMudar({ ...filtros, [chave]: valor === '' ? null : valor });
-  };
+function ehTipo(valor: string): valor is TipoOperacao {
+  return (TIPOS as readonly string[]).includes(valor);
+}
+
+function ehSituacao(valor: string): valor is SituacaoOperacao {
+  return (SITUACOES as readonly string[]).includes(valor);
+}
+
+export function Filtros({ filtros, terminais, onMudar }: Props) {
   return (
-    <form className="filtros" aria-label="Filtros" onSubmit={(evento) => { evento.preventDefault(); }}>
-      {campos.includes('terminal') && (
-        <ListaSuspensa
-          rotulo="Terminal"
-          valor={filtros.terminal ?? ''}
-          opcoes={comTodos('Todos os terminais', opcoes.terminais, filtros.terminal)}
-          onMudar={(valor) => {
-            mudarCategoria('terminal', valor);
-          }}
-        />
-      )}
-      {campos.includes('carga') && (
-        <ListaSuspensa
-          rotulo="Tipo de carga"
-          valor={filtros.carga ?? ''}
-          opcoes={comTodos('Todas as cargas', opcoes.cargas, filtros.carga)}
-          onMudar={(valor) => {
-            mudarCategoria('carga', valor);
-          }}
-        />
-      )}
-      {campos.includes('sentido') && (
-        <ListaSuspensa
-          rotulo="Sentido"
-          valor={filtros.sentido ?? ''}
-          opcoes={comTodos('Todos os sentidos', opcoes.sentidos, filtros.sentido)}
-          onMudar={(valor) => {
-            mudarCategoria('sentido', valor);
-          }}
-        />
-      )}
-      {campos.includes('empresa') && (
-        <ListaSuspensa
-          rotulo="Empresa"
-          valor={filtros.empresa ?? ''}
-          opcoes={comTodos('Todas as empresas', opcoes.empresas, filtros.empresa)}
-          onMudar={(valor) => {
-            mudarCategoria('empresa', valor);
-          }}
-        />
-      )}
+    <form
+      className="filtros"
+      aria-label="Filtros"
+      onSubmit={(evento) => {
+        evento.preventDefault();
+      }}
+    >
+      <ListaSuspensa
+        rotulo="Terminal"
+        valor={filtros.terminal ?? ''}
+        opcoes={opcoesTerminal(terminais, filtros.terminal)}
+        onMudar={(valor) => {
+          onMudar({ ...filtros, terminal: valor === '' ? null : valor });
+        }}
+      />
+      <ListaSuspensa
+        rotulo="Tipo"
+        valor={filtros.tipo ?? ''}
+        opcoes={[{ valor: '', rotulo: 'Todos os tipos' }, ...TIPOS.map((valor) => ({ valor, rotulo: ROTULO_TIPO[valor] }))]}
+        onMudar={(valor) => {
+          onMudar({ ...filtros, tipo: ehTipo(valor) ? valor : null });
+        }}
+      />
+      <ListaSuspensa
+        rotulo="Situação"
+        valor={filtros.situacao ?? ''}
+        opcoes={[
+          { valor: '', rotulo: 'Todas as situações' },
+          ...SITUACOES.map((valor) => ({ valor, rotulo: ROTULO_SITUACAO[valor] })),
+        ]}
+        onMudar={(valor) => {
+          onMudar({ ...filtros, situacao: ehSituacao(valor) ? valor : null });
+        }}
+      />
     </form>
   );
 }

@@ -1,4 +1,4 @@
-import type { DadosAgora } from '../dados/tipos';
+import type { DadosAgora, StatusFonte } from '../dados/tipos';
 import { formatarHora } from './formato';
 
 const MINUTO_MS = 60 * 1000;
@@ -7,14 +7,18 @@ export const DURACAO_RETORNO_MS = 8000;
 export const MENSAGEM_ERRO_ATUALIZACAO = 'Falha ao atualizar';
 export const TITULO_BOTAO_ATUALIZAR = 'Busca agora os dados mais recentes';
 
+export const MOTIVO_FONTE: Record<Exclude<StatusFonte, 'ok'>, string> = {
+  falhou: 'a leitura do SCE falhou',
+  layout_mudou: 'o layout do SCE mudou',
+  sem_credencial: 'falta a credencial de acesso ao SCE',
+};
+
 export function mensagemAtualizadoEm(iso: string | null): string {
   return `Dados atualizados em ${formatarHora(iso)}`;
 }
 
-export const LIMITE_ATRASO_MIN = 60;
-
-export function instanteVerificado(agora: DadosAgora): string | null {
-  return agora.verificado_em ?? agora.coletado_em;
+export function instanteVerificado(dados: DadosAgora): string {
+  return dados.verificado_em ?? dados.lido_em;
 }
 
 export function minutosDesde(iso: string | null, agoraMs: number): number | null {
@@ -26,10 +30,6 @@ export function minutosDesde(iso: string | null, agoraMs: number): number | null
     return null;
   }
   return Math.max(0, Math.floor((agoraMs - instante) / MINUTO_MS));
-}
-
-export function coletaAtrasada(minutos: number | null): boolean {
-  return minutos !== null && minutos > LIMITE_ATRASO_MIN;
 }
 
 export function descreverTempoRelativo(minutos: number): string {

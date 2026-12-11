@@ -1,10 +1,6 @@
 export const LIMITE_BYTES_AGORA = 10 * 1024 * 1024;
 export const LIMITE_BYTES_PADRAO = 1024 * 1024;
-export const MAX_NAVIOS = 5000;
-export const MAX_BERCOS = 500;
-export const MAX_AGENDA = 5000;
-export const MAX_CARGAS = 50;
-export const MAX_CONFERENCIAS = 20;
+export const MAX_OPERACOES = 500;
 export const MAX_POROES = 200;
 export const MAX_PRODUCAO = 2000;
 export const MAX_ACESSOS = 1000;
