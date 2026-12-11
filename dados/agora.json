@@ -529,8 +529,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-11T01:59:12-03:00",
-  "fonte_atualizada_em": "2026-12-11T01:59:13-03:00",
+  "coletado_em": "2026-12-11T02:14:18-03:00",
+  "fonte_atualizada_em": "2026-12-11T02:14:20-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -983,10 +983,10 @@
           "unidade": "t"
         }
       ],
-      "chegada_barra": null,
+      "chegada_barra": "2026-12-11T02:00:00-03:00",
       "comprimento_m": 183,
       "duv": "574482026",
-      "eta": "2026-12-11T02:00:00-03:00",
+      "eta": null,
       "movimentacao": {
         "cargas": [
           {
@@ -1017,7 +1017,7 @@
       "programacao": "2026057448",
       "progresso_pct": 0,
       "saida_prevista": "2026-12-14T01:18:00-03:00",
-      "situacao": "esperado",
+      "situacao": "na_barra",
       "terminal": "Paul"
     },
     {
@@ -2072,9 +2072,9 @@
     "bercos_disponiveis": 10,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
-    "esperados": 24,
-    "na_barra": 0
+    "esperados": 23,
+    "na_barra": 1
   },
-  "verificado_em": "2026-12-11T01:59:12-03:00",
+  "verificado_em": "2026-12-11T02:14:18-03:00",
   "versao": 1
 }
