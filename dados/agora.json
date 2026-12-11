@@ -143,7 +143,7 @@
     {
       "berco": "204",
       "descricao": "LOG-IN DISCOVERY (REB S/L)",
-      "fim": "2026-12-11T03:20:00-03:00",
+      "fim": "2026-12-11T02:30:00-03:00",
       "inicio": "2026-12-08T09:45:00-03:00",
       "tipo": "atracacao"
     },
@@ -353,17 +353,17 @@
       "y": -20.324323
     },
     {
-      "atracacao": "2157-0/2026",
-      "carga_sentido": "Conteiner 20 / Embarque/Desembarque",
+      "atracacao": null,
+      "carga_sentido": null,
       "codigo": "204",
       "fim": null,
-      "inicio": "2026-12-08T09:45:00-03:00",
+      "inicio": null,
       "motivo": null,
-      "navio": "LOG-IN DISCOVERY (REB S/L)",
+      "navio": null,
       "nome": "204 - TVV (Produtos diversos)",
       "observacao": null,
       "porto": "3",
-      "status": "atracado",
+      "status": "disponivel",
       "terminal": "TVV",
       "x": -40.327935,
       "y": -20.323684
@@ -529,8 +529,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-11T02:14:18-03:00",
-  "fonte_atualizada_em": "2026-12-11T02:14:20-03:00",
+  "coletado_em": "2026-12-11T02:44:36-03:00",
+  "fonte_atualizada_em": "2026-12-11T02:44:37-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -540,53 +540,6 @@
     "lineup": "ok"
   },
   "navios": [
-    {
-      "agencia": "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA",
-      "atracacao": "2157-0/2026",
-      "atracou_em": "2026-12-08T10:10:00-03:00",
-      "bandeira": "Brasil",
-      "berco": "204",
-      "cais": "Terminal TVV",
-      "calado_chegada": "7/8",
-      "calado_saida": "9/10",
-      "cargas": [
-        {
-          "embalagem": "Conteiner 20",
-          "mercadoria": null,
-          "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
-        }
-      ],
-      "chegada_barra": "2026-12-08T04:00:00-03:00",
-      "comprimento_m": 209,
-      "duv": "575602026",
-      "eta": null,
-      "movimentacao": {
-        "cargas": [
-          {
-            "mercadoria": "Conteiner Vazio",
-            "movimentado": 0,
-            "operador": "TVV",
-            "progresso_pct": 0,
-            "restante": 15400,
-            "total": 15400
-          }
-        ],
-        "movimentado": 0,
-        "progresso_pct": 0.0,
-        "restante": 15400,
-        "total": 15400,
-        "unidade": null
-      },
-      "navio": "LOG-IN DISCOVERY (REB S/L)",
-      "operador": "TVV TERMINAL DE VILA VELHA S.A",
-      "programacao": "2026057560",
-      "progresso_pct": 0,
-      "saida_prevista": "2026-12-11T03:20:00-03:00",
-      "situacao": "atracado",
-      "terminal": "TVV"
-    },
     {
       "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
       "atracacao": "2164-0/2026",
@@ -2068,13 +2021,13 @@
     }
   ],
   "resumo": {
-    "atracados": 9,
-    "bercos_disponiveis": 10,
+    "atracados": 8,
+    "bercos_disponiveis": 11,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
     "esperados": 23,
     "na_barra": 1
   },
-  "verificado_em": "2026-12-11T02:29:30-03:00",
+  "verificado_em": "2026-12-11T02:44:36-03:00",
   "versao": 1
 }
