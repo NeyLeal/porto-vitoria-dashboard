@@ -1,8 +1,17 @@
 import { ETAPAS, MOTIVOS, RESULTADOS } from "./coleta/tipos.ts";
 import type { CampoDoFormulario, Etapa, MotivoFalha, ResultadoExecucao } from "./coleta/tipos.ts";
 import type { InfoRequisicao } from "./coleta/rede.ts";
+import { FONTES_DA_FILA, MAXIMO_NAVIOS_FILA } from "./fila.ts";
 
-export const EVENTOS_DE_LOG = ["ciclo", "requisicao", "login", "falha", "aviso"] as const;
+export const EVENTOS_DE_LOG = [
+  "ciclo",
+  "requisicao",
+  "login",
+  "falha",
+  "aviso",
+  "fila_recebida",
+  "fila_rejeitada",
+] as const;
 export type EventoDeLog = (typeof EVENTOS_DE_LOG)[number];
 
 export const CAMPOS_POR_EVENTO: Record<EventoDeLog, readonly string[]> = {
@@ -41,10 +50,21 @@ export const CAMPOS_POR_EVENTO: Record<EventoDeLog, readonly string[]> = {
     "menu",
   ],
   falha: ["evento", "execucao", "nivel", "motivo", "etapa", "status_http", "campo", "erro"],
-  aviso: ["evento", "execucao", "nivel", "tipo", "ate"],
+  aviso: ["evento", "execucao", "nivel", "tipo", "ate", "erro"],
+  fila_recebida: ["evento", "execucao", "nivel", "navios", "fontes", "ms"],
+  fila_rejeitada: ["evento", "execucao", "nivel", "motivo", "ms"],
 };
 
-export const TIPOS_DE_AVISO = ["trava_ativa", "login_em_espera", "limite_requisicoes", "tempo_parede"] as const;
+export const TIPOS_DE_AVISO = [
+  "trava_ativa",
+  "login_em_espera",
+  "limite_requisicoes",
+  "tempo_parede",
+  "fila_sem_token",
+  "fila_leitura",
+] as const;
+export const MOTIVOS_DA_FILA = ["sem_autorizacao", "grande", "json", "formato", "futuro"] as const;
+export type MotivoDaFila = (typeof MOTIVOS_DA_FILA)[number];
 export type TipoDeAviso = (typeof TIPOS_DE_AVISO)[number];
 
 export const MAXIMO_LINHAS_POR_EXECUCAO = 23;
@@ -262,10 +282,30 @@ export class Registro {
     });
   }
 
-  aviso(tipo: TipoDeAviso, ate: number | null = null): void {
+  aviso(tipo: TipoDeAviso, ate: number | null = null, classe: string | null = null): void {
     this.emitir("warn", "aviso", {
       tipo: listaFechada(tipo, TIPOS_DE_AVISO),
       ate: inteiroLimitado(ate, Number.MAX_SAFE_INTEGER),
+      erro: classe !== null && NOME_DE_CLASSE.test(classe) ? classe : null,
+    });
+  }
+
+  filaRecebida(navios: number, fontes: Record<string, string>, ms: number): void {
+    const resumo: Record<string, string> = {};
+    for (const nome of FONTES_DA_FILA) {
+      resumo[nome] = fontes[nome] === "ok" ? "ok" : "falhou";
+    }
+    this.emitir("info", "fila_recebida", {
+      navios: inteiroLimitado(navios, MAXIMO_NAVIOS_FILA),
+      fontes: resumo,
+      ms: inteiroLimitado(ms, MAXIMO_MS),
+    });
+  }
+
+  filaRejeitada(motivo: MotivoDaFila, ms: number): void {
+    this.emitir("warn", "fila_rejeitada", {
+      motivo: listaFechada(motivo, MOTIVOS_DA_FILA),
+      ms: inteiroLimitado(ms, MAXIMO_MS),
     });
   }
 }

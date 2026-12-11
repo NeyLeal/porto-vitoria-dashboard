@@ -540,6 +540,7 @@ describe("GET /api/saude", () => {
       "falhas_seguidas",
       "login_bloqueado_ate",
       "sessao_sce",
+      "fila_recebida_em",
       "contagem_24h",
       "motivos_24h",
       "execucoes",
