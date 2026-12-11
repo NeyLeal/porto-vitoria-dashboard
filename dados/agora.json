@@ -550,8 +550,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-10T22:27:11-03:00",
-  "fonte_atualizada_em": "2026-12-10T22:27:13-03:00",
+  "coletado_em": "2026-12-10T23:12:36-03:00",
+  "fonte_atualizada_em": "2026-12-10T23:12:37-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -2143,6 +2143,6 @@
     "esperados": 24,
     "na_barra": 0
   },
-  "verificado_em": "2026-12-10T22:57:26-03:00",
+  "verificado_em": "2026-12-10T23:12:36-03:00",
   "versao": 1
 }
