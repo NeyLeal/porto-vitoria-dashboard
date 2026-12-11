@@ -1,8 +1,8 @@
 import { diasAcessosValido } from '../dominio/acessos';
 import { ehAborto, ErroDados } from './erros';
-import { LIMITE_BYTES_AGORA, LIMITE_BYTES_PADRAO, LIMITE_BYTES_SAUDE } from './limites';
-import type { Acesso, DadosAgora, MotivoColeta, Saude, Sessao } from './tipos';
-import { dataHora, falhasDaApi, motivoDaApi, validarAcessos, validarAgora, validarSaude, validarSessao } from './validar';
+import { LIMITE_BYTES_AGORA, LIMITE_BYTES_FILA, LIMITE_BYTES_PADRAO, LIMITE_BYTES_SAUDE } from './limites';
+import type { Acesso, DadosAgora, DadosFila, MotivoColeta, Saude, Sessao } from './tipos';
+import { dataHora, falhasDaApi, motivoDaApi, validarAcessos, validarAgora, validarFila, validarSaude, validarSessao } from './validar';
 
 export const CAMINHO_LOGIN = '/api/login';
 export const CAMINHO_LOGOUT = '/api/logout';
@@ -10,6 +10,7 @@ export const CAMINHO_SESSAO = '/api/sessao';
 export const CAMINHO_AGORA = '/api/agora';
 export const CAMINHO_ACESSOS = '/api/acessos';
 export const CAMINHO_SAUDE = '/api/saude';
+export const CAMINHO_FILA = '/api/fila';
 
 const MAX_MENSAGEM = 200;
 const MAX_CODIGO = 40;
@@ -21,6 +22,7 @@ export interface ClienteApi {
   agora: (sinal: AbortSignal) => Promise<DadosAgora>;
   acessos: (dias: number, sinal: AbortSignal) => Promise<Acesso[]>;
   saude: (sinal: AbortSignal) => Promise<Saude>;
+  fila: (sinal: AbortSignal) => Promise<DadosFila>;
   encerrar: () => void;
   retomar: () => void;
 }
@@ -240,6 +242,10 @@ export function criarClienteApi(aoSemSessao: () => void): ClienteApi {
     saude: async (sinal) =>
       validarSaude(
         await requisitar({ caminho: CAMINHO_SAUDE, metodo: 'GET', limite: LIMITE_BYTES_SAUDE, livre: false, sinal }),
+      ),
+    fila: async (sinal) =>
+      validarFila(
+        await requisitar({ caminho: CAMINHO_FILA, metodo: 'GET', limite: LIMITE_BYTES_FILA, livre: false, sinal }),
       ),
     encerrar,
     retomar: () => {

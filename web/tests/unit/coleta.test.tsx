@@ -52,7 +52,7 @@ describe('aba Coleta', () => {
     render(<App />);
     await screen.findByText('5 navios · 6 operações');
     const abas = within(screen.getByRole('navigation', { name: 'Telas' })).getAllByRole('link');
-    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora', 'Acessos', 'Coleta']);
+    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora', 'Fila', 'Acessos', 'Coleta']);
   });
 
   it('não aparece sem admin e o hash direto não abre nem chama a API', async () => {

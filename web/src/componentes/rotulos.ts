@@ -1,5 +1,5 @@
 import type { TomEtiqueta } from './Celulas';
-import type { SituacaoOperacao, TipoOperacao } from '../dados/tipos';
+import type { SentidoCarga, SituacaoFila, SituacaoOperacao, TipoOperacao } from '../dados/tipos';
 
 export const ROTULO_TIPO: Record<TipoOperacao, string> = {
   volume: 'Volume',
@@ -17,4 +17,19 @@ export const TOM_SITUACAO: Record<SituacaoOperacao, TomEtiqueta> = {
   em_operacao: 'azul',
   aguardando: 'amarelo',
   encerrada: 'cinza',
+};
+
+export const ROTULO_SITUACAO_FILA: Record<SituacaoFila, string> = {
+  na_barra: 'Na barra',
+  esperado: 'Esperado',
+};
+
+export const TOM_SITUACAO_FILA: Record<SituacaoFila, TomEtiqueta> = {
+  na_barra: 'amarelo',
+  esperado: 'roxo',
+};
+
+export const TOM_SENTIDO: Record<SentidoCarga, TomEtiqueta> = {
+  embarque: 'verde-agua',
+  desembarque: 'pessego',
 };

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import type { Operacao } from '../dados/tipos';
 import type { GrupoNavio } from '../dominio/operacoes';
 import { formatarData, SEM_VALOR } from '../dominio/formato';
@@ -7,6 +7,7 @@ import { DetalheDaOperacao } from './DetalheOperacao';
 import { IconeSeta } from './Icones';
 import { ROTULO_SITUACAO, TOM_SITUACAO } from './rotulos';
 import { useCelular } from './useCelular';
+import { useDetalheExpansivel } from './useDetalheExpansivel';
 
 interface PropsLista {
   grupos: readonly GrupoNavio[];
@@ -43,75 +44,12 @@ interface PropsGrupo {
   onFechar: () => void;
 }
 
-const SELETOR_FOCAVEIS = 'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
-
 function GrupoLinha({ grupo, aberto, celular, onAlternar, onFechar }: PropsGrupo) {
   const base = useId();
   const idDetalhe = `${base}-detalhe`;
   const idTitulo = `${base}-titulo`;
-  const botao = useRef<HTMLButtonElement>(null);
-  const titulo = useRef<HTMLHeadingElement>(null);
-  const painel = useRef<HTMLElement>(null);
-  const itemRef = useRef<HTMLLIElement>(null);
+  const { botao, titulo, painel, itemRef, fecharComFoco } = useDetalheExpansivel({ aberto, celular, onFechar });
   const quantidade = grupo.operacoes.length;
-
-  useEffect(() => {
-    if (aberto && celular) {
-      titulo.current?.focus();
-    }
-  }, [aberto, celular]);
-
-  useEffect(() => {
-    if (!aberto || !celular) {
-      return undefined;
-    }
-    document.body.classList.add('rolagem-travada');
-    return () => {
-      document.body.classList.remove('rolagem-travada');
-    };
-  }, [aberto, celular]);
-
-
-  const fecharComFoco = (): void => {
-    onFechar();
-    botao.current?.focus();
-  };
-
-  useEffect(() => {
-    const item = itemRef.current;
-    if (!aberto || item === null) {
-      return undefined;
-    }
-    const aoTeclar = (evento: globalThis.KeyboardEvent): void => {
-      if (evento.key === 'Escape') {
-        evento.preventDefault();
-        evento.stopPropagation();
-        onFechar();
-        botao.current?.focus();
-        return;
-      }
-      if (evento.key === 'Tab' && celular && painel.current !== null) {
-        const focaveis = [...painel.current.querySelectorAll<HTMLElement>(SELETOR_FOCAVEIS)];
-        const primeiro = focaveis[0];
-        const ultimo = focaveis[focaveis.length - 1];
-        if (primeiro === undefined || ultimo === undefined) {
-          return;
-        }
-        const ativo = document.activeElement;
-        if (evento.shiftKey && (ativo === primeiro || ativo === titulo.current)) {
-          evento.preventDefault();
-          ultimo.focus();
-        } else if (!evento.shiftKey && ativo === ultimo) {
-          evento.preventDefault();
-          primeiro.focus();
-        }
-      }
-    };
-    item.addEventListener('keydown', aoTeclar);
-    return () => {
-      item.removeEventListener('keydown', aoTeclar);
-    };
-  }, [aberto, celular, onFechar]);
 
   return (
     <li ref={itemRef} className={aberto ? 'grupo grupo-aberto' : 'grupo'}>

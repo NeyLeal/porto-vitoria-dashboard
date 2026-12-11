@@ -4,7 +4,7 @@ import { limitarBarra, semPrevisao, textoAcessivel, textoFaltam, textoRealizado 
 import { IconeConteiner, IconeVeiculo, IconeVolume } from './Icones';
 import { ROTULO_TIPO } from './rotulos';
 
-export type TomEtiqueta = 'azul' | 'amarelo' | 'verde' | 'cinza' | 'roxo' | 'vermelho';
+export type TomEtiqueta = 'azul' | 'amarelo' | 'verde' | 'cinza' | 'roxo' | 'vermelho' | 'verde-agua' | 'pessego';
 
 interface PropsEtiqueta {
   texto: string;
