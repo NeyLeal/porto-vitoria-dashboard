@@ -8,6 +8,7 @@ import {
   criarAcessos,
   criarAgora,
   criarAgoraMalicioso,
+  criarExecucao,
   criarSaude,
   criarSessao,
   SENHA_FICTICIA,
@@ -127,6 +128,26 @@ async function semViolacoes(page: Page): Promise<string[]> {
 }
 
 const LARGURAS_AXE = [375, 1280];
+
+const SEM_DADOS_COM_MOTIVO = {
+  erro: 'sem_dados',
+  mensagem: 'Ainda não há dados. Tente em alguns minutos.',
+  motivo: 'login_recusado',
+  falhas_seguidas: 12,
+  ultima_execucao: '2026-12-11T10:05:00-03:00',
+};
+
+function saudeComCartoesNulos(): Record<string, unknown> {
+  return {
+    ...criarSaude(),
+    execucoes: [
+      criarExecucao({ id: 'n1', cartoes: null, motivo: 'login_recusado', etapa: null, status_http: null }),
+      criarExecucao({ id: 'n2', cartoes: null, motivo: null, etapa: null, status_http: null, resultado: 'ok' }),
+      criarExecucao({ id: 'ruim', ms: -1 }),
+      criarExecucao({ id: 'bom', cartoes: 14 }),
+    ],
+  };
+}
 
 const FONTE_FALHANDO = {
   ...criarAgora(),
@@ -612,7 +633,7 @@ test.describe('Coleta', () => {
     await page.getByRole('link', { name: 'Coleta' }).click();
     const tabela = page.getByRole('table', { name: 'Execuções da coleta' });
     await expect(tabela).toBeVisible();
-    await expect(tabela.getByRole('columnheader')).toHaveCount(8);
+    await expect(tabela.getByRole('columnheader')).toHaveCount(9);
     await expect(tabela.getByText('Falhou').first()).toBeVisible();
     await expect(page.getByRole('list', { name: 'Situação da coleta' })).toContainText('Sessão do SCE');
   });
@@ -691,6 +712,60 @@ test.describe('Coleta', () => {
   }
 });
 
+test.describe('Coleta com campos nulos e Agora sem dados com motivo', () => {
+  test('a aba Coleta abre com cartões nulos, oculta a execução ruim e avisa', async ({ page }) => {
+    await preparar(page, criarAgora(), { admin: true, saude: saudeComCartoesNulos() });
+    await abrir(page, '#/coleta');
+    const tabela = page.getByRole('table', { name: 'Execuções da coleta' });
+    await expect(tabela).toBeVisible();
+    await expect(tabela.getByRole('row')).toHaveCount(4);
+    await expect(page.getByText('1 execução com formato inesperado foi ocultada.')).toBeVisible();
+    await expect(tabela.getByRole('row').nth(1).getByRole('cell').nth(6)).toHaveText('—');
+  });
+
+  test('Agora em 503 mostra o título e a última tentativa com o motivo', async ({ page }) => {
+    await preparar(page, criarAgora(), {
+      respostas: { 'GET /api/agora': (rota) => json(rota, 503, SEM_DADOS_COM_MOTIVO) },
+    });
+    await abrir(page, '#/agora');
+    await expect(page.getByText('Ainda não há dados. Tente em alguns minutos.')).toBeVisible();
+    await expect(
+      page.getByText('Última tentativa às 10:05: o SCE recusou o login (12 tentativas seguidas).'),
+    ).toBeVisible();
+  });
+
+  test('Agora em 503 sem os campos novos mostra só o título', async ({ page }) => {
+    await preparar(page, criarAgora(), {
+      respostas: { 'GET /api/agora': (rota) => erro(rota, 503, 'sem_dados', 'Ainda não há dados. Tente em alguns minutos.') },
+    });
+    await abrir(page, '#/agora');
+    await expect(page.getByText('Ainda não há dados. Tente em alguns minutos.')).toBeVisible();
+    await expect(page.getByText(/Última tentativa/)).toHaveCount(0);
+  });
+
+  for (const largura of LARGURAS_AXE) {
+    test(`Coleta com cartões nulos sem violações e sem rolagem em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page, criarAgora(), { admin: true, saude: saudeComCartoesNulos() });
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/coleta');
+      await expect(page.getByRole('table', { name: 'Execuções da coleta' })).toBeVisible();
+      expect(await semViolacoes(page)).toEqual([]);
+      expect(await semRolagemLateral(page)).toBeLessThanOrEqual(0);
+    });
+
+    test(`Agora em 503 com motivo sem violações e sem rolagem em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page, criarAgora(), {
+        respostas: { 'GET /api/agora': (rota) => json(rota, 503, SEM_DADOS_COM_MOTIVO) },
+      });
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/agora');
+      await expect(page.getByText(/Última tentativa às 10:05/)).toBeVisible();
+      expect(await semViolacoes(page)).toEqual([]);
+      expect(await semRolagemLateral(page)).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
 test.describe('capturas', () => {
   test.skip(CAPTURAS === undefined, 'defina CAPTURAS_DIR para gerar as capturas');
   const arquivo = (nome: string): string => join(CAPTURAS ?? '.', nome);
@@ -750,6 +825,29 @@ test.describe('capturas', () => {
     await expect(page.getByRole('table', { name: 'Execuções da coleta' })).toBeVisible();
     await page.screenshot({ path: arquivo('captura-coleta-celular.png'), fullPage: true });
   });
+
+  for (const [nome, largura, altura] of [
+    ['desktop', 1280, 900],
+    ['celular', 390, 844],
+  ] as const) {
+    test(`captura da Coleta com cartões nulos no ${nome}`, async ({ page }) => {
+      await preparar(page, criarAgora(), { admin: true, saude: saudeComCartoesNulos() });
+      await page.setViewportSize({ width: largura, height: altura });
+      await abrir(page, '#/coleta');
+      await expect(page.getByText('1 execução com formato inesperado foi ocultada.')).toBeVisible();
+      await page.screenshot({ path: arquivo(`captura-coleta-nulos-${nome}.png`), fullPage: true });
+    });
+
+    test(`captura do Agora em 503 com motivo no ${nome}`, async ({ page }) => {
+      await preparar(page, criarAgora(), {
+        respostas: { 'GET /api/agora': (rota) => json(rota, 503, SEM_DADOS_COM_MOTIVO) },
+      });
+      await page.setViewportSize({ width: largura, height: altura });
+      await abrir(page, '#/agora');
+      await expect(page.getByText(/Última tentativa às 10:05/)).toBeVisible();
+      await page.screenshot({ path: arquivo(`captura-agora-503-${nome}.png`), fullPage: true });
+    });
+  }
 
   test('captura da lista no celular', async ({ page }) => {
     await preparar(page);

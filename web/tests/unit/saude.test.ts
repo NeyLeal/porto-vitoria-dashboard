@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ErroDados } from '../../src/dados/erros';
 import { validarAgora, validarSaude } from '../../src/dados/validar';
-import { textoFalhasSeguidas, textoMotivo } from '../../src/dominio/atualizacao';
-import { filtrarFalhas, formatarSegundos, rotuloEtapa } from '../../src/dominio/saude';
+import { textoFalhasSeguidas, textoMotivo, textoUltimaTentativa } from '../../src/dominio/atualizacao';
+import { filtrarFalhas, formatarCartoes, formatarOcultadas, formatarSegundos, rotuloEtapa } from '../../src/dominio/saude';
 import { criarAgora, criarExecucao, criarSaude } from '../fixtures/dados';
 
 type Registro = Record<string, unknown>;
@@ -131,18 +131,93 @@ describe('validarSaude', () => {
     ['requisições em texto', { requisicoes: '7' }],
     ['viagens_detalhe fora de lista', { viagens_detalhe: 'a' }],
     ['motivo numérico', { motivo: 3 }],
-  ])('rejeita execução com %s', (_nome, ajuste) => {
-    falhaCom(() => validarSaude({ ...criarSaude(), execucoes: [criarExecucao(ajuste)] }), 'esquema');
+    ['etapa numérica', { etapa: 3 }],
+    ['status_http em texto', { status_http: '200' }],
+    ['cartões em texto', { cartoes: '14' }],
+    ['cartões negativos', { cartoes: -1 }],
+    ['cartões não finitos', { cartoes: Number.POSITIVE_INFINITY }],
+  ])('descarta só a execução com %s e conta a ocultada', (_nome, ajuste) => {
+    const saude = validarSaude({
+      ...criarSaude(),
+      execucoes: [criarExecucao({ id: 'a' }), criarExecucao(ajuste), criarExecucao({ id: 'c' })],
+    });
+    expect(saude.execucoes.map((e) => e.id)).toEqual(['a', 'c']);
+    expect(saude.execucoes_ocultas).toBe(1);
+  });
+
+  it('descarta item que não é objeto e execução acima dos limites do item', () => {
+    const saude = validarSaude({
+      ...criarSaude(),
+      execucoes: [
+        null,
+        'x',
+        criarExecucao({ id: 'x'.repeat(65) }),
+        criarExecucao({ viagens_detalhe: Array.from({ length: 5001 }, () => '1') }),
+        criarExecucao({ id: 'ok' }),
+      ],
+    });
+    expect(saude.execucoes.map((e) => e.id)).toEqual(['ok']);
+    expect(saude.execucoes_ocultas).toBe(4);
+  });
+
+  it('não oculta nada quando todas as execuções são válidas', () => {
+    expect(validarSaude(criarSaude()).execucoes_ocultas).toBe(0);
+  });
+
+  it('aceita null em cartões, motivo, etapa e status_http de cada execução', () => {
+    const saude = validarSaude({
+      ...criarSaude(),
+      execucoes: [criarExecucao({ cartoes: null, motivo: null, etapa: null, status_http: null })],
+    });
+    expect(saude.execucoes[0]).toMatchObject({ cartoes: null, motivo: null, etapa: null, status_http: null });
+    expect(saude.execucoes_ocultas).toBe(0);
+  });
+
+  it('aceita cartões ausente', () => {
+    const execucao = criarExecucao();
+    delete execucao['cartoes'];
+    expect(validarSaude({ ...criarSaude(), execucoes: [execucao] }).execucoes[0]).toMatchObject({ cartoes: null });
+  });
+
+  it('aceita null em ultima_execucao, ultima_leitura_boa e login_bloqueado_ate', () => {
+    const saude = validarSaude({
+      ...criarSaude(),
+      ultima_execucao: null,
+      ultima_leitura_boa: null,
+      login_bloqueado_ate: null,
+    });
+    expect(saude).toMatchObject({ ultima_execucao: null, ultima_leitura_boa: null, login_bloqueado_ate: null });
   });
 
   it('rejeita listas acima do limite', () => {
     const muitas = Array.from({ length: 501 }, () => ({}));
     falhaCom(() => validarSaude({ ...criarSaude(), execucoes: muitas }), 'limite');
-    falhaCom(
-      () => validarSaude({ ...criarSaude(), execucoes: [criarExecucao({ viagens_detalhe: Array.from({ length: 5001 }, () => '1') })] }),
-      'limite',
+  });
+});
+
+describe('textos da última tentativa e das ocultadas', () => {
+  it('mostra horário, motivo e tentativas seguidas', () => {
+    expect(
+      textoUltimaTentativa({ motivo: 'login_recusado', falhas_seguidas: 12, ultima_execucao: '2026-12-11T10:05:00-03:00' }),
+    ).toBe('Última tentativa às 10:05: o SCE recusou o login (12 tentativas seguidas).');
+  });
+
+  it('sem horário mostra só Última tentativa', () => {
+    expect(textoUltimaTentativa({ motivo: 'rede', falhas_seguidas: 1, ultima_execucao: null })).toBe(
+      'Última tentativa: sem conexão com o SCE.',
     );
-    falhaCom(() => validarSaude({ ...criarSaude(), execucoes: [criarExecucao({ id: 'x'.repeat(65) })] }), 'limite');
+  });
+
+  it('sem motivo não mostra nada', () => {
+    expect(textoUltimaTentativa({ motivo: null, falhas_seguidas: 5, ultima_execucao: '2026-12-11T10:05:00-03:00' })).toBeNull();
+  });
+
+  it('formata cartões e o aviso de ocultadas', () => {
+    expect(formatarCartoes(null)).toBe('—');
+    expect(formatarCartoes(0)).toBe('0');
+    expect(formatarCartoes(14)).toBe('14');
+    expect(formatarOcultadas(1)).toBe('1 execução com formato inesperado foi ocultada.');
+    expect(formatarOcultadas(3)).toBe('3 execuções com formato inesperado foram ocultadas.');
   });
 });
 

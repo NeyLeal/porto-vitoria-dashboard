@@ -63,3 +63,17 @@ export function descreverTempoRelativo(minutos: number): string {
   }
   return resto === 0 ? `há ${String(horas)} h` : `há ${String(horas)} h ${String(resto)} min`;
 }
+
+export function textoUltimaTentativa(erro: {
+  motivo: MotivoColeta | null;
+  falhas_seguidas: number | null;
+  ultima_execucao: string | null;
+}): string | null {
+  if (erro.motivo === null) {
+    return null;
+  }
+  const descricao = `${textoMotivo(erro.motivo)}${textoFalhasSeguidas(erro.falhas_seguidas)}.`;
+  return erro.ultima_execucao === null
+    ? `Última tentativa: ${descricao}`
+    : `Última tentativa às ${formatarHora(erro.ultima_execucao)}: ${descricao}`;
+}

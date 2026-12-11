@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
@@ -113,14 +113,44 @@ describe('aba Coleta', () => {
     await abrirColeta();
     const tabela = await screen.findByRole('table', { name: 'Execuções da coleta' });
     const cabecalhos = within(tabela).getAllByRole('columnheader').map((c) => c.textContent);
-    expect(cabecalhos).toEqual(['Hora', 'Resultado', 'Motivo', 'Etapa', 'Tempo (s)', 'Requisições', 'Viagens lidas', 'Mudanças']);
+    expect(cabecalhos).toEqual(['Hora', 'Resultado', 'Motivo', 'Etapa', 'Tempo (s)', 'Requisições', 'Cartões', 'Viagens lidas', 'Mudanças']);
     const linhas = within(tabela).getAllByRole('row');
     expect(linhas).toHaveLength(7);
     const primeira = within(linhas[1] as HTMLElement).getAllByRole('cell').map((c) => c.textContent);
-    expect(primeira).toEqual(['10/12/2026 20:44', 'Falhou', 'o SCE demorou a responder', 'Ternos', '4,2', '7', '2', '3']);
+    expect(primeira).toEqual(['10/12/2026 20:44', 'Falhou', 'o SCE demorou a responder', 'Ternos', '4,2', '7', '14', '2', '3']);
     const ok = within(linhas[2] as HTMLElement).getAllByRole('cell').map((c) => c.textContent);
     expect(ok.slice(1, 4)).toEqual(['Ok', '—', '—']);
     expect(screen.getByText('6 execuções')).toBeInTheDocument();
+  });
+
+  it('mostra cartões null como traço e não oculta nada', async () => {
+    const saude = { ...criarSaude(), execucoes: [criarExecucao({ cartoes: null, motivo: null, etapa: null, status_http: null })] };
+    await abrirColeta({ ...rotasApi({ admin: true }), 'GET /api/saude': () => resposta(saude) });
+    const tabela = await screen.findByRole('table', { name: 'Execuções da coleta' });
+    const celulas = within(within(tabela).getAllByRole('row')[1] as HTMLElement).getAllByRole('cell').map((c) => c.textContent);
+    expect(celulas.slice(2, 6)).toEqual(['—', '—', '4,2', '7']);
+    expect(celulas[6]).toBe('—');
+    expect(screen.queryByText(/formato inesperado/)).toBeNull();
+  });
+
+  it('descarta só a execução ruim, mantém as demais e avisa quantas foram ocultadas', async () => {
+    const saude = {
+      ...criarSaude(),
+      execucoes: [criarExecucao({ id: 'a' }), criarExecucao({ id: 'b', ms: -1 }), criarExecucao({ id: 'c', cartoes: 'x' }), criarExecucao({ id: 'd' })],
+    };
+    await abrirColeta({ ...rotasApi({ admin: true }), 'GET /api/saude': () => resposta(saude) });
+    const tabela = await screen.findByRole('table', { name: 'Execuções da coleta' });
+    expect(within(tabela).getAllByRole('row')).toHaveLength(3);
+    expect(screen.getByText('2 execuções com formato inesperado foram ocultadas.')).toBeInTheDocument();
+    expect(screen.getByText('2 execuções')).toBeInTheDocument();
+  });
+
+  it('aceita campos null da saúde e mostra traço nos cartões', async () => {
+    const saude = { ...criarSaude(), ultima_execucao: null, ultima_leitura_boa: null, login_bloqueado_ate: null };
+    await abrirColeta({ ...rotasApi({ admin: true }), 'GET /api/saude': () => resposta(saude) });
+    const cartoes = await screen.findByRole('list', { name: 'Situação da coleta' });
+    expect(within(cartoes).getByText('Última execução').previousSibling).toHaveTextContent('—');
+    expect(within(cartoes).getByText('Última leitura boa').previousSibling).toHaveTextContent('—');
   });
 
   it('o filtro Só falhas deixa só falhou, layout_mudou e sem_credencial', async () => {
@@ -180,7 +210,9 @@ describe('aba Coleta', () => {
       'GET /api/saude': () => erroApi(403, 'proibido', 'Acesso restrito.'),
     });
     expect(await screen.findByRole('alert')).toHaveTextContent('Acesso restrito.');
-    expect(screen.queryByRole('link', { name: 'Coleta' })).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'Coleta' })).toBeNull();
+    });
     expect(screen.queryByRole('table')).toBeNull();
   });
 

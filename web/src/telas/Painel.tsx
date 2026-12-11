@@ -12,6 +12,7 @@ import {
   instanteVerificado,
   MENSAGEM_ERRO_ATUALIZACAO,
   mensagemAtualizadoEm,
+  textoUltimaTentativa,
 } from '../dominio/atualizacao';
 import { formatarDataHora } from '../dominio/formato';
 import { FILTROS_INICIAIS, type Filtros } from '../dominio/operacoes';
@@ -132,7 +133,7 @@ export function Painel({ cliente, sessao, focarAoMontar, onSair }: Props) {
     if (erro === null) {
       conteudo = carregando && <Carregando />;
     } else if (erro instanceof ErroDados && erro.status === 503 && erro.mensagemApi !== null) {
-      conteudo = <Vazio titulo={erro.mensagemApi} />;
+      conteudo = <Vazio titulo={erro.mensagemApi} detalhe={textoUltimaTentativa(erro) ?? undefined} />;
     } else {
       conteudo = (
         <ErroComRepeticao mensagem="Não foi possível carregar os dados do painel." detalhe={erro.message} onRepetir={recarregar} />

@@ -10,6 +10,8 @@ import { textoMotivo } from '../dominio/atualizacao';
 import { formatarDataHora, SEM_VALOR } from '../dominio/formato';
 import {
   filtrarFalhas,
+  formatarCartoes,
+  formatarOcultadas,
   formatarSegundos,
   ORDEM_RESULTADOS,
   ROTULO_RESULTADO_EXECUCAO,
@@ -85,12 +87,15 @@ function Conteudo({ saude }: { saude: Saude }) {
             Só falhas
           </label>
         </form>
+        {saude.execucoes_ocultas > 0 && (
+          <p className="contagem">{formatarOcultadas(saude.execucoes_ocultas)}</p>
+        )}
         <p role="status" className="contagem">
           {execucoes.length} {execucoes.length === 1 ? 'execução' : 'execuções'}
         </p>
         <Tabela
           legenda="Execuções da coleta"
-          colunas={['Hora', 'Resultado', 'Motivo', 'Etapa', 'Tempo (s)', 'Requisições', 'Viagens lidas', 'Mudanças']}
+          colunas={['Hora', 'Resultado', 'Motivo', 'Etapa', 'Tempo (s)', 'Requisições', 'Cartões', 'Viagens lidas', 'Mudanças']}
           mensagemVazia={soFalhas ? 'Nenhuma falha entre as execuções.' : 'Nenhuma execução registrada.'}
           linhas={execucoes.map((execucao) => ({
             chave: execucao.id,
@@ -104,6 +109,7 @@ function Conteudo({ saude }: { saude: Saude }) {
               rotuloEtapa(execucao.etapa),
               formatarSegundos(execucao.ms),
               execucao.requisicoes,
+              formatarCartoes(execucao.cartoes),
               execucao.viagens_lidas,
               execucao.mudancas,
             ],

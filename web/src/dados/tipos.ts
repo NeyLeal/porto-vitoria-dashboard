@@ -120,7 +120,7 @@ export interface Execucao {
   requisicoes: number;
   login: boolean;
   painel_mudou: boolean;
-  cartoes: number;
+  cartoes: number | null;
   viagens_lidas: number;
   mudancas: number;
 }
@@ -141,4 +141,5 @@ export interface Saude {
   contagem_24h: Record<ResultadoExecucao, number>;
   motivos_24h: MotivoContado[];
   execucoes: Execucao[];
+  execucoes_ocultas: number;
 }

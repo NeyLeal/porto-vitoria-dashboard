@@ -1,8 +1,8 @@
 import { diasAcessosValido } from '../dominio/acessos';
 import { ehAborto, ErroDados } from './erros';
 import { LIMITE_BYTES_AGORA, LIMITE_BYTES_PADRAO, LIMITE_BYTES_SAUDE } from './limites';
-import type { Acesso, DadosAgora, Saude, Sessao } from './tipos';
-import { validarAcessos, validarAgora, validarSaude, validarSessao } from './validar';
+import type { Acesso, DadosAgora, MotivoColeta, Saude, Sessao } from './tipos';
+import { dataHora, falhasDaApi, motivoDaApi, validarAcessos, validarAgora, validarSaude, validarSessao } from './validar';
 
 export const CAMINHO_LOGIN = '/api/login';
 export const CAMINHO_LOGOUT = '/api/logout';
@@ -84,6 +84,9 @@ function interpretarJson(conteudo: string): unknown {
 function erroHttp(status: number, conteudo: string, tipoJson: boolean): ErroDados {
   let mensagemApi: string | null = null;
   let codigo: string | null = null;
+  let motivo: MotivoColeta | null = null;
+  let falhasSeguidas: number | null = null;
+  let ultimaExecucao: string | null = null;
   if (tipoJson) {
     try {
       const corpo = JSON.parse(conteudo) as unknown;
@@ -91,12 +94,22 @@ function erroHttp(status: number, conteudo: string, tipoJson: boolean): ErroDado
         const campos = corpo as Record<string, unknown>;
         mensagemApi = textoCurto(campos['mensagem'], MAX_MENSAGEM);
         codigo = textoCurto(campos['erro'], MAX_CODIGO);
+        motivo = motivoDaApi(campos['motivo']);
+        falhasSeguidas = falhasDaApi(campos['falhas_seguidas']);
+        ultimaExecucao = dataHora(campos['ultima_execucao']);
       }
     } catch {
       mensagemApi = null;
     }
   }
-  return new ErroDados('http', `A API respondeu com erro HTTP ${String(status)}.`, { status, mensagemApi, codigo });
+  return new ErroDados('http', `A API respondeu com erro HTTP ${String(status)}.`, {
+    status,
+    mensagemApi,
+    codigo,
+    motivo,
+    falhas_seguidas: falhasSeguidas,
+    ultima_execucao: ultimaExecucao,
+  });
 }
 
 export function criarClienteApi(aoSemSessao: () => void): ClienteApi {

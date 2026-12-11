@@ -403,6 +403,72 @@ describe('estados de erro', () => {
     expect(await screen.findByText('Ainda não há dados. Tente em alguns minutos.')).toBeInTheDocument();
   });
 
+  it('503 com motivo e última execução mostra o título e a última tentativa', async () => {
+    vi.stubGlobal(
+      'fetch',
+      fetchPorRotas({
+        ...rotasApi(),
+        'GET /api/agora': () =>
+          resposta(
+            {
+              erro: 'sem_dados',
+              mensagem: 'Ainda não há dados. Tente em alguns minutos.',
+              motivo: 'login_recusado',
+              falhas_seguidas: 12,
+              ultima_execucao: '2026-12-11T10:05:00-03:00',
+            },
+            503,
+          ),
+      }),
+    );
+    render(<App />);
+    expect(await screen.findByText('Ainda não há dados. Tente em alguns minutos.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Última tentativa às 10:05: o SCE recusou o login (12 tentativas seguidas).'),
+    ).toBeInTheDocument();
+  });
+
+  it('503 com motivo e sem última execução mostra Última tentativa sem horário', async () => {
+    vi.stubGlobal(
+      'fetch',
+      fetchPorRotas({
+        ...rotasApi(),
+        'GET /api/agora': () =>
+          resposta({ erro: 'sem_dados', mensagem: 'Ainda não há dados.', motivo: 'rede', falhas_seguidas: 1 }, 503),
+      }),
+    );
+    render(<App />);
+    expect(await screen.findByText('Última tentativa: sem conexão com o SCE.')).toBeInTheDocument();
+  });
+
+  it('503 sem motivo mostra só o título', async () => {
+    vi.stubGlobal(
+      'fetch',
+      fetchPorRotas({
+        ...rotasApi(),
+        'GET /api/agora': () => resposta({ erro: 'sem_dados', mensagem: 'Ainda não há dados.', motivo: null }, 503),
+      }),
+    );
+    render(<App />);
+    expect(await screen.findByText('Ainda não há dados.')).toBeInTheDocument();
+    expect(screen.queryByText(/Última tentativa/)).toBeNull();
+  });
+
+  it('503 com texto hostil no motivo mostra só o texto fixo', async () => {
+    vi.stubGlobal(
+      'fetch',
+      fetchPorRotas({
+        ...rotasApi(),
+        'GET /api/agora': () =>
+          resposta({ erro: 'sem_dados', mensagem: 'Sem dados.', motivo: CARGA_HTML, falhas_seguidas: 1 }, 503),
+      }),
+    );
+    render(<App />);
+    expect(await screen.findByText('Última tentativa: erro interno na coleta.')).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(CARGA_HTML);
+    expect(document.querySelector('main img')).toBeNull();
+  });
+
   it.each([1, 2, 4])('rejeita dados com versão %s', async (versao) => {
     montar({ ...criarAgora(), versao });
     expect(await screen.findByRole('alert')).toHaveTextContent('versão');
