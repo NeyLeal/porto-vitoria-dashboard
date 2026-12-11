@@ -6,6 +6,7 @@ import { ListaOperacoes } from '../componentes/ListaOperacoes';
 import {
   agruparPorNavio,
   filtrarOperacoes,
+  listarOperadores,
   listarTerminais,
   type Filtros as EstadoFiltros,
 } from '../dominio/operacoes';
@@ -56,7 +57,12 @@ export function Agora({ dados, filtros, onFiltros }: Props) {
 
       <section aria-labelledby="titulo-navios">
         <h3 id="titulo-navios">Navios</h3>
-        <Filtros filtros={filtros} terminais={listarTerminais(dados.operacoes)} onMudar={onFiltros} />
+        <Filtros
+          filtros={filtros}
+          operadores={listarOperadores(dados.operacoes)}
+          terminais={listarTerminais(dados.operacoes)}
+          onMudar={onFiltros}
+        />
         <p role="status" className="contagem">
           {contar(grupos.length, 'navio', 'navios')} · {contar(operacoes.length, 'operação', 'operações')}
         </p>

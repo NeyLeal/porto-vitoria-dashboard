@@ -235,6 +235,26 @@ test.describe('acessibilidade', () => {
       await expect(page.getByRole('combobox', { name: 'Pesquisar em Terminal' })).toBeFocused();
       expect(await semViolacoes(page)).toEqual([]);
     });
+
+    test(`sem violações com a lista do Operador aberta em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page);
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/agora');
+      await page.getByRole('button', { name: /^Operador/ }).click();
+      await expect(page.getByRole('combobox', { name: 'Pesquisar em Operador' })).toBeFocused();
+      expect(await semViolacoes(page)).toEqual([]);
+      expect(await semRolagemLateral(page)).toBeLessThanOrEqual(0);
+    });
+
+    test(`os quatro filtros ficam visíveis sem rolagem lateral em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page);
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/agora');
+      for (const rotulo of ['Operador', 'Terminal', 'Tipo', 'Situação']) {
+        await expect(page.getByRole('button', { name: new RegExp(`^${rotulo}`) })).toBeVisible();
+      }
+      expect(await semRolagemLateral(page)).toBeLessThanOrEqual(0);
+    });
   }
 });
 
@@ -276,6 +296,29 @@ test.describe('Agora', () => {
     await preparar(page);
     await abrir(page, '#/fila');
     await expect(page.getByRole('heading', { level: 2, name: 'Agora' })).toBeVisible();
+  });
+
+  test('filtra por Operador e volta a Todos os operadores', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/agora');
+    await escolher(page, 'Operador', 'PORTMAC');
+    await expect(page.getByText('1 navio · 1 operação')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'GREEN KOTKA', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'ETHRA GOLD', exact: true })).toHaveCount(0);
+    await escolher(page, 'Operador', 'MULTILIFT');
+    await expect(page.getByText('3 navios · 3 operações')).toBeVisible();
+    await escolher(page, 'Terminal', 'Praia Mole');
+    await expect(page.getByText('Nenhuma operação corresponde aos filtros.')).toBeVisible();
+    await escolher(page, 'Terminal', 'Todos os terminais');
+    await escolher(page, 'Operador', 'Todos os operadores');
+    await expect(page.getByText(CONTAGEM)).toBeVisible();
+  });
+
+  test('mostra o texto hostil do operador só como texto na lista', async ({ page }) => {
+    await preparar(page, criarAgoraMalicioso());
+    await abrir(page, '#/agora');
+    await page.getByRole('button', { name: /^Operador/ }).click();
+    await expect(page.getByRole('option', { name: '<script>alert(2)</script>', exact: true })).toBeVisible();
   });
 
   test('filtra por Terminal e mostra o estado vazio', async ({ page }) => {
@@ -856,6 +899,29 @@ test.describe('capturas', () => {
     await expect(page.getByText(CONTAGEM)).toBeVisible();
     await page.screenshot({ path: arquivo('captura-lista-celular.png'), fullPage: true });
   });
+
+  for (const [nome, largura, altura] of [
+    ['desktop', 1280, 900],
+    ['celular', 390, 844],
+  ] as const) {
+    test(`captura da lista do Operador aberta no ${nome}`, async ({ page }) => {
+      await preparar(page);
+      await page.setViewportSize({ width: largura, height: altura });
+      await abrir(page, '#/agora');
+      await page.getByRole('button', { name: /^Operador/ }).click();
+      await expect(page.getByRole('combobox', { name: 'Pesquisar em Operador' })).toBeFocused();
+      await page.screenshot({ path: arquivo(`captura-operador-lista-${nome}.png`) });
+    });
+
+    test(`captura com operador filtrado no ${nome}`, async ({ page }) => {
+      await preparar(page);
+      await page.setViewportSize({ width: largura, height: altura });
+      await abrir(page, '#/agora');
+      await escolher(page, 'Operador', 'MULTILIFT');
+      await expect(page.getByText('3 navios · 3 operações')).toBeVisible();
+      await page.screenshot({ path: arquivo(`captura-operador-filtrado-${nome}.png`), fullPage: true });
+    });
+  }
 
   test('captura do detalhe no celular', async ({ page }) => {
     await preparar(page);

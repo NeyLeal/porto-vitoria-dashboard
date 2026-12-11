@@ -1,12 +1,13 @@
 import type { Operacao, SituacaoOperacao, TipoOperacao } from '../dados/tipos';
 
 export interface Filtros {
+  operador: string | null;
   terminal: string | null;
   tipo: TipoOperacao | null;
   situacao: SituacaoOperacao | null;
 }
 
-export const FILTROS_INICIAIS: Filtros = { terminal: null, tipo: null, situacao: null };
+export const FILTROS_INICIAIS: Filtros = { operador: null, terminal: null, tipo: null, situacao: null };
 
 export interface GrupoNavio {
   chave: string;
@@ -17,6 +18,7 @@ export interface GrupoNavio {
 export function filtrarOperacoes(operacoes: readonly Operacao[], filtros: Filtros): Operacao[] {
   return operacoes.filter(
     (operacao) =>
+      (filtros.operador === null || operacao.operador === filtros.operador) &&
       (filtros.terminal === null || operacao.terminal === filtros.terminal) &&
       (filtros.tipo === null || operacao.tipo === filtros.tipo) &&
       (filtros.situacao === null || operacao.situacao === filtros.situacao),
@@ -44,4 +46,14 @@ export function listarTerminais(operacoes: readonly Operacao[]): string[] {
     }
   }
   return [...terminais].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
+export function listarOperadores(operacoes: readonly Operacao[]): string[] {
+  const operadores = new Set<string>();
+  for (const operacao of operacoes) {
+    if (operacao.operador !== null && operacao.operador !== '') {
+      operadores.add(operacao.operador);
+    }
+  }
+  return [...operadores].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
