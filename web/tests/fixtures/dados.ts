@@ -167,6 +167,75 @@ export function criarAgora(): Registro {
   };
 }
 
+export const RECEBIDO_FILA_ISO = '2026-12-10T20:30:20-03:00';
+
+export function navioFila(campos: Registro): Registro {
+  return {
+    navio: 'NAVIO FILA',
+    situacao: 'esperado',
+    chegada_barra: null,
+    eta: '2026-12-12T08:00:00-03:00',
+    agencia: 'AGENCIA UM',
+    operador: 'OPERADOR UM',
+    terminal: 'Capuaba',
+    berco: null,
+    bandeira: 'Panamá',
+    comprimento_m: 199,
+    calado_chegada: '10,5',
+    duv: '584402026',
+    programacao: '2026058440',
+    cargas: [{ operacao: 'embarque', mercadoria: 'BOBINAS', embalagem: 'PALETE', quantidade: 12000, unidade: 't' }],
+    ...campos,
+  };
+}
+
+export function criarNaviosFila(): Registro[] {
+  return [
+    navioFila({
+      navio: 'MAR DO NORTE',
+      situacao: 'na_barra',
+      chegada_barra: '2026-12-10T08:45:00-03:00',
+      eta: null,
+      duv: '1001',
+    }),
+    navioFila({
+      navio: 'ESTRELA DO SUL',
+      situacao: 'na_barra',
+      chegada_barra: '2026-12-09T20:45:00-03:00',
+      eta: null,
+      operador: 'OPERADOR DOIS',
+      terminal: 'Praia Mole',
+      duv: '1002',
+      cargas: [{ operacao: 'desembarque', mercadoria: 'CARVAO', embalagem: null, quantidade: null, unidade: null }],
+    }),
+    navioFila({ navio: 'ONDA ALTA', eta: '2026-12-12T08:00:00-03:00', duv: '1003' }),
+    navioFila({
+      navio: 'VENTO LESTE',
+      eta: '2026-12-20T08:00:00-03:00',
+      operador: 'OPERADOR DOIS',
+      terminal: 'Praia Mole',
+      duv: '1004',
+      cargas: [
+        { operacao: 'embarque', mercadoria: 'CELULOSE', embalagem: null, quantidade: 3000, unidade: 't' },
+        { operacao: 'desembarque', mercadoria: 'SOJA', embalagem: 'GRANEL', quantidade: 500, unidade: 't' },
+      ],
+    }),
+    navioFila({ navio: 'MARE CHEIA', eta: '2027-01-19T08:00:00-03:00', duv: '1005' }),
+    navioFila({ navio: 'CABO FRIO', eta: '2027-03-15T08:00:00-03:00', duv: '1006' }),
+  ];
+}
+
+export function criarFila(): Registro {
+  return {
+    versao: 1,
+    gerado_em: '2026-12-10T20:30:12-03:00',
+    recebido_em: RECEBIDO_FILA_ISO,
+    desatualizada: false,
+    fontes: { barra: 'ok', esperados: 'ok', lineup: 'ok' },
+    navios: criarNaviosFila(),
+  };
+}
+
 export const CARGA_HTML = '<img src=x onerror=alert(1)>';
 export const TEXTO_BIDI = 'NAVIO ‮abc‬ FIM';
 export const TEXTO_LONGO = 'X'.repeat(300);
@@ -287,6 +356,7 @@ export function rotasApi(opcoes: { admin?: boolean; logado?: boolean } = {}): Re
     'POST /api/logout': () => semCorpo(),
     'GET /api/agora': () => resposta(criarAgora()),
     'GET /api/acessos': () => resposta({ acessos: criarAcessos() }),
+    'GET /api/fila': () => resposta(criarFila()),
     'GET /api/saude': () => (admin ? resposta(criarSaude()) : erroApi(403, 'proibido', 'Acesso restrito.')),
   };
 }

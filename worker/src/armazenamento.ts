@@ -31,6 +31,7 @@ import type {
 import { prepararEsquema } from "./coleta/migracao.ts";
 import type { CartaoPainel, MotivoFalha, ResultadoExecucao, StatusFonte, TipoOperacao } from "./coleta/tipos.ts";
 import { formatarData } from "./http.ts";
+import type { FilaGuardada } from "./fila.ts";
 import { removerControles, truncar } from "./normalizar.ts";
 import {
   MAXIMO_CONTADOR,
@@ -46,6 +47,13 @@ import {
 
 const DIA_MS = 86400000;
 const MAXIMO_IP = 45;
+
+export interface RemessaParaGuardar {
+  geradoTexto: string;
+  geradoEm: number;
+  fontes: string;
+  navios: string;
+}
 
 type Tentativa = { falhas: number; expira_em: number };
 type LinhaBanco = {
@@ -64,6 +72,7 @@ export interface SaudeDaColeta {
   falhas_seguidas: number;
   login_bloqueado_ate: string | null;
   sessao_sce: boolean;
+  fila_recebida_em: string | null;
   contagem_24h: Record<ResultadoExecucao, number>;
   motivos_24h: Record<string, number>;
   execucoes: {
@@ -524,10 +533,44 @@ export class Armazenamento extends DurableObject<Ambiente> {
       falhas_seguidas: controle.falhas_seguidas,
       login_bloqueado_ate: estado.login_bloqueado_ate > agora ? formatarData(estado.login_bloqueado_ate) : null,
       sessao_sce: estado.cookie !== null,
+      fila_recebida_em: this.filaRecebidaEm(),
       contagem_24h: contagem,
       motivos_24h: motivos,
       execucoes,
     };
+  }
+
+  private filaRecebidaEm(): string | null {
+    const linha = this.ctx.storage.sql
+      .exec<{ recebido_em: number }>("SELECT recebido_em FROM fila_vports WHERE id = 1")
+      .toArray()[0];
+    return linha === undefined ? null : formatarData(linha.recebido_em);
+  }
+
+  guardarFila(remessa: RemessaParaGuardar, agora: number): boolean {
+    return this.ctx.storage.transactionSync(() => {
+      const sql = this.ctx.storage.sql;
+      const atual = sql.exec<{ gerado_em: number }>("SELECT gerado_em FROM fila_vports WHERE id = 1").toArray()[0];
+      if (atual !== undefined && remessa.geradoEm < atual.gerado_em) {
+        return false;
+      }
+      sql.exec(
+        "INSERT INTO fila_vports (id, gerado_texto, gerado_em, recebido_em, fontes, navios) VALUES (1, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET gerado_texto = excluded.gerado_texto, gerado_em = excluded.gerado_em, recebido_em = excluded.recebido_em, fontes = excluded.fontes, navios = excluded.navios",
+        remessa.geradoTexto,
+        remessa.geradoEm,
+        agora,
+        remessa.fontes,
+        remessa.navios,
+      );
+      return true;
+    });
+  }
+
+  filaAtual(): FilaGuardada | null {
+    const linha = this.ctx.storage.sql
+      .exec<FilaGuardada>("SELECT gerado_texto, gerado_em, recebido_em, fontes, navios FROM fila_vports WHERE id = 1")
+      .toArray()[0];
+    return linha ?? null;
   }
 
   situacaoSemDados(): { motivo: MotivoFalha | null; falhas_seguidas: number; ultima_execucao: string | null } {

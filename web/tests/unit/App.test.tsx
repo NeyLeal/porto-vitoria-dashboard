@@ -54,12 +54,11 @@ describe('tela Agora', () => {
     expect(screen.getByText(CONTAGEM_PADRAO)).toBeInTheDocument();
   });
 
-  it('não mostra nada da Vports, de fila, de berços nem de agência', async () => {
+  it('não mostra nada da Vports, de berços nem de agência', async () => {
     montar();
     await screen.findByText(CONTAGEM_PADRAO);
     const texto = document.body.textContent;
-    expect(texto).not.toMatch(/Vports|Berços livres|Atracados|Na barra|Esperados|Agência|Fila/);
-    expect(screen.queryByRole('link', { name: 'Fila' })).toBeNull();
+    expect(texto).not.toMatch(/Vports|Berços livres|Atracados|Na barra|Esperados|Agência/);
   });
 
   it('mostra uma linha por navio, na ordem da API, com as duas operações de um mesmo navio juntas', async () => {
@@ -99,6 +98,19 @@ describe('tela Agora', () => {
     await escolherNaLista(usuario, 'Situação', 'Encerrada');
     expect(screen.getByText('Nenhuma operação corresponde aos filtros.')).toBeInTheDocument();
     expect(screen.getByText('0 navios · 0 operações')).toBeInTheDocument();
+  });
+
+  it('filtra por operador, mostra a contagem e volta a Todos os operadores', async () => {
+    montar();
+    await screen.findByText(CONTAGEM_PADRAO);
+    const usuario = userEvent.setup();
+    await escolherNaLista(usuario, 'Operador', 'MULTILIFT');
+    expect(screen.getByText('3 navios · 3 operações')).toBeInTheDocument();
+    await escolherNaLista(usuario, 'Terminal', 'Praia Mole');
+    expect(screen.getByText('Nenhuma operação corresponde aos filtros.')).toBeInTheDocument();
+    await escolherNaLista(usuario, 'Terminal', 'Todos os terminais');
+    await escolherNaLista(usuario, 'Operador', 'Todos os operadores');
+    expect(screen.getByText(CONTAGEM_PADRAO)).toBeInTheDocument();
   });
 
   it('mostra mensagem quando a leitura não traz operações', async () => {
@@ -496,23 +508,23 @@ describe('atualização periódica', () => {
 });
 
 describe('navegação', () => {
-  it('mostra só a aba Agora para quem não é admin', async () => {
+  it('mostra só Agora e Fila para quem não é admin', async () => {
     montar();
     await screen.findByText(CONTAGEM_PADRAO);
     const abas = within(screen.getByRole('navigation', { name: 'Telas' })).getAllByRole('link');
-    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora']);
+    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora', 'Fila']);
     expect(screen.getByRole('link', { name: 'Agora' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('mostra Agora, Acessos e Coleta para admin', async () => {
+  it('mostra Agora, Fila, Acessos e Coleta para admin', async () => {
     vi.stubGlobal('fetch', fetchPorRotas(rotasApi({ admin: true })));
     render(<App />);
     await screen.findByText(CONTAGEM_PADRAO);
     const abas = within(screen.getByRole('navigation', { name: 'Telas' })).getAllByRole('link');
-    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora', 'Acessos', 'Coleta']);
+    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora', 'Fila', 'Acessos', 'Coleta']);
   });
 
-  it.each(['#/../../x', '#/linha-do-tempo', '#/historico', '#/fila', '#/acessos'])(
+  it.each(['#/../../x', '#/linha-do-tempo', '#/historico', '#/acessos'])(
     'ignora o hash %s e volta para Agora',
     async (hash) => {
       window.location.hash = hash;

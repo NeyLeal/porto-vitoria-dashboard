@@ -11,6 +11,8 @@ export const MENSAGENS = {
   nao_encontrado: "Recurso não encontrado.",
   metodo_nao_permitido: "Método não permitido.",
   erro_interno: "Erro interno. Tente de novo em instantes.",
+  sem_autorizacao: "Sem autorização.",
+  corpo_grande: "Corpo grande demais.",
 } as const;
 
 export function erro(

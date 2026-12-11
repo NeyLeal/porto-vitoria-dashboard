@@ -9,7 +9,7 @@ import {
   formatarPorcentagemPorExtenso,
   SEM_VALOR,
 } from '../../src/dominio/formato';
-import { agruparPorNavio, FILTROS_INICIAIS, filtrarOperacoes, listarTerminais } from '../../src/dominio/operacoes';
+import { agruparPorNavio, FILTROS_INICIAIS, filtrarOperacoes, listarOperadores, listarTerminais } from '../../src/dominio/operacoes';
 import {
   formatarToneladas,
   formatarUnidades,
@@ -166,8 +166,45 @@ describe('operacoes', () => {
     expect(filtrarOperacoes(operacoes, { ...FILTROS_INICIAIS, terminal: 'Praia Mole' })).toHaveLength(2);
     expect(filtrarOperacoes(operacoes, { ...FILTROS_INICIAIS, tipo: 'conteiner' })).toHaveLength(1);
     expect(filtrarOperacoes(operacoes, { ...FILTROS_INICIAIS, situacao: 'aguardando' })).toHaveLength(1);
-    expect(filtrarOperacoes(operacoes, { terminal: 'Praia Mole', tipo: 'veiculo', situacao: 'em_operacao' })).toHaveLength(1);
-    expect(filtrarOperacoes(operacoes, { terminal: 'TVV', tipo: 'volume', situacao: null })).toHaveLength(0);
+    expect(filtrarOperacoes(operacoes, { ...FILTROS_INICIAIS, terminal: 'Praia Mole', tipo: 'veiculo', situacao: 'em_operacao' })).toHaveLength(1);
+    expect(filtrarOperacoes(operacoes, { ...FILTROS_INICIAIS, terminal: 'TVV', tipo: 'volume' })).toHaveLength(0);
+  });
+
+  it('filtra por operador com igualdade exata, sozinho e combinado', () => {
+    const operacoes = agora.operacoes;
+    expect(filtrarOperacoes(operacoes, { ...FILTROS_INICIAIS, operador: 'MULTILIFT' })).toHaveLength(3);
+    expect(filtrarOperacoes(operacoes, { ...FILTROS_INICIAIS, operador: 'PORTMAC' })).toHaveLength(1);
+    expect(filtrarOperacoes(operacoes, { ...FILTROS_INICIAIS, operador: 'portmac' })).toHaveLength(0);
+    const combinado = { ...FILTROS_INICIAIS, operador: 'MULTILIFT', terminal: 'Capuaba', situacao: 'aguardando' } as const;
+    expect(filtrarOperacoes(operacoes, combinado)).toHaveLength(1);
+    expect(filtrarOperacoes(operacoes, { ...FILTROS_INICIAIS, operador: 'MULTILIFT', terminal: 'Praia Mole' })).toHaveLength(0);
+  });
+
+  it('esconde operação sem operador quando há operador escolhido', () => {
+    const [primeira] = agora.operacoes;
+    if (primeira === undefined) {
+      throw new Error('fixture incompleta');
+    }
+    const semOperador = { ...primeira, operador: null };
+    expect(filtrarOperacoes([semOperador], { ...FILTROS_INICIAIS, operador: 'MULTILIFT' })).toHaveLength(0);
+    expect(filtrarOperacoes([semOperador], FILTROS_INICIAIS)).toHaveLength(1);
+  });
+
+  it('lista operadores distintos, em ordem, sem nulo e sem vazio', () => {
+    expect(listarOperadores(agora.operacoes)).toEqual(['CAR LOGISTICA', 'MULTILIFT', 'PORTMAC', 'TVV']);
+    const [primeira] = agora.operacoes;
+    if (primeira === undefined) {
+      throw new Error('fixture incompleta');
+    }
+    const lista = listarOperadores([
+      { ...primeira, operador: null },
+      { ...primeira, operador: '' },
+      { ...primeira, operador: 'Álamo' },
+      { ...primeira, operador: 'Zeta' },
+      { ...primeira, operador: 'Álamo' },
+      { ...primeira, operador: 'Beta' },
+    ]);
+    expect(lista).toEqual(['Álamo', 'Beta', 'Zeta']);
   });
 
   it('lista terminais em ordem e sem repetição', () => {

@@ -15,14 +15,16 @@ import {
   textoUltimaTentativa,
 } from '../dominio/atualizacao';
 import { formatarDataHora } from '../dominio/formato';
+import { FILTROS_FILA_INICIAIS, type FiltrosFila } from '../dominio/fila';
 import { FILTROS_INICIAIS, type Filtros } from '../dominio/operacoes';
 import { Acessos } from './Acessos';
 import { Agora } from './Agora';
 import { Coleta } from './Coleta';
+import { Fila } from './Fila';
 
-type TelaId = 'agora' | 'acessos' | 'coleta';
+type TelaId = 'agora' | 'fila' | 'acessos' | 'coleta';
 
-const PADRAO_HASH = /^#\/(agora|acessos|coleta)$/;
+const PADRAO_HASH = /^#\/(agora|fila|acessos|coleta)$/;
 const MINUTO_MS = 60 * 1000;
 
 interface Props {
@@ -34,7 +36,7 @@ interface Props {
 
 export function telaDoHash(hash: string, admin: boolean): TelaId {
   const encontrada = (PADRAO_HASH.exec(hash)?.[1] as TelaId | undefined) ?? 'agora';
-  return encontrada !== 'agora' && !admin ? 'agora' : encontrada;
+  return (encontrada === 'acessos' || encontrada === 'coleta') && !admin ? 'agora' : encontrada;
 }
 
 export function Painel({ cliente, sessao, focarAoMontar, onSair }: Props) {
@@ -44,11 +46,13 @@ export function Painel({ cliente, sessao, focarAoMontar, onSair }: Props) {
   }, []);
   const telas: readonly { id: TelaId; rotulo: string }[] = [
     { id: 'agora', rotulo: 'Agora' },
+    { id: 'fila', rotulo: 'Fila' },
     ...(sessao.admin ? [{ id: 'acessos' as const, rotulo: 'Acessos' }] : []),
     ...(sessao.admin && !coletaNegada ? [{ id: 'coleta' as const, rotulo: 'Coleta' }] : []),
   ];
   const [hash, definirHash] = useState(() => window.location.hash);
   const [filtros, definirFiltros] = useState<Filtros>(FILTROS_INICIAIS);
+  const [filtrosFila, definirFiltrosFila] = useState<FiltrosFila>(FILTROS_FILA_INICIAIS);
   const [agoraMs, definirAgoraMs] = useState(() => Date.now());
   const tela = telaDoHash(hash, sessao.admin);
 
@@ -127,6 +131,8 @@ export function Painel({ cliente, sessao, focarAoMontar, onSair }: Props) {
   let conteudo;
   if (tela === 'acessos') {
     conteudo = <Acessos cliente={cliente} />;
+  } else if (tela === 'fila') {
+    conteudo = <Fila cliente={cliente} agoraMs={agoraMs} filtros={filtrosFila} onFiltros={definirFiltrosFila} />;
   } else if (tela === 'coleta') {
     conteudo = <Coleta cliente={cliente} onRestrito={negarColeta} />;
   } else if (dados === null) {

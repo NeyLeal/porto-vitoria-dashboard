@@ -143,3 +143,42 @@ export interface Saude {
   execucoes: Execucao[];
   execucoes_ocultas: number;
 }
+
+export type SituacaoFila = 'na_barra' | 'esperado';
+export type SentidoCarga = 'embarque' | 'desembarque';
+export type FonteFila = 'barra' | 'esperados' | 'lineup';
+export type StatusFonteFila = 'ok' | 'falhou';
+
+export interface CargaFila {
+  operacao: SentidoCarga | null;
+  mercadoria: string | null;
+  embalagem: string | null;
+  quantidade: number | null;
+  unidade: string | null;
+}
+
+export interface NavioFila {
+  navio: string;
+  situacao: SituacaoFila;
+  chegada_barra: string | null;
+  eta: string | null;
+  agencia: string | null;
+  operador: string | null;
+  terminal: string | null;
+  berco: string | null;
+  bandeira: string | null;
+  comprimento_m: number | null;
+  calado_chegada: string | null;
+  duv: string | null;
+  programacao: string | null;
+  cargas: CargaFila[];
+}
+
+export interface DadosFila {
+  gerado_em: string;
+  recebido_em: string;
+  desatualizada: boolean;
+  fontes: Record<FonteFila, StatusFonteFila>;
+  navios: NavioFila[];
+  navios_ocultos: number;
+}

@@ -9,3 +9,7 @@ web/test-results/
 worker/.usuarios.json
 worker/.dev.vars
 worker/.wrangler/
+fila-cache/
+__pycache__/
+.venv/
+.coverage

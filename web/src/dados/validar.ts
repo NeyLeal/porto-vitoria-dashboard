@@ -1,8 +1,25 @@
 import { ErroDados } from './erros';
-import { MAX_ACESSOS, MAX_EXECUCOES, MAX_OPERACOES, MAX_POROES, MAX_PRODUCAO, MAX_VIAGENS_DETALHE } from './limites';
+import {
+  MAX_ACESSOS,
+  MAX_CARGAS_FILA,
+  MAX_EXECUCOES,
+  MAX_NAVIOS_FILA,
+  MAX_OPERACOES,
+  MAX_POROES,
+  MAX_PRODUCAO,
+  MAX_TEXTO_FILA,
+  MAX_VIAGENS_DETALHE,
+} from './limites';
 import type {
   Acesso,
+  CargaFila,
   DadosAgora,
+  DadosFila,
+  FonteFila,
+  NavioFila,
+  SentidoCarga,
+  SituacaoFila,
+  StatusFonteFila,
   EtapaColeta,
   Execucao,
   MotivoColeta,
@@ -172,15 +189,15 @@ function objeto(valor: unknown, rotulo: string): Objeto {
   return valor;
 }
 
-function raiz(valor: unknown): Objeto {
+function raiz(valor: unknown, versaoEsperada = VERSAO_SUPORTADA): Objeto {
   if (!ehObjeto(valor)) {
     throw new ErroDados('esquema', 'Dados fora do formato esperado.');
   }
-  if (valor['versao'] !== VERSAO_SUPORTADA) {
+  if (valor['versao'] !== versaoEsperada) {
     const informada = typeof valor['versao'] === 'number' ? String(valor['versao']) : 'ausente';
     throw new ErroDados(
       'versao',
-      `Versão dos dados não suportada (${informada}); o painel entende a versão ${String(VERSAO_SUPORTADA)}.`,
+      `Versão dos dados não suportada (${informada}); o painel entende a versão ${String(versaoEsperada)}.`,
     );
   }
   return valor;
@@ -438,5 +455,109 @@ export function validarSaude(bruto: unknown): Saude {
     motivos_24h: validarMotivos(origem['motivos_24h']),
     execucoes,
     execucoes_ocultas: execucoesBrutas.length - execucoes.length,
+  };
+}
+
+const SITUACOES_FILA: readonly SituacaoFila[] = ['na_barra', 'esperado'];
+const SENTIDOS_CARGA: readonly SentidoCarga[] = ['embarque', 'desembarque'];
+const STATUS_FONTE_FILA: readonly StatusFonteFila[] = ['ok', 'falhou'];
+const FONTES_FILA: readonly FonteFila[] = ['barra', 'esperados', 'lineup'];
+const VERSAO_FILA = 1;
+const PADRAO_DATA_HORA_FILA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/;
+const CONTROLES_DIRECAO = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
+
+function dataHoraFilaObrigatoria(valor: unknown, rotulo: string): string {
+  if (typeof valor !== 'string' || !PADRAO_DATA_HORA_FILA.test(valor)) {
+    throw formato(rotulo);
+  }
+  return dataHoraObrigatoria(valor, rotulo);
+}
+
+function dataHoraFilaOpcional(valor: unknown, rotulo: string): string | null {
+  return valor === null || valor === undefined ? null : dataHoraFilaObrigatoria(valor, rotulo);
+}
+
+function textoFilaObrigatorio(valor: unknown, rotulo: string): string {
+  const lido = textoObrigatorio(valor, MAX_TEXTO_FILA, rotulo);
+  if (CONTROLES_DIRECAO.test(lido)) {
+    throw formato(rotulo);
+  }
+  return lido;
+}
+
+function textoFilaOpcional(valor: unknown, rotulo: string): string | null {
+  const lido = textoOpcional(valor, MAX_TEXTO_FILA, rotulo);
+  if (lido !== null && CONTROLES_DIRECAO.test(lido)) {
+    throw formato(rotulo);
+  }
+  return lido;
+}
+
+function sentidoOpcional(valor: unknown): SentidoCarga | null {
+  return valor === null || valor === undefined ? null : enumerado(valor, SENTIDOS_CARGA, 'sentido da carga');
+}
+
+function validarCargaFila(item: unknown): CargaFila {
+  const origem = objeto(item, 'carga');
+  return {
+    operacao: sentidoOpcional(origem['operacao']),
+    mercadoria: textoFilaOpcional(origem['mercadoria'], 'mercadoria'),
+    embalagem: textoFilaOpcional(origem['embalagem'], 'embalagem'),
+    quantidade: numeroOpcional(origem['quantidade'], 'quantidade da carga'),
+    unidade: textoFilaOpcional(origem['unidade'], 'unidade da carga'),
+  };
+}
+
+function validarNavioFila(item: unknown): NavioFila {
+  const origem = objeto(item, 'navio da fila');
+  return {
+    navio: textoFilaObrigatorio(origem['navio'], 'navio'),
+    situacao: enumerado(origem['situacao'], SITUACOES_FILA, 'situação do navio'),
+    chegada_barra: dataHoraFilaOpcional(origem['chegada_barra'], 'chegada_barra'),
+    eta: dataHoraFilaOpcional(origem['eta'], 'eta'),
+    agencia: textoFilaOpcional(origem['agencia'], 'agência'),
+    operador: textoFilaOpcional(origem['operador'], 'operador'),
+    terminal: textoFilaOpcional(origem['terminal'], 'terminal'),
+    berco: textoFilaOpcional(origem['berco'], 'berço'),
+    bandeira: textoFilaOpcional(origem['bandeira'], 'bandeira'),
+    comprimento_m: numeroOpcional(origem['comprimento_m'], 'comprimento_m'),
+    calado_chegada: textoFilaOpcional(origem['calado_chegada'], 'calado de chegada'),
+    duv: textoFilaOpcional(origem['duv'], 'DUV'),
+    programacao: textoFilaOpcional(origem['programacao'], 'programação'),
+    cargas: lista(origem['cargas'], MAX_CARGAS_FILA, 'cargas').map(validarCargaFila),
+  };
+}
+
+function validarNavioFilaOuNulo(item: unknown): NavioFila | null {
+  try {
+    return validarNavioFila(item);
+  } catch (erro) {
+    if (erro instanceof ErroDados) {
+      return null;
+    }
+    throw erro;
+  }
+}
+
+function validarFontesFila(valor: unknown): Record<FonteFila, StatusFonteFila> {
+  const origem = objeto(valor, 'fontes');
+  const fontes = {} as Record<FonteFila, StatusFonteFila>;
+  for (const fonte of FONTES_FILA) {
+    fontes[fonte] = enumerado(origem[fonte], STATUS_FONTE_FILA, `fontes.${fonte}`);
+  }
+  return fontes;
+}
+
+export function validarFila(bruto: unknown): DadosFila {
+  const origem = raiz(bruto, VERSAO_FILA);
+  const brutos = lista(origem['navios'], MAX_NAVIOS_FILA, 'navios');
+  const navios = coletarValidos(brutos, validarNavioFilaOuNulo);
+  return {
+    gerado_em: dataHoraFilaObrigatoria(origem['gerado_em'], 'gerado_em'),
+    recebido_em: dataHoraFilaObrigatoria(origem['recebido_em'], 'recebido_em'),
+    desatualizada: booleano(origem['desatualizada'], 'desatualizada'),
+    fontes: validarFontesFila(origem['fontes']),
+    navios,
+    navios_ocultos: brutos.length - navios.length,
   };
 }

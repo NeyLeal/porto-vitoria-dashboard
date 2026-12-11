@@ -45,6 +45,41 @@ Em desenvolvimento, o servidor do Vite repassa `/api` para `http://127.0.0.1:878
 - As chamadas usam caminhos fixos em `/api/`, `credentials: 'same-origin'`, sem referrer e sem seguir redirecionamentos, com limite de tamanho de resposta.
 - O build não gera mapas de código.
 
+## Fila da Vports
+
+A fila de navios (na barra e esperados) segue um caminho próprio, sem commit no repositório: o workflow `.github/workflows/fila.yml` roda nos minutos 4, 19, 34 e 49 de cada hora (e manualmente, só na `main`), lê as fontes `barra`, `esperados` e `lineup` com `python -m coletor.fila` e envia o resultado por `POST /api/interno/fila` ao Worker, que guarda a última remessa e a entrega em `GET /api/fila` (contrato `api-v3.2-fila`).
+
+```
+GitHub Actions (fila.yml) --POST /api/interno/fila, Bearer FILA_TOKEN--> Worker --GET /api/fila--> painel
+```
+
+Se uma fonte falha, os navios dela vêm da última remessa enviada com sucesso (cache `fila-cache/`, guardado pelo `actions/cache`) e a fonte aparece como `falhou`. Sem remessa nova há mais de 90 minutos, `GET /api/fila` devolve `desatualizada: true`. Antes da primeira remessa, devolve `503 sem_dados`.
+
+Configuração, uma vez só (o token fica apenas na memória desta sessão e não aparece na tela):
+
+```
+FILA_TOKEN_NOVO="$(openssl rand -base64 32)"
+printf '%s' "$FILA_TOKEN_NOVO" | (cd worker && npx wrangler secret put FILA_TOKEN)
+printf '%s' "$FILA_TOKEN_NOVO" | gh secret set FILA_TOKEN
+unset FILA_TOKEN_NOVO
+gh variable set WORKER_URL --body 'https://<endereço do Worker>'
+```
+
+Execute os comandos em um shell Bash autenticado no Cloudflare e no GitHub, substituindo o endereço do Worker. O mesmo valor aleatório de 32 bytes é enviado aos dois serviços pela entrada padrão, sem arquivo ou cópia para o chat.
+
+`WORKER_URL` precisa ser `https`, sem usuário, senha, caminho ou consulta. Sem `FILA_TOKEN` no Worker, o `POST` responde `401`.
+
+Rodar localmente (use um token de teste):
+
+```
+python -m pip install --require-hashes -r coletor/requirements.txt
+$env:WORKER_URL = "https://exemplo.workers.dev"
+$env:FILA_TOKEN = "<token de teste>"
+python -m coletor.fila --cache fila-cache
+```
+
+Códigos de saída: `0` enviada, `2` `WORKER_URL` ou `FILA_TOKEN` ausente ou inválido, `3` envio recusado ou sem resposta. O token e a resposta do Worker nunca são impressos.
+
 ## Worker (login e API)
 
 O painel passa a ser servido por um Cloudflare Worker chamado `porto`, com acesso só por usuário e senha. O código fica em `worker/` (TypeScript, Node 22 ou mais novo) e segue o contrato `api-v3` (rotas `POST /api/login`, `POST /api/logout`, `GET /api/sessao`, `GET /api/acessos`, `GET /api/saude` e `GET /api/agora`). `GET /api/agora` entrega o `agora.json` v3 montado pela coleta do próprio Worker e responde `503 sem_dados` até a primeira coleta gravar dados.
@@ -96,6 +131,7 @@ Ficam só no Cloudflare e nunca passam pelo GitHub nem pelo repositório:
 | --- | --- |
 | `SESSAO_CHAVE` | Texto aleatório com pelo menos 32 bytes que assina o cookie. Sem ele ninguém entra |
 | `USUARIOS` | Lista JSON dos usuários com hash, sal, iterações e perfil. Publicada pelo comando `npm run usuario` |
+| `FILA_TOKEN` | Token com pelo menos 32 caracteres que autoriza `POST /api/interno/fila`. É o único secret também guardado no GitHub (secret `FILA_TOKEN`, usado pelo `fila.yml`). Sem ele o `POST` responde `401` |
 | `USUARIO_PORTO` e `SENHA_PORTO` | Usuário e senha do SCE usados pela coleta. Sem eles, `/api/agora` fica em `503 sem_dados` e a fonte aparece como `sem_credencial` |
 
 A variável `ORIGEM_PERMITIDA` (`wrangler.jsonc`) guarda a única origem aceita em `POST`.
@@ -152,4 +188,4 @@ Abre o `wrangler tail --format json` com o login local do wrangler (sem token em
 
 ### Deploy
 
-O deploy é feito pelo workflow `.github/workflows/worker.yml` a cada push na `main` com mudança em `worker/` ou `web/` (e manualmente por "Run workflow"). Ele monta o site, roda lint, tipos e testes do Worker e só então publica. Antes do primeiro deploy, crie no repositório (Settings, Secrets and variables, Actions) os secrets `CLOUDFLARE_API_TOKEN` (modelo "Edit Cloudflare Workers") e `CLOUDFLARE_ACCOUNT_ID`. Os secrets do Worker da tabela acima não entram no GitHub.
+O deploy é feito pelo workflow `.github/workflows/worker.yml` a cada push na `main` com mudança em `worker/` ou `web/` (e manualmente por "Run workflow"). Ele monta o site, roda lint, tipos e testes do Worker e só então publica. Antes do primeiro deploy, crie no repositório (Settings, Secrets and variables, Actions) os secrets `CLOUDFLARE_API_TOKEN` (modelo "Edit Cloudflare Workers") e `CLOUDFLARE_ACCOUNT_ID`. Os secrets do Worker da tabela acima não entram no GitHub, exceto `FILA_TOKEN`, que também é secret do repositório para o `fila.yml`.

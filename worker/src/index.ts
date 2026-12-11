@@ -10,8 +10,18 @@ import {
   RETENCAO_LOG_DIAS,
 } from "./constantes.ts";
 import type { MotivoFalha } from "./coleta/tipos.ts";
+import {
+  LIMITE_FILA_BYTES,
+  MENSAGEM_FILA_SEM_DADOS,
+  conferirToken,
+  corpoDaResposta,
+  dataNoFuturoDemais,
+  validarRemessa,
+} from "./fila.ts";
+import type { FilaGuardada } from "./fila.ts";
 import { MENSAGENS, comCabecalhosDeSeguranca, erro, formatarData } from "./http.ts";
 import { contarCaracteres, normalizarUsuario } from "./normalizar.ts";
+import type { MotivoDaFila } from "./registro.ts";
 import { MAXIMO_CONTADOR, Registro, inteiroLimitado, motivoConhecido, nomeDaClasse, novoIdDeExecucao } from "./registro.ts";
 import { gastarHashSemUsuario, verificarSenha } from "./senha.ts";
 import {
@@ -54,13 +64,15 @@ function origemConfigurada(env: Ambiente): string {
   return origem;
 }
 
-async function lerCorpoLimitado(request: Request): Promise<string | null> {
+type CorpoLido = { texto: string } | { problema: "grande" | "texto" };
+
+async function lerCorpoComLimite(request: Request, limite: number): Promise<CorpoLido> {
   const declarado = request.headers.get("Content-Length");
-  if (declarado !== null && Number(declarado) > LIMITE_CORPO_BYTES) {
-    return null;
+  if (declarado !== null && Number(declarado) > limite) {
+    return { problema: "grande" };
   }
   if (request.body === null) {
-    return "";
+    return { texto: "" };
   }
   const leitor = (request.body as ReadableStream<Uint8Array>).getReader();
   const pedacos: Uint8Array[] = [];
@@ -71,9 +83,9 @@ async function lerCorpoLimitado(request: Request): Promise<string | null> {
       break;
     }
     total += value.length;
-    if (total > LIMITE_CORPO_BYTES) {
+    if (total > limite) {
       await leitor.cancel();
-      return null;
+      return { problema: "grande" };
     }
     pedacos.push(value);
   }
@@ -84,10 +96,15 @@ async function lerCorpoLimitado(request: Request): Promise<string | null> {
     posicao += pedaco.length;
   }
   try {
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(juntos);
+    return { texto: new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(juntos) };
   } catch {
-    return null;
+    return { problema: "texto" };
   }
+}
+
+async function lerCorpoLimitado(request: Request): Promise<string | null> {
+  const corpo = await lerCorpoComLimite(request, LIMITE_CORPO_BYTES);
+  return "texto" in corpo ? corpo.texto : null;
 }
 
 function lerCredenciais(corpo: string): { usuario: string; senha: string } | null {
@@ -274,13 +291,84 @@ const dadosAtuais: Tratador = async (request, env) => {
   return new Response(corpo, { headers: { "Content-Type": "application/json; charset=utf-8" } });
 };
 
-const ROTAS = new Map<string, { metodo: "GET" | "POST"; tratador: Tratador }>([
+const receberFila: Tratador = async (request, env) => {
+  const inicio = Date.now();
+  const registro = new Registro(novoIdDeExecucao());
+  const rejeitar = (motivo: MotivoDaFila, status: 400 | 401 | 413): Response => {
+    registro.filaRejeitada(motivo, Date.now() - inicio);
+    if (status === 401) {
+      return erro(401, "sem_autorizacao");
+    }
+    return status === 413 ? erro(413, "corpo_grande") : erro(400, "entrada_invalida");
+  };
+  const token = await conferirToken(request.headers.get("Authorization"), env.FILA_TOKEN);
+  if (token !== "ok") {
+    if (token === "sem_configuracao") {
+      registro.aviso("fila_sem_token");
+    }
+    return rejeitar("sem_autorizacao", 401);
+  }
+  const corpo = await lerCorpoComLimite(request, LIMITE_FILA_BYTES);
+  if ("problema" in corpo) {
+    return rejeitar(corpo.problema === "grande" ? "grande" : "json", corpo.problema === "grande" ? 413 : 400);
+  }
+  const validado = validarRemessa(corpo.texto);
+  if ("motivo" in validado) {
+    return rejeitar(validado.motivo, 400);
+  }
+  const { remessa } = validado;
+  const agora = Date.now();
+  if (dataNoFuturoDemais(remessa.geradoEm, agora)) {
+    return rejeitar("futuro", 400);
+  }
+  await armazenamentoDe(env).guardarFila(
+    {
+      geradoTexto: remessa.geradoTexto,
+      geradoEm: remessa.geradoEm,
+      fontes: JSON.stringify(remessa.fontes),
+      navios: JSON.stringify(remessa.navios),
+    },
+    agora,
+  );
+  registro.filaRecebida(remessa.navios.length, remessa.fontes, Date.now() - inicio);
+  return new Response(null, { status: 204 });
+};
+
+const filaAtual: Tratador = async (request, env) => {
+  const autenticado = await autenticar(request, env);
+  if (autenticado === null) {
+    return erro(401, "sem_sessao");
+  }
+  let guardada: FilaGuardada | null;
+  try {
+    guardada = await armazenamentoDe(env).filaAtual();
+  } catch (falha) {
+    new Registro(novoIdDeExecucao()).aviso("fila_leitura", null, nomeDaClasse(falha));
+    return erro(500, "erro_interno");
+  }
+  if (guardada === null) {
+    return erro(503, "sem_dados", { mensagem: MENSAGEM_FILA_SEM_DADOS });
+  }
+  return new Response(corpoDaResposta(guardada, Date.now(), formatarData), {
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+  });
+};
+
+interface Rota {
+  metodo: "GET" | "POST";
+  tratador: Tratador;
+  semOrigem?: true;
+}
+
+const ROTAS = new Map<string, Rota>([
   ["/api/login", { metodo: "POST", tratador: login }],
   ["/api/logout", { metodo: "POST", tratador: logout }],
   ["/api/sessao", { metodo: "GET", tratador: sessaoAtual }],
   ["/api/acessos", { metodo: "GET", tratador: acessos }],
   ["/api/saude", { metodo: "GET", tratador: saude }],
   ["/api/agora", { metodo: "GET", tratador: dadosAtuais }],
+  ["/api/fila", { metodo: "GET", tratador: filaAtual }],
+  ["/api/interno/fila", { metodo: "POST", tratador: receberFila, semOrigem: true }],
 ]);
 
 async function tratarApi(request: Request, env: Ambiente, url: URL): Promise<Response> {
@@ -291,7 +379,7 @@ async function tratarApi(request: Request, env: Ambiente, url: URL): Promise<Res
   if (request.method !== rota.metodo) {
     return erro(405, "metodo_nao_permitido", { cabecalhos: { Allow: rota.metodo } });
   }
-  if (request.method !== "GET" && request.headers.get("Origin") !== origemConfigurada(env)) {
+  if (request.method !== "GET" && rota.semOrigem !== true && request.headers.get("Origin") !== origemConfigurada(env)) {
     return erro(403, "origem_invalida");
   }
   return rota.tratador(request, env, url);
