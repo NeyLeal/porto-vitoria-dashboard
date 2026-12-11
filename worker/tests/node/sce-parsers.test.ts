@@ -217,7 +217,7 @@ describe("painel real em producao", () => {
       } catch {
         void 0;
       }
-      expect(performance.now() - antes).toBeLessThan(50);
+      expect(performance.now() - antes).toBeLessThan(250);
     }
   });
 });

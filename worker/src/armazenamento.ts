@@ -530,6 +530,23 @@ export class Armazenamento extends DurableObject<Ambiente> {
     };
   }
 
+  situacaoSemDados(): { motivo: MotivoFalha | null; falhas_seguidas: number; ultima_execucao: string | null } {
+    const sql = this.ctx.storage.sql;
+    const controle = sql
+      .exec<{ falhas_seguidas: number; motivo: string | null }>(
+        "SELECT falhas_seguidas, motivo FROM coleta_controle WHERE id = 1",
+      )
+      .one();
+    const ultima = sql
+      .exec<{ inicio: number }>("SELECT inicio FROM coleta_execucoes ORDER BY id DESC LIMIT 1")
+      .toArray()[0];
+    return {
+      motivo: motivoConhecido(controle.motivo),
+      falhas_seguidas: inteiroLimitado(controle.falhas_seguidas, MAXIMO_CONTADOR) ?? 0,
+      ultima_execucao: ultima === undefined ? null : formatarData(ultima.inicio),
+    };
+  }
+
   agoraAtual(): string | null {
     const linha = this.ctx.storage.sql
       .exec<{ corpo: string | null; lido_em: number | null; verificado_em: number | null; fonte: string | null }>(

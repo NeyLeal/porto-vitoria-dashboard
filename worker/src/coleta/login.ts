@@ -120,40 +120,183 @@ export function corpoDoLogin(credenciais: Credenciais, formulario: FormularioLog
 export interface RespostaDoLogin {
   json: boolean;
   redirInfo: boolean;
+  aceito: boolean;
+  resultado: string | null;
+  erros: number;
+  mensagem: string | null;
+  chaves: string[];
 }
 
-export function analisarRespostaDoLogin(texto: string): RespostaDoLogin {
-  const inicio = texto.indexOf("{");
-  const fim = texto.lastIndexOf("}");
-  if (inicio === -1 || fim <= inicio) {
-    return { json: false, redirInfo: false };
+const MAXIMO_RESPOSTA = 64 * 1024;
+const PREFIXO_ENVELOPE = "var res = '";
+const SUFIXO_ENVELOPE = "'; res;";
+const PREFIXO_OPCIONAL = "+:";
+const MAXIMO_MENSAGEM = 120;
+const MAXIMO_CHAVES = 20;
+const RESULTADO_VALIDO = /^[A-Za-z_]{1,16}$/;
+const CHAVE_VALIDA = /^[A-Za-z_]{1,32}$/;
+const ESCAPES_SIMPLES: Readonly<Record<string, string>> = {
+  "\\": "\\",
+  "'": "'",
+  '"': '"',
+  "/": "/",
+  n: "\n",
+  r: "\r",
+  t: "\t",
+  b: "\b",
+  f: "\f",
+};
+const HEXADECIMAL = /^[0-9A-Fa-f]{4}$/;
+
+export function respostaNaoLida(): RespostaDoLogin {
+  return { json: false, redirInfo: false, aceito: false, resultado: null, erros: 0, mensagem: null, chaves: [] };
+}
+
+function desfazerEscape(corpo: string): string | null {
+  let saida = "";
+  let indice = 0;
+  while (indice < corpo.length) {
+    const letra = corpo.charAt(indice);
+    if (letra === "'") {
+      return null;
+    }
+    if (letra !== "\\") {
+      saida += letra;
+      indice += 1;
+      continue;
+    }
+    const proxima = corpo.charAt(indice + 1);
+    if (proxima === "") {
+      return null;
+    }
+    if (proxima === "u") {
+      const digitos = corpo.slice(indice + 2, indice + 6);
+      if (!HEXADECIMAL.test(digitos)) {
+        return null;
+      }
+      saida += String.fromCharCode(Number.parseInt(digitos, 16));
+      indice += 6;
+      continue;
+    }
+    const simples = Object.hasOwn(ESCAPES_SIMPLES, proxima) ? ESCAPES_SIMPLES[proxima] : undefined;
+    if (simples === undefined) {
+      return null;
+    }
+    saida += simples;
+    indice += 2;
+  }
+  return saida;
+}
+
+function jsonDoTexto(texto: string): string | null {
+  let alvo = texto.trim();
+  if (alvo.startsWith(PREFIXO_OPCIONAL)) {
+    alvo = alvo.slice(PREFIXO_OPCIONAL.length).trimStart();
+  }
+  if (alvo.startsWith(PREFIXO_ENVELOPE) && alvo.endsWith(SUFIXO_ENVELOPE)) {
+    const fim = alvo.length - SUFIXO_ENVELOPE.length;
+    if (fim < PREFIXO_ENVELOPE.length) {
+      return null;
+    }
+    return desfazerEscape(alvo.slice(PREFIXO_ENVELOPE.length, fim));
+  }
+  const puro = texto.trim();
+  return puro.startsWith("{") && puro.endsWith("}") ? puro : null;
+}
+
+export function sanitizarMensagem(bruta: string, usuario: string): string {
+  let texto = bruta.replace(/\p{Cc}/gu, " ").replace(/\p{Cf}/gu, "").replace(/[<>]/g, " ");
+  if (usuario !== "") {
+    const protegido = usuario.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    texto = texto.replace(new RegExp(protegido, "giu"), "#");
+  }
+  return texto.replace(/[0-9]{4,}/g, "#").slice(0, MAXIMO_MENSAGEM);
+}
+
+function quantidadeDeErros(lista: unknown): number {
+  if (Array.isArray(lista)) {
+    return lista.length;
+  }
+  if (typeof lista === "object" && lista !== null) {
+    return Object.keys(lista).length;
+  }
+  return typeof lista === "string" && lista !== "" ? 1 : 0;
+}
+
+function primeiraMensagem(lista: unknown): string | null {
+  if (!Array.isArray(lista)) {
+    return null;
+  }
+  for (const item of lista) {
+    if (typeof item === "object" && item !== null) {
+      const texto = (item as Record<string, unknown>)["msgText"];
+      if (typeof texto === "string") {
+        return texto;
+      }
+    }
+  }
+  return null;
+}
+
+export function analisarRespostaDoLogin(texto: string, usuario = ""): RespostaDoLogin {
+  if (texto.length > MAXIMO_RESPOSTA) {
+    return respostaNaoLida();
+  }
+  const corpo = jsonDoTexto(texto);
+  if (corpo === null) {
+    return respostaNaoLida();
   }
   let analisado: unknown;
   try {
-    analisado = JSON.parse(texto.slice(inicio, fim + 1));
+    analisado = JSON.parse(corpo);
   } catch {
-    return { json: false, redirInfo: false };
+    return respostaNaoLida();
   }
-  if (typeof analisado !== "object" || analisado === null) {
-    return { json: false, redirInfo: false };
+  if (typeof analisado !== "object" || analisado === null || Array.isArray(analisado)) {
+    return respostaNaoLida();
   }
-  const redirecionamento = (analisado as Record<string, unknown>)["redirInfo"];
-  if (typeof redirecionamento === "string") {
-    return { json: true, redirInfo: redirecionamento !== "" };
-  }
+  const objeto = analisado as Record<string, unknown>;
+  const redirecionamento = objeto["redirInfo"];
+  const redirInfo =
+    typeof redirecionamento === "string"
+      ? redirecionamento !== ""
+      : typeof redirecionamento === "object" && redirecionamento !== null && Object.keys(redirecionamento).length > 0;
+  const bruto = objeto["result"];
+  const resultado = typeof bruto === "string" && RESULTADO_VALIDO.test(bruto) ? bruto : null;
+  const erros = quantidadeDeErros(objeto["errList"]);
+  const recusa = resultado === "ERROR" || erros > 0;
+  const mensagemBruta = resultado === "ERROR" ? primeiraMensagem(objeto["errList"]) : null;
+  const chaves = Object.keys(objeto)
+    .filter((chave) => CHAVE_VALIDA.test(chave))
+    .slice(0, MAXIMO_CHAVES);
   return {
     json: true,
-    redirInfo:
-      typeof redirecionamento === "object" && redirecionamento !== null && Object.keys(redirecionamento).length > 0,
+    redirInfo,
+    aceito: redirInfo || (!recusa && resultado !== null),
+    resultado,
+    erros,
+    mensagem: mensagemBruta === null ? null : sanitizarMensagem(mensagemBruta, usuario),
+    chaves,
   };
 }
 
 export function loginAceito(texto: string): boolean {
-  return analisarRespostaDoLogin(texto).redirInfo;
+  return analisarRespostaDoLogin(texto).aceito;
 }
 
 export function diagnosticoVazio(): DiagnosticoLogin {
-  return { getStatus: null, postStatus: null, cookie: false, redirInfo: false, json: false, tamanho: null };
+  return {
+    getStatus: null,
+    postStatus: null,
+    cookie: false,
+    redirInfo: false,
+    json: false,
+    tamanho: null,
+    resultado: null,
+    erros: 0,
+    chaves: [],
+    mensagem: null,
+  };
 }
 
 export async function entrar(
@@ -180,13 +323,20 @@ export async function entrar(
     }
     throw erro;
   }
-  const analise = analisarRespostaDoLogin(resposta.texto);
+  const analise = analisarRespostaDoLogin(resposta.texto, credenciais.usuario);
   diagnostico.postStatus = resposta.status;
   diagnostico.tamanho = resposta.texto.length;
   diagnostico.json = analise.json;
   diagnostico.redirInfo = analise.redirInfo;
+  diagnostico.resultado = analise.resultado;
+  diagnostico.erros = analise.erros;
+  diagnostico.chaves = analise.chaves;
+  diagnostico.mensagem = analise.mensagem;
   diagnostico.cookie = cliente.cookie !== null;
-  if (!analise.redirInfo || cliente.cookie === null) {
+  if (!analise.json) {
+    throw new FalhaSce("layout_mudou", "login_envio", resposta.status, { campo: "resposta_login" });
+  }
+  if (!analise.aceito || cliente.cookie === null) {
     throw new FalhaSce("login_recusado", "login_envio", resposta.status);
   }
 }

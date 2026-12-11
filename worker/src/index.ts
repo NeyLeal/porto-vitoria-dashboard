@@ -9,9 +9,10 @@ import {
   PADRAO_DIAS_LOG,
   RETENCAO_LOG_DIAS,
 } from "./constantes.ts";
-import { comCabecalhosDeSeguranca, erro, formatarData } from "./http.ts";
+import type { MotivoFalha } from "./coleta/tipos.ts";
+import { MENSAGENS, comCabecalhosDeSeguranca, erro, formatarData } from "./http.ts";
 import { contarCaracteres, normalizarUsuario } from "./normalizar.ts";
-import { Registro, nomeDaClasse, novoIdDeExecucao } from "./registro.ts";
+import { MAXIMO_CONTADOR, Registro, inteiroLimitado, motivoConhecido, nomeDaClasse, novoIdDeExecucao } from "./registro.ts";
 import { gastarHashSemUsuario, verificarSenha } from "./senha.ts";
 import {
   cookieApagado,
@@ -242,6 +243,25 @@ const saude: Tratador = async (request, env) => {
   return Response.json(await armazenamentoDe(env).saude(Date.now()));
 };
 
+async function respostaSemDados(env: Ambiente): Promise<Response> {
+  let situacao: { motivo: MotivoFalha | null; falhas_seguidas: number; ultima_execucao: string | null } = {
+    motivo: null,
+    falhas_seguidas: 0,
+    ultima_execucao: null,
+  };
+  try {
+    const lida = await armazenamentoDe(env).situacaoSemDados();
+    situacao = {
+      motivo: motivoConhecido(lida.motivo),
+      falhas_seguidas: inteiroLimitado(lida.falhas_seguidas, MAXIMO_CONTADOR) ?? 0,
+      ultima_execucao: typeof lida.ultima_execucao === "string" ? lida.ultima_execucao : null,
+    };
+  } catch {
+    void 0;
+  }
+  return Response.json({ erro: "sem_dados", mensagem: MENSAGENS.sem_dados, ...situacao }, { status: 503 });
+}
+
 const dadosAtuais: Tratador = async (request, env) => {
   const autenticado = await autenticar(request, env);
   if (autenticado === null) {
@@ -249,7 +269,7 @@ const dadosAtuais: Tratador = async (request, env) => {
   }
   const corpo = await armazenamentoDe(env).agoraAtual();
   if (corpo === null) {
-    return erro(503, "sem_dados");
+    return respostaSemDados(env);
   }
   return new Response(corpo, { headers: { "Content-Type": "application/json; charset=utf-8" } });
 };

@@ -5,6 +5,7 @@ export const RELEITURA_DETALHE_MS = 10 * 60 * 1000;
 export const BLOQUEIO_LOGIN_MS = 30 * 60 * 1000;
 export const LIMITE_CORPO_CARACTERES = 1500000;
 export const DURACAO_TRAVA_MS = 55000;
+export const BLOQUEIO_RESPOSTA_ILEGIVEL_MS = 10 * 60 * 1000;
 export const INTERVALO_LOGIN_MS = 10 * 60 * 1000;
 export const RETENCAO_EXECUCOES_MS = 7 * 24 * 3600 * 1000;
 export const INTERVALO_COLETA_S = 60;

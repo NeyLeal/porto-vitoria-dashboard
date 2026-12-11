@@ -158,7 +158,8 @@ describe("formulario de login", () => {
 describe("resposta do login", () => {
   it("aceita so quando redirInfo vem preenchido", () => {
     expect(loginAceito('{"redirInfo":{"action":"x"}}')).toBe(true);
-    expect(loginAceito('lixo {"redirInfo":"menu.php"} lixo')).toBe(true);
+    expect(loginAceito('{"redirInfo":"menu.php"}')).toBe(true);
+    expect(loginAceito('lixo {"redirInfo":"menu.php"} lixo')).toBe(false);
     expect(loginAceito('{"redirInfo":""}')).toBe(false);
     expect(loginAceito('{"redirInfo":{}}')).toBe(false);
     expect(loginAceito('{"redirInfo":null}')).toBe(false);
@@ -345,19 +346,23 @@ describe("entrar no SCE", () => {
       redirInfo: true,
       json: true,
       tamanho: '{"redirInfo":{"a":"SENTINELA"},"x":"SENTINELA"}'.length,
+      resultado: null,
+      erros: 0,
+      chaves: ["redirInfo", "x"],
+      mensagem: null,
     });
     expect(JSON.stringify(diagnostico)).not.toContain("SENTINELA");
   });
 
   it("login sem redirInfo, com json ou sem json, recusa e marca o diagnostico", async () => {
-    for (const [corpo, json] of [
-      ['{"outro":1}', true],
-      ["<html>pagina</html>", false],
+    for (const [corpo, json, motivo] of [
+      ['{"outro":1}', true, "login_recusado"],
+      ["<html>pagina</html>", false, "layout_mudou"],
     ] as const) {
       const { deps } = servidor(() => ok(corpo));
       const diagnostico = diagnosticoVazio();
       await expect(entrar(new ClienteSce(deps, null), credenciais, 99, undefined, diagnostico)).rejects.toMatchObject({
-        motivo: "login_recusado",
+        motivo,
       });
       expect(diagnostico).toMatchObject({ postStatus: 200, redirInfo: false, json });
     }

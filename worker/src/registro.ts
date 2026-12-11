@@ -34,6 +34,10 @@ export const CAMPOS_POR_EVENTO: Record<EventoDeLog, readonly string[]> = {
     "redir_info",
     "json",
     "tamanho",
+    "resultado",
+    "erros",
+    "chaves",
+    "mensagem_sce",
     "menu",
   ],
   falha: ["evento", "execucao", "nivel", "motivo", "etapa", "status_http", "campo", "erro"],
@@ -52,7 +56,12 @@ const ID_EXECUCAO = /^[0-9a-f]{8}$/;
 const NOME_DE_CLASSE = /^[A-Za-z][A-Za-z0-9]{0,39}$/;
 const NUMERO_DE_VIAGEM = /^[0-9]{1,10}$/;
 const CAMINHO_PERMITIDO = /^[A-Za-z0-9/_.-]{1,120}$/;
-const CAMPOS_PERMITIDOS: readonly CampoDoFormulario[] = ["csrf_token", "script_case_init"];
+const CAMPOS_PERMITIDOS: readonly CampoDoFormulario[] = ["csrf_token", "script_case_init", "resposta_login"];
+const RESULTADO_DO_LOGIN = /^[A-Za-z_]{1,16}$/;
+const CHAVE_DO_LOGIN = /^[A-Za-z_]{1,32}$/;
+const MAXIMO_ERROS_DO_LOGIN = 1000;
+const MAXIMO_CHAVES_DO_LOGIN = 20;
+const MAXIMO_MENSAGEM_DO_LOGIN = 120;
 const BYTES_DO_ID = 4;
 
 export interface FalhaRegistrada {
@@ -70,6 +79,10 @@ export interface DiagnosticoLogin {
   redirInfo: boolean;
   json: boolean;
   tamanho: number | null;
+  resultado: string | null;
+  erros: number;
+  chaves: readonly string[];
+  mensagem: string | null;
 }
 
 export interface DadosDoCiclo {
@@ -218,7 +231,15 @@ export class Registro {
   }
 
   login(diagnostico: DiagnosticoLogin, menu: boolean | null): void {
+    const resultado = RESULTADO_DO_LOGIN.test(diagnostico.resultado ?? "") ? diagnostico.resultado : null;
     this.emitir("info", "login", {
+      resultado,
+      erros: inteiroLimitado(diagnostico.erros, MAXIMO_ERROS_DO_LOGIN),
+      chaves: diagnostico.chaves.filter((chave) => CHAVE_DO_LOGIN.test(chave)).slice(0, MAXIMO_CHAVES_DO_LOGIN),
+      mensagem_sce:
+        resultado === "ERROR" && diagnostico.mensagem !== null
+          ? diagnostico.mensagem.slice(0, MAXIMO_MENSAGEM_DO_LOGIN)
+          : null,
       get_status: statusHttpValido(diagnostico.getStatus),
       post_status: statusHttpValido(diagnostico.postStatus),
       cookie: diagnostico.cookie,
