@@ -48,15 +48,6 @@ export function IconeAncora({ className }: Props) {
   );
 }
 
-export function IconeOnda({ className }: Props) {
-  return (
-    <Icone className={className}>
-      <path d="M2 8c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
-      <path d="M2 14c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
-      <path d="M2 20c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
-    </Icone>
-  );
-}
 
 export function IconeRelogio({ className }: Props) {
   return (
@@ -79,6 +70,40 @@ export function IconeSeta({ className }: Props) {
   return (
     <Icone className={className}>
       <path d="m6 9 6 6 6-6" />
+    </Icone>
+  );
+}
+
+export function IconeVolume({ className }: Props) {
+  return (
+    <Icone className={className}>
+      <path d="M3 20h18" />
+      <path d="m5 20 7-13 7 13" />
+      <path d="M9 14h6" />
+    </Icone>
+  );
+}
+
+export function IconeConteiner({ className }: Props) {
+  return (
+    <Icone className={className}>
+      <rect x="3" y="6" width="18" height="12" rx="1" />
+      <path d="M8 6v12" />
+      <path d="M12 6v12" />
+      <path d="M16 6v12" />
+    </Icone>
+  );
+}
+
+export function IconeVeiculo({ className }: Props) {
+  return (
+    <Icone className={className}>
+      <path d="m5 11 1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11" />
+      <rect x="3" y="11" width="18" height="6" rx="2" />
+      <circle cx="7.5" cy="14" r="0.5" />
+      <circle cx="16.5" cy="14" r="0.5" />
+      <path d="M6 17v2" />
+      <path d="M18 17v2" />
     </Icone>
   );
 }

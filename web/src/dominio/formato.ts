@@ -10,7 +10,7 @@ const formatadorDataHora = new Intl.DateTimeFormat('pt-BR', {
   hourCycle: 'h23',
 });
 
-const formatadorNumero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+const formatadorPorcentagem = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
 export const SEM_VALOR = '—';
 
@@ -29,16 +29,12 @@ export function formatarDataHora(iso: string | null): string {
   return `${campo('day')}/${campo('month')}/${campo('year')} ${campo('hour')}:${campo('minute')}`;
 }
 
-export function formatarNumero(valor: number | null): string {
-  return valor === null ? SEM_VALOR : formatadorNumero.format(valor);
-}
-
-export function formatarHoras(valor: number | null): string {
-  return valor === null ? SEM_VALOR : `${formatadorNumero.format(valor)} h`;
-}
-
 export function formatarPorcentagem(valor: number | null): string {
-  return valor === null ? SEM_VALOR : `${formatadorNumero.format(valor)}%`;
+  return valor === null ? SEM_VALOR : `${formatadorPorcentagem.format(valor)}%`;
+}
+
+export function formatarPorcentagemPorExtenso(valor: number): string {
+  return `${formatadorPorcentagem.format(valor)} por cento`;
 }
 
 const formatadorHora = new Intl.DateTimeFormat('pt-BR', {
@@ -54,4 +50,16 @@ export function formatarHora(iso: string | null): string {
   }
   const instante = new Date(iso);
   return Number.isNaN(instante.getTime()) ? SEM_VALOR : formatadorHora.format(instante);
+}
+
+const PADRAO_DATA = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+export function formatarData(data: string | null): string {
+  const partes = data === null ? null : PADRAO_DATA.exec(data);
+  return partes === null ? SEM_VALOR : `${partes[3] ?? ''}/${partes[2] ?? ''}/${partes[1] ?? ''}`;
+}
+
+export function formatarDiaMes(data: string): string {
+  const partes = PADRAO_DATA.exec(data);
+  return partes === null ? data : `${partes[3] ?? ''}/${partes[2] ?? ''}`;
 }

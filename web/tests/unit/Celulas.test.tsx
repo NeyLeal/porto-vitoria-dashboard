@@ -1,46 +1,61 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Etiqueta, Progresso, Situacao, TextoLongo } from '../../src/componentes/Celulas';
+import { validarAgora } from '../../src/dados/validar';
+import { BarraProgresso, Etiqueta, ProgressoOperacao, TextoLongo, Tipo } from '../../src/componentes/Celulas';
+import { criarAgora } from '../fixtures/dados';
+
+const operacoes = validarAgora(criarAgora()).operacoes;
+
+function operacaoDe(navio: string) {
+  const operacao = operacoes.find((item) => item.navio === navio);
+  if (operacao === undefined) {
+    throw new Error('operação de teste ausente');
+  }
+  return operacao;
+}
 
 describe('Celulas', () => {
   it('mostra o texto da etiqueta com a classe do tom, sem depender só de cor', () => {
-    render(<Etiqueta texto="Na barra" tom="amarelo" />);
-    expect(screen.getByText('Na barra')).toHaveClass('etiqueta', 'etiqueta-amarelo');
+    render(<Etiqueta texto="Aguardando início" tom="amarelo" />);
+    expect(screen.getByText('Aguardando início')).toHaveClass('etiqueta', 'etiqueta-amarelo');
   });
 
-  it('mostra o progresso como barra com valor e porcentagem', () => {
-    render(<Progresso valor={40} />);
+  it('mostra a barra com valor, máximo e porcentagem em texto', () => {
+    render(<BarraProgresso percentual={40} rotulo="Progresso" textoAcessivel="quarenta por cento" />);
     const barra = screen.getByRole('progressbar', { name: 'Progresso' });
     expect(barra).toHaveAttribute('value', '40');
     expect(barra).toHaveAttribute('max', '100');
+    expect(barra).toHaveAttribute('aria-valuetext', 'quarenta por cento');
     expect(screen.getByText('40%')).toBeInTheDocument();
   });
 
-  it('limita a barra entre 0 e 100 e mostra traço sem valor', () => {
-    const { rerender } = render(<Progresso valor={140} />);
+  it('limita a barra a 100 sem esconder o número real', () => {
+    render(<BarraProgresso percentual={140} rotulo="Progresso" textoAcessivel="x" />);
     expect(screen.getByRole('progressbar')).toHaveAttribute('value', '100');
-    rerender(<Progresso valor={null} />);
+    expect(screen.getByText('140%')).toBeInTheDocument();
+  });
+
+  it('mostra tipo com ícone escondido do leitor de tela e nome por escrito', () => {
+    const { container } = render(<Tipo tipo="conteiner" />);
+    expect(screen.getByText('Contêiner')).toBeInTheDocument();
+    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('mostra progresso com quantidades, faltam e texto acessível com por cento e faltam', () => {
+    render(<ProgressoOperacao operacao={operacaoDe('ETHRA GOLD')} />);
+    expect(screen.getByText('4.278 de 4.310 un · 9.500,5 de 9.605,0 t')).toBeInTheDocument();
+    expect(screen.getByText('faltam 32 un · 104,5 t')).toBeInTheDocument();
+    const barra = screen.getByRole('progressbar');
+    expect(barra.getAttribute('aria-valuetext')).toMatch(/por cento/);
+    expect(barra.getAttribute('aria-valuetext')).toMatch(/Faltam 32 unidades/);
+  });
+
+  it('mostra "Sem previsão" sem barra quando o previsto é zero', () => {
+    render(<ProgressoOperacao operacao={operacaoDe('NORDIC SEA')} />);
+    expect(screen.getByText('Sem previsão')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(screen.getByText('—')).toBeInTheDocument();
-  });
-
-  it.each([0, 10, 59.6, 100])('mostra barra e texto no mesmo bloco para %s', (valor) => {
-    const { container } = render(<Progresso valor={valor} />);
-    const bloco = container.querySelector('.progresso');
-    expect(bloco).not.toBeNull();
-    expect(bloco?.querySelector('progress')).not.toBeNull();
-    expect(bloco?.querySelector('.progresso-texto')).toHaveTextContent(`${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(valor)}%`);
-  });
-
-  it('mostra 59,6% com vírgula', () => {
-    render(<Progresso valor={59.6} />);
-    expect(screen.getByText('59,6%')).toBeInTheDocument();
-  });
-
-  it('mostra o traço dentro do mesmo bloco do número, sem barra', () => {
-    const { container } = render(<Progresso valor={null} />);
-    expect(container.querySelector('.progresso .progresso-texto')).toHaveTextContent('—');
-    expect(container.querySelector('progress')).toBeNull();
+    expect(screen.getByText('12 un · 24,0 t')).toBeInTheDocument();
+    expect(screen.queryByText(/faltam/)).toBeNull();
   });
 
   it('guarda o nome completo no title e mostra traço quando não há texto', () => {
@@ -50,23 +65,5 @@ describe('Celulas', () => {
     expect(screen.getByTitle(nome)).toHaveClass('texto-longo');
     rerender(<TextoLongo texto={null} />);
     expect(screen.getByText('—')).toBeInTheDocument();
-  });
-
-  it('mostra o sentido como etiqueta abaixo da situacao, com o tom de cada sentido', () => {
-    const { container } = render(<Situacao texto="Atracado" tom="azul" sentidos={['embarque']} />);
-    expect(screen.getByText('Embarque')).toHaveClass('etiqueta', 'etiqueta-verde-agua');
-    expect(container.querySelector('.situacao-sentidos')).not.toBeNull();
-  });
-
-  it('mostra duas etiquetas quando ha embarque e desembarque', () => {
-    render(<Situacao texto="Atracado" tom="azul" sentidos={['embarque', 'desembarque']} />);
-    expect(screen.getByText('Embarque')).toHaveClass('etiqueta-verde-agua');
-    expect(screen.getByText('Desembarque')).toHaveClass('etiqueta-pessego');
-  });
-
-  it('nao mostra etiqueta de sentido sem sentido', () => {
-    const { container } = render(<Situacao texto="Esperado" tom="roxo" sentidos={[]} />);
-    expect(container.querySelectorAll('.etiqueta')).toHaveLength(1);
-    expect(container.querySelector('.situacao-sentidos')).toBeNull();
   });
 });

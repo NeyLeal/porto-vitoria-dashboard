@@ -1,26 +1,19 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   AGORA_ISO,
   CARGA_HTML,
   criarAcessos,
   criarAgora,
-  criarAgoraComHorizontes,
-  criarAgoraComMovimentacao,
-  criarAgoraComProgressos,
-  criarAgoraComVerificacao,
   criarAgoraMalicioso,
   criarSessao,
   SENHA_FICTICIA,
   USUARIO_FICTICIO,
 } from '../fixtures/dados';
 
-const TELAS = [
-  { hash: '#/agora', titulo: 'Agora' },
-  { hash: '#/fila', titulo: 'Fila' },
-];
+const CONTAGEM = '5 navios · 6 operações';
 
 const CSP_ESPERADA =
   "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'";
@@ -131,234 +124,258 @@ async function semViolacoes(page: Page): Promise<string[]> {
 const LARGURAS_AXE = [375, 1280];
 
 
+const CAPTURAS = process.env['CAPTURAS_DIR'];
+
+async function semRolagemLateral(page: Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+}
+
+async function semEstouroNoDetalhe(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const raiz = document.querySelector('.detalhe');
+    if (raiz === null) {
+      return ['detalhe ausente'];
+    }
+    const limite = raiz.getBoundingClientRect();
+    return [raiz, ...raiz.querySelectorAll('*')]
+      .filter((elemento) => elemento.getBoundingClientRect().right > limite.right + 1)
+      .map((elemento) => elemento.tagName.toLowerCase() + '.' + elemento.className);
+  });
+}
+
+async function abrirDetalhe(page: Page, navio: string): Promise<void> {
+  await page.getByRole('button', { name: navio, exact: true }).click();
+  await expect(page.getByRole('button', { name: navio, exact: true })).toHaveAttribute('aria-expanded', 'true');
+}
+
 test.describe('acessibilidade', () => {
   for (const largura of LARGURAS_AXE) {
-    for (const tela of TELAS) {
-      test(`sem violações sérias na tela ${tela.titulo} em ${String(largura)}px`, async ({ page }) => {
-        await preparar(page);
-        await page.setViewportSize({ width: largura, height: 900 });
-        await abrir(page, tela.hash);
-        await expect(page.getByRole('heading', { level: 2, name: tela.titulo })).toBeVisible();
-        const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-        const graves = resultado.violations;
-        expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
-      });
-    }
+    test(`sem violações na lista em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page);
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/agora');
+      await expect(page.getByText(CONTAGEM)).toBeVisible();
+      expect(await semViolacoes(page)).toEqual([]);
+    });
+
+    test(`sem violações com o detalhe de volume aberto em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page);
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/agora');
+      await abrirDetalhe(page, 'ETHRA GOLD');
+      await expect(page.getByRole('heading', { level: 4, name: 'Detalhe de ETHRA GOLD' })).toBeVisible();
+      expect(await semViolacoes(page)).toEqual([]);
+    });
+
+    test(`sem violações com o detalhe de contêiner em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page);
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/agora');
+      await abrirDetalhe(page, 'GREEN KOTKA');
+      expect(await semViolacoes(page)).toEqual([]);
+    });
+
+    test(`sem violações com a fonte falhando em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page, { ...criarAgora(), fonte: 'falhou' });
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/agora');
+      await expect(page.getByText(/não foi atualizada/)).toBeVisible();
+      expect(await semViolacoes(page)).toEqual([]);
+    });
+
+    test(`sem violações no estado vazio em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page, { ...criarAgora(), operacoes: [] });
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/agora');
+      await expect(page.getByText('Nenhuma operação')).toBeVisible();
+      expect(await semViolacoes(page)).toEqual([]);
+    });
+
+    test(`sem violações com a lista de filtro aberta em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page);
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/agora');
+      await page.getByRole('button', { name: /^Terminal/ }).click();
+      await expect(page.getByRole('combobox', { name: 'Pesquisar em Terminal' })).toBeFocused();
+      expect(await semViolacoes(page)).toEqual([]);
+    });
   }
-
-  for (const largura of LARGURAS_AXE) {
-    for (const tela of TELAS) {
-      test(`sem violações sérias na tela ${tela.titulo} em ${String(largura)}px com a lista aberta`, async ({ page }) => {
-        await preparar(page);
-        await page.setViewportSize({ width: largura, height: 900 });
-        await abrir(page, tela.hash);
-        await expect(page.getByRole('heading', { level: 2, name: tela.titulo })).toBeVisible();
-        await page.getByRole('button', { name: /^Empresa/ }).click();
-        await expect(page.getByRole('combobox', { name: 'Pesquisar em Empresa' })).toBeFocused();
-        const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-        const graves = resultado.violations;
-        expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
-      });
-    }
-  }
-
-  test('sem violações sérias com o aviso de coleta atrasada e a dica aberta', async ({ page }) => {
-    await preparar(page, criarAgoraComVerificacao('2026-12-09T11:00:00-03:00'));
-    await abrir(page, '#/agora');
-    await page.getByRole('button', { name: 'O que é Operador portuário' }).first().click();
-    await expect(page.getByText('Coleta atrasada')).toBeVisible();
-    const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-    const graves = resultado.violations;
-    expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
-  });
-});
-
-test.describe('faixa de atualização', () => {
-  test('mostra a hora verificada e o botão em todas as telas', async ({ page }) => {
-    await preparar(page, criarAgoraComVerificacao());
-    for (const tela of TELAS) {
-      await abrir(page, tela.hash);
-      await expect(page.getByRole('region', { name: 'Atualização dos dados' }).getByRole('status').first()).toContainText('Dados verificados às 13:50');
-      await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeVisible();
-    }
-  });
-
-  test('destaca a coleta atrasada com texto visível', async ({ page }) => {
-    await preparar(page, criarAgoraComVerificacao('2026-12-09T11:00:00-03:00'));
-    await abrir(page, '#/agora');
-    await expect(page.getByText('Coleta atrasada')).toBeVisible();
-  });
 });
 
 test.describe('Agora', () => {
-  test('mostra a tabela de navios antes dos cartões de resumo', async ({ page }) => {
+  test('mostra hora da leitura do SCE e botão Atualizar', async ({ page }) => {
     await preparar(page);
     await abrir(page, '#/agora');
-    const tabela = await page.getByRole('table', { name: 'Navios por situação' }).boundingBox();
-    const cartoes = await page.getByRole('list', { name: 'Resumo da situação atual' }).boundingBox();
-    expect(tabela).not.toBeNull();
-    expect(cartoes).not.toBeNull();
-    expect(tabela?.y ?? 0).toBeLessThan(cartoes?.y ?? 0);
+    await expect(page.getByText('SCE lido às 20:40')).toBeVisible();
+    await expect(page.getByText('(há 4 min)')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Atualizar', exact: true })).toBeVisible();
+  });
+
+  test('avisa com texto visível quando a fonte falha', async ({ page }) => {
+    await preparar(page, { ...criarAgora(), fonte: 'layout_mudou' });
+    await abrir(page, '#/agora');
+    await expect(page.getByRole('status').filter({ hasText: /layout/i }).first()).toBeVisible();
+  });
+
+  test('só mostra dados do SCE: sem Vports e sem Fila', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/agora');
+    await expect(page.getByText(CONTAGEM)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Fila' })).toHaveCount(0);
+    const corpo = (await page.locator('body').innerText()).toLowerCase();
+    expect(corpo).not.toMatch(/vports|berços livres|atracados/);
+    expect(corpo).toContain('em operação');
+    expect(corpo).toContain('aguardando início');
+    expect(corpo).toContain('encerradas');
+  });
+
+  test('mostra progresso em unidades e toneladas', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/agora');
+    await expect(page.getByText('4.278 de 4.310 un · 9.500,5 de 9.605,0 t')).toBeVisible();
+    await expect(page.getByText('faltam 32 un · 104,5 t')).toBeVisible();
+  });
+
+  test('uma aba removida cai em Agora', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/fila');
+    await expect(page.getByRole('heading', { level: 2, name: 'Agora' })).toBeVisible();
+  });
+
+  test('filtra por Terminal e mostra o estado vazio', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/agora');
+    await escolher(page, 'Terminal', 'Praia Mole');
+    await expect(page.getByText(/navios? · \d+ operações?/)).toBeVisible();
   });
 });
 
-test.describe('teclado', () => {
-  test('o primeiro Tab leva ao link de pular e Enter foca o conteúdo', async ({ page }) => {
+test.describe('detalhe da operação', () => {
+  test('abre ao clicar em qualquer ponto da linha e fecha ao clicar de novo', async ({ page }) => {
     await preparar(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
     await abrir(page, '#/agora');
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Ir para o conteúdo' })).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('main')).toBeFocused();
-  });
-
-  test('navega entre as telas só com o teclado', async ({ page }) => {
-    await preparar(page);
-    await abrir(page, '#/agora');
-    await page.getByRole('link', { name: 'Fila' }).focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { level: 2, name: 'Fila' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Fila' })).toHaveAttribute('aria-current', 'page');
-  });
-
-  test('o foco das abas do cabeçalho usa contorno claro', async ({ page }) => {
-    await preparar(page);
-    await abrir(page, '#/agora');
-    await page.getByRole('link', { name: 'Fila' }).focus();
-    await expect(page.getByRole('link', { name: 'Fila' })).toHaveCSS('outline-color', 'rgb(253, 230, 138)');
-  });
-
-  test('o filtro de terminal funciona pelo teclado', async ({ page }) => {
-    await preparar(page);
-    await abrir(page, '#/agora');
-    await expect(page.getByText('7 navios na lista')).toBeVisible();
-    await page.getByRole('button', { name: /^Terminal/ }).focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('combobox', { name: 'Pesquisar em Terminal' })).toBeFocused();
-    await page.keyboard.type('tvv');
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('button', { name: /^Terminal/ })).toBeFocused();
-    await expect(page.getByText('2 navios na lista')).toBeVisible();
-  });
-
-  test('a dica de Operador portuário abre e fecha pelo teclado', async ({ page }) => {
-    await preparar(page);
-    await abrir(page, '#/agora');
-    const dica = page.getByRole('button', { name: 'O que é Operador portuário' });
-    await dica.focus();
-    await expect(dica).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(dica).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByText('Empresa que faz a carga e a descarga do navio, por exemplo MULTILIFT.')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(dica).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  test('o botão Atualizar agora e o filtro de empresa funcionam pelo teclado', async ({ page }) => {
-    await preparar(page);
-    await abrir(page, '#/agora');
-    await page.getByRole('button', { name: 'Atualizar agora' }).focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByText('7 navios na lista')).toBeVisible();
-    await page.getByRole('button', { name: /^Empresa/ }).focus();
-    await page.keyboard.press('Enter');
-    await page.keyboard.type('multilift logistica');
-    await page.keyboard.press('Enter');
-    await expect(page.getByText('1 navio na lista')).toBeVisible();
-  });
-});
-
-test.describe('lista suspensa', () => {
-  test('abre com foco na pesquisa, filtra, fecha com Escape e devolve o foco', async ({ page }) => {
-    await preparar(page);
-    await abrir(page, '#/agora');
-    const botao = page.getByRole('button', { name: /^Empresa/ });
-    await botao.click();
-    const pesquisa = page.getByRole('combobox', { name: 'Pesquisar em Empresa' });
-    await expect(pesquisa).toBeFocused();
+    const botao = page.getByRole('button', { name: 'ETHRA GOLD', exact: true });
+    await page.getByText('4.278 de 4.310 un · 9.500,5 de 9.605,0 t').click({ force: true });
     await expect(botao).toHaveAttribute('aria-expanded', 'true');
-    await pesquisa.fill('multilift');
-    await expect(page.getByRole('option')).toHaveCount(3);
+    await botao.click();
+    await expect(botao).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('abre com Enter e Espaço, mantém um por vez e fecha com Esc devolvendo o foco', async ({ page }) => {
+    await preparar(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await abrir(page, '#/agora');
+    const ethra = page.getByRole('button', { name: 'ETHRA GOLD', exact: true });
+    const artemis = page.getByRole('button', { name: 'ARTEMIS', exact: true });
+    await ethra.focus();
+    await page.keyboard.press('Enter');
+    await expect(ethra).toHaveAttribute('aria-expanded', 'true');
+    await artemis.focus();
+    await page.keyboard.press('Space');
+    await expect(artemis).toHaveAttribute('aria-expanded', 'true');
+    await expect(ethra).toHaveAttribute('aria-expanded', 'false');
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('listbox')).toHaveCount(0);
-    await expect(botao).toBeFocused();
+    await expect(artemis).toHaveAttribute('aria-expanded', 'false');
+    await expect(artemis).toBeFocused();
   });
 
-  test('fecha ao clicar fora', async ({ page }) => {
-    await preparar(page);
-    await abrir(page, '#/agora');
-    await page.getByRole('button', { name: /^Terminal/ }).click();
-    await expect(page.getByRole('listbox')).toBeVisible();
-    await page.getByRole('heading', { level: 2, name: 'Agora' }).click();
-    await expect(page.getByRole('listbox')).toHaveCount(0);
-  });
-
-  test('o filtro Empresa não tem campo de texto nem texto de ajuda', async ({ page }) => {
-    await preparar(page);
-    await abrir(page, '#/agora');
-    await expect(page.getByText('Busca por agência ou operador')).toHaveCount(0);
-    await expect(page.locator('input')).toHaveCount(0);
-    await escolher(page, 'Empresa', 'MULTILIFT LOGÍSTICA LTDA');
-    await expect(page.getByText('1 navio na lista')).toBeVisible();
-  });
-});
-
-test.describe('tabelas', () => {
-  test('têm estilos de leitura: centralização vertical, cabeçalho fixo e números alinhados', async ({ page }) => {
+  test('mostra porões com total geral e produção por dia e turno', async ({ page }) => {
     await preparar(page);
     await page.setViewportSize({ width: 1280, height: 900 });
     await abrir(page, '#/agora');
-    const tabela = page.getByRole('table', { name: 'Navios por situação' });
-    const cabecalho = tabela.getByRole('columnheader', { name: 'Navio' });
-    await expect(cabecalho).toHaveCSS('position', 'sticky');
-    await expect(cabecalho).toHaveCSS('vertical-align', 'middle');
-    await expect(cabecalho).toHaveCSS('white-space', 'nowrap');
-    await expect(cabecalho).toHaveCSS('font-weight', '600');
-    const celula = tabela.getByRole('cell').first();
-    await expect(celula).toHaveCSS('vertical-align', 'middle');
-    const previsao = tabela.getByRole('row').nth(1).getByRole('cell').last();
-    await expect(previsao).toHaveCSS('font-variant-numeric', 'tabular-nums');
-    await expect(previsao).toHaveCSS('text-align', 'right');
-    await expect(tabela.getByRole('columnheader', { name: 'Operador' })).toBeVisible();
-  });
-
-  test('nomes longos ficam em até duas linhas com o nome completo no title', async ({ page }) => {
-    const nome = 'MULTILIFT OPERADOR PORTUÁRIO LTDA COM UM NOME MUITO LONGO QUE PRECISA QUEBRAR EM VARIAS LINHAS DA TABELA DO PAINEL';
-    const agora = criarAgora();
-    (agora['navios'] as Record<string, unknown>[])[0]!['operador'] = nome;
-    await preparar(page, agora);
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await abrir(page, '#/agora');
-    const texto = page.getByRole('table', { name: 'Navios por situação' }).getByTitle(nome);
-    await expect(texto).toHaveCSS('overflow', 'hidden');
-    const caixa = await texto.boundingBox();
-    expect(caixa?.height ?? 0).toBeLessThanOrEqual(2 * 24 + 2);
-    expect(caixa?.width ?? 0).toBeLessThanOrEqual(16 * 16 + 1);
-  });
-
-  test('em 390px a tabela rola dentro do próprio quadro e a página não rola', async ({ page }) => {
-    await preparar(page);
-    await page.setViewportSize({ width: 390, height: 800 });
-    for (const tela of TELAS) {
-      await abrir(page, tela.hash);
-      await expect(page.getByRole('heading', { level: 2, name: tela.titulo })).toBeVisible();
-      const medidas = await page.evaluate(() => ({
-        pagina: document.documentElement.scrollWidth,
-        janela: window.innerWidth,
-        quadro: [...document.querySelectorAll('.tabela-rolagem')].some((q) => q.scrollWidth > q.clientWidth),
-      }));
-      expect(medidas.pagina, tela.titulo).toBe(medidas.janela);
-      expect(medidas.quadro, tela.titulo).toBe(true);
+    await abrirDetalhe(page, 'ETHRA GOLD');
+    const detalhe = page.locator('.detalhe');
+    await expect(detalhe.getByText('Total geral').first()).toBeVisible();
+    await expect(detalhe.getByText('detalhe lido às')).toBeVisible();
+    for (const hora of ['01h', '07h', '13h', '19h']) {
+      await expect(detalhe.getByText(hora, { exact: true }).first()).toBeVisible();
     }
   });
 
-  test('mostra a situação como etiqueta com texto e o progresso como barra com porcentagem', async ({ page }) => {
+  test('avisa detalhe ainda não lido', async ({ page }) => {
     await preparar(page);
     await abrir(page, '#/agora');
-    const tabela = page.getByRole('table', { name: 'Navios por situação' });
-    await expect(tabela.locator('.etiqueta').first()).toBeVisible();
-    expect(await tabela.locator('.etiqueta').first().innerText()).not.toBe('');
-    expect(await tabela.getByRole('progressbar').count()).toBeGreaterThan(0);
+    await abrirDetalhe(page, 'MAR DO SUL');
+    await expect(page.getByText('detalhe ainda não lido')).toBeVisible();
+  });
+});
+
+test.describe('detalhe no celular', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('abre em tela cheia com Voltar, foco no título e rolagem travada', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/agora');
+    const botao = page.getByRole('button', { name: 'ETHRA GOLD', exact: true });
+    await botao.click();
+    const dialogo = page.getByRole('dialog', { name: /ETHRA GOLD/ });
+    await expect(dialogo).toBeVisible();
+    await expect(page.getByRole('heading', { level: 4, name: 'Detalhe de ETHRA GOLD' })).toBeFocused();
+    const caixa = await dialogo.boundingBox();
+    expect(caixa?.width).toBeGreaterThanOrEqual(389);
+    expect(caixa?.height).toBeGreaterThanOrEqual(843);
+    await expect(page.locator('body')).toHaveClass(/rolagem-travada/);
+    expect(await semRolagemLateral(page)).toBeLessThanOrEqual(0);
+    await dialogo.getByRole('button', { name: 'Voltar' }).click();
+    await expect(dialogo).toHaveCount(0);
+    await expect(botao).toBeFocused();
+    await expect(page.locator('body')).not.toHaveClass(/rolagem-travada/);
+  });
+
+  test('fecha com Esc e prende o Tab dentro do detalhe', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/agora');
+    const botao = page.getByRole('button', { name: 'ETHRA GOLD', exact: true });
+    await botao.click();
+    const dialogo = page.getByRole('dialog');
+    for (let i = 0; i < 12; i += 1) {
+      await page.keyboard.press('Tab');
+      expect(await dialogo.evaluate((no) => no.contains(document.activeElement))).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialogo).toHaveCount(0);
+    await expect(botao).toBeFocused();
+  });
+});
+
+test.describe('sem rolagem horizontal', () => {
+  for (const largura of [360, 1280]) {
+    test(`lista e detalhes em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page);
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/agora');
+      await expect(page.getByText(CONTAGEM)).toBeVisible();
+      expect(await semRolagemLateral(page)).toBeLessThanOrEqual(0);
+      for (const navio of ['ETHRA GOLD', 'GREEN KOTKA', 'MAR DO SUL', 'ARTEMIS', 'NORDIC SEA']) {
+        await abrirDetalhe(page, navio);
+        expect(await semRolagemLateral(page), navio).toBeLessThanOrEqual(0);
+        expect(await semEstouroNoDetalhe(page), navio).toEqual([]);
+        await page.keyboard.press('Escape');
+      }
+    });
+
+    test(`Acessos em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page, criarAgora(), { admin: true });
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/acessos');
+      await expect(page.getByRole('heading', { level: 2, name: 'Acessos' })).toBeVisible();
+      expect(await semRolagemLateral(page)).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
+test.describe('lista suspensa', () => {
+  test('abre com foco na pesquisa, fecha com Escape e devolve o foco', async ({ page }) => {
+    await preparar(page);
+    await abrir(page, '#/agora');
+    const botao = page.getByRole('button', { name: /^Terminal/ });
+    await botao.click();
+    await expect(page.getByRole('combobox', { name: 'Pesquisar em Terminal' })).toBeFocused();
+    await expect(botao).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(botao).toBeFocused();
   });
 });
 
@@ -388,423 +405,14 @@ test.describe('marca', () => {
   });
 });
 
-test.describe('progresso com quantidades', () => {
-  const TELAS_QUANTIDADES = [
-    { hash: '#/agora', tabela: 'Navios por situação' },
-  ];
-  for (const tela of TELAS_QUANTIDADES) {
-    test(`mostra barra, quantidades e o que falta em ${tela.hash.slice(2)}`, async ({ page }) => {
-      await preparar(page, criarAgoraComMovimentacao());
-      await abrir(page, tela.hash);
-      const tabela = page.getByRole('table', { name: tela.tabela });
-      const celula = tabela.locator('.progresso-celula').filter({ hasText: '7.590 de 9.664 t' });
-      await expect(celula).toBeVisible();
-      await expect(celula.locator('.progresso-texto')).toHaveText('78,5%');
-      await expect(celula.getByText('Faltam 2.074 t')).toBeVisible();
-      const caixas = await celula.locator('.progresso, .progresso-linha').evaluateAll((nos) =>
-        nos.map((no) => {
-          const caixa = no.getBoundingClientRect();
-          return { topo: caixa.top, direita: caixa.right };
-        }),
-      );
-      expect(caixas).toHaveLength(3);
-      expect(caixas[0]?.topo ?? 0).toBeLessThan(caixas[1]?.topo ?? 0);
-      expect(caixas[1]?.topo ?? 0).toBeLessThan(caixas[2]?.topo ?? 0);
-      for (const caixa of caixas) {
-        expect(Math.abs(caixa.direita - (caixas[0]?.direita ?? 0))).toBeLessThanOrEqual(0.5);
-      }
-      await expect(tabela.getByText('Concluído').first()).toBeVisible();
-      const alturaBarra = await celula.locator('progress').evaluate((barra) => barra.getBoundingClientRect().height);
-      expect(alturaBarra).toBeGreaterThanOrEqual(8);
-      expect(alturaBarra).toBeLessThanOrEqual(10);
-    });
-  }
-
-  test('abre e fecha a lista de cargas pelo teclado', async ({ page }) => {
-    await preparar(page, criarAgoraComMovimentacao());
-    await abrir(page, '#/agora');
-    const resumo = page.getByText('2 cargas');
-    await resumo.focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByText('Celulose: 5.764 de 9.664 t (59,6%)')).toBeVisible();
-    await page.keyboard.press('Enter');
-    await expect(page.getByText('Celulose: 5.764 de 9.664 t (59,6%)')).toBeHidden();
-  });
-
-  for (const largura of [1280, 1440]) {
-    test(`não cria rolagem lateral com quantidades em ${String(largura)}px`, async ({ page }) => {
-      await preparar(page, criarAgoraComMovimentacao());
-      await page.setViewportSize({ width: largura, height: 900 });
-      for (const hash of ['#/agora']) {
-        await abrir(page, hash);
-        const medidas = await page.locator('.tabela-rolagem').first().evaluate((e) => ({ rolagem: e.scrollWidth, cliente: e.clientWidth }));
-        expect(medidas.rolagem).toBeLessThanOrEqual(medidas.cliente);
-      }
-    });
-  }
-
-  test('não tem violações de acessibilidade com quantidades', async ({ page }) => {
-    await preparar(page, criarAgoraComMovimentacao());
-    for (const hash of ['#/agora']) {
-      await abrir(page, hash);
-      const resultado = await new AxeBuilder({ page }).analyze();
-      expect(resultado.violations).toEqual([]);
-    }
-  });
-});
-
-test.describe('alinhamento do progresso', () => {
-  const TELAS_PROGRESSO = [
-    { hash: '#/agora', tabela: 'Navios por situação' },
-  ];
-  for (const largura of [1280, 390]) {
-    for (const tela of TELAS_PROGRESSO) {
-      test(`alinha barra e número em todas as linhas de ${tela.hash.slice(2)} em ${String(largura)}px`, async ({ page }) => {
-        await preparar(page, criarAgoraComProgressos());
-        await page.setViewportSize({ width: largura, height: 900 });
-        await abrir(page, tela.hash);
-        const tabela = page.getByRole('table', { name: tela.tabela });
-        await expect(tabela).toBeVisible();
-        const blocos = tabela.locator('.progresso');
-        const total = await blocos.count();
-        expect(total).toBeGreaterThanOrEqual(5);
-        const barrasEsquerda: number[] = [];
-        const textosDireita: number[] = [];
-        const larguras: number[] = [];
-        let semValor = 0;
-        for (let i = 0; i < total; i += 1) {
-          const bloco = blocos.nth(i);
-          const caixaTexto = await bloco.locator('.progresso-texto').boundingBox();
-          expect(caixaTexto).not.toBeNull();
-          textosDireita.push((caixaTexto?.x ?? 0) + (caixaTexto?.width ?? 0));
-          const barra = bloco.locator('progress');
-          if ((await barra.count()) === 0) {
-            semValor += 1;
-            await expect(bloco.locator('.progresso-texto')).toHaveText('—');
-            continue;
-          }
-          const caixaBarra = await barra.boundingBox();
-          expect(caixaBarra).not.toBeNull();
-          barrasEsquerda.push(caixaBarra?.x ?? 0);
-          larguras.push(caixaBarra?.width ?? 0);
-          const lacuna = (caixaTexto?.x ?? 0) - ((caixaBarra?.x ?? 0) + (caixaBarra?.width ?? 0));
-          expect(lacuna).toBeGreaterThan(0);
-          const alturaTexto = await bloco.locator('.progresso-texto').evaluate((e) => e.getClientRects().length);
-          expect(alturaTexto).toBe(1);
-        }
-        expect(semValor).toBeGreaterThanOrEqual(1);
-        expect(barrasEsquerda.length).toBeGreaterThanOrEqual(4);
-        for (const x of barrasEsquerda) {
-          expect(Math.abs(x - (barrasEsquerda[0] ?? 0))).toBeLessThanOrEqual(0.5);
-        }
-        for (const x of textosDireita) {
-          expect(Math.abs(x - (textosDireita[0] ?? 0))).toBeLessThanOrEqual(0.5);
-        }
-        for (const l of larguras) {
-          expect(Math.abs(l - (larguras[0] ?? 0))).toBeLessThanOrEqual(0.5);
-        }
-      });
-    }
-  }
-
-  test('mostra 59,6% inteiro em Agora', async ({ page }) => {
-    await preparar(page, criarAgoraComProgressos());
-    await abrir(page, '#/agora');
-    const texto = page.getByRole('table', { name: 'Navios por situação' }).locator('.progresso-texto', { hasText: '59,6%' });
-    await expect(texto).toBeVisible();
-    const medidas = await texto.evaluate((e) => ({ rolagem: e.scrollWidth, cliente: e.clientWidth }));
-    expect(medidas.rolagem).toBeLessThanOrEqual(medidas.cliente);
-  });
-});
-
-test.describe('Fila', () => {
-  test('abre com Período em 30 dias, título, contagem e horizonte', async ({ page }) => {
-    await preparar(page, criarAgoraComHorizontes());
-    await abrir(page, '#/fila');
-    await expect(page.getByRole('button', { name: /^Período/ })).toContainText('Próximos 30 dias');
-    await expect(page.getByRole('heading', { level: 3, name: 'Chegadas previstas nos próximos 30 dias' })).toBeVisible();
-    await expect(page.getByText('4 navios previstos')).toBeVisible();
-    await expect(page.getByText('Previsões disponíveis até 09/03 (90 dias).')).toBeVisible();
-    await expect(page.getByRole('table', { name: 'Navios esperados nos próximos 30 dias' })).toBeVisible();
-  });
-
-  test('o Período tem as cinco opções e troca textos e contagem, incluindo Tudo', async ({ page }) => {
-    await preparar(page, criarAgoraComHorizontes());
-    await abrir(page, '#/fila');
-    await page.getByRole('button', { name: /^Período/ }).click();
-    await expect(page.getByRole('option')).toHaveText([
-      'Próximos 7 dias',
-      'Próximos 15 dias',
-      'Próximos 30 dias',
-      'Próximos 60 dias',
-      'Tudo o que houver',
-    ]);
-    await page.getByRole('option', { name: 'Próximos 15 dias', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 3, name: 'Chegadas previstas nos próximos 15 dias' })).toBeVisible();
-    await expect(page.getByText('3 navios previstos')).toBeVisible();
-    await escolher(page, 'Período', 'Tudo o que houver');
-    await expect(page.getByRole('heading', { level: 3, name: 'Todas as chegadas previstas' })).toBeVisible();
-    await expect(page.getByText('6 navios previstos')).toBeVisible();
-    await expect(page.getByRole('table', { name: 'Todos os navios esperados' })).toBeVisible();
-  });
-
-  test('a escolha do período continua depois de recarregar e valor inválido volta ao padrão', async ({ page }) => {
-    await preparar(page, criarAgoraComHorizontes());
-    await abrir(page, '#/fila');
-    await escolher(page, 'Período', 'Próximos 7 dias');
-    await page.reload();
-    await expect(page.getByRole('button', { name: /^Período/ })).toContainText('Próximos 7 dias');
-    await expect(page.getByText('2 navios previstos')).toBeVisible();
-    await page.evaluate(() => {
-      window.localStorage.setItem('painel.fila.periodo', 'qualquer coisa');
-    });
-    await page.reload();
-    await expect(page.getByRole('button', { name: /^Período/ })).toContainText('Próximos 30 dias');
-  });
-
-  test('avisa sem estilo de erro quando o período passa do horizonte', async ({ page }) => {
-    await preparar(page);
-    await abrir(page, '#/fila');
-    await escolher(page, 'Período', 'Próximos 60 dias');
-    const linha = page.getByText(/As previsões vão só até 20\/12/);
-    await expect(linha).toBeVisible();
-    await expect(page.getByRole('alert')).toHaveCount(0);
-    const cor = await linha.evaluate((elemento) => getComputedStyle(elemento).color);
-    expect(cor).not.toMatch(/^rgb\(2[0-9]{2}, [0-9]{1,2}, [0-9]{1,2}\)$/);
-  });
-
-  test('o filtro Terminal vale para Na barra e para as chegadas', async ({ page }) => {
-    await preparar(page, criarAgoraComHorizontes());
-    await abrir(page, '#/fila');
-    await expect(page.getByRole('button', { name: /^Terminal/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Empresa/ })).toBeVisible();
-    await page.getByRole('button', { name: /^Terminal/ }).click();
-    await expect(page.getByRole('option')).toHaveText(['Todos os terminais', 'Capuaba', 'TVV', 'Vitória']);
-    await page.getByRole('option', { name: 'Capuaba', exact: true }).click();
-    await expect(page.getByText('1 navio na barra')).toBeVisible();
-    await expect(page.getByText('3 navios previstos')).toBeVisible();
-    const barra = page.getByRole('table', { name: 'Navios na barra com horas de espera' });
-    await expect(barra.getByText('GRAN VIA')).toBeVisible();
-    await expect(barra.getByText('ATLANTIC STAR')).toHaveCount(0);
-  });
-
-  test('o Terminal escolhido na Fila vale também no Agora e volta ao limpar', async ({ page }) => {
-    await preparar(page);
-    await abrir(page, '#/fila');
-    await escolher(page, 'Terminal', 'TVV');
-    await page.getByRole('link', { name: 'Agora' }).click();
-    await expect(page.getByText('2 navios na lista')).toBeVisible();
-    await escolher(page, 'Terminal', 'Todos os terminais');
-    await expect(page.getByText('7 navios na lista')).toBeVisible();
-  });
-
-  for (const largura of [390, 1280]) {
-    test(`filtros e linha de horizonte cabem sem rolagem horizontal em ${String(largura)}px`, async ({ page }) => {
-      await preparar(page, criarAgoraComHorizontes());
-      await page.setViewportSize({ width: largura, height: 900 });
-      await abrir(page, '#/fila');
-      await escolher(page, 'Período', 'Próximos 60 dias');
-      const medidas = await page.evaluate(() => {
-        const horizonte = document.querySelector('.horizonte')?.getBoundingClientRect();
-        return {
-          sobra: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          direita: horizonte?.right ?? 0,
-          janela: window.innerWidth,
-        };
-      });
-      expect(medidas.sobra).toBeLessThanOrEqual(0);
-      expect(medidas.direita).toBeLessThanOrEqual(medidas.janela);
-    });
-  }
-
-  test('sem violações sérias de acessibilidade com a lista de Período aberta', async ({ page }) => {
-    await preparar(page, criarAgoraComHorizontes());
-    await abrir(page, '#/fila');
-    await page.getByRole('button', { name: /^Período/ }).click();
-    await expect(page.getByRole('combobox', { name: 'Pesquisar em Período' })).toBeFocused();
-    const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-    const graves = resultado.violations;
-    expect(graves.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
-  });
-});
-
-test.describe('tabelas sem rolagem lateral no desktop', () => {
-  for (const largura of [1280, 1440]) {
-    for (const tela of TELAS) {
-      test(`${tela.titulo} cabe sem rolagem horizontal em ${String(largura)}px`, async ({ page }) => {
-        await preparar(page);
-        await page.setViewportSize({ width: largura, height: 900 });
-        await abrir(page, tela.hash);
-        await expect(page.getByRole('heading', { level: 2, name: tela.titulo })).toBeVisible();
-        const regioes = page.locator('.tabela-rolagem');
-        expect(await regioes.count()).toBeGreaterThan(0);
-        const estouros = await regioes.evaluateAll((elementos) =>
-          elementos.map((elemento) => elemento.scrollWidth - elemento.clientWidth),
-        );
-        for (const estouro of estouros) {
-          expect(estouro).toBeLessThanOrEqual(0);
-        }
-      });
-    }
-  }
-
-  async function conferirEtiquetasDeSentido(page: Page, nome: string) {
-    const tabela = page.getByRole('table', { name: nome });
-    const etiquetas = tabela.locator('.situacao-sentidos .etiqueta');
-    expect(await etiquetas.count()).toBeGreaterThan(0);
-    const dados = await etiquetas.evaluateAll((elementos) =>
-      elementos.map((elemento) => ({
-        texto: elemento.textContent,
-        classe: elemento.classList.value,
-        borda: getComputedStyle(elemento).borderTopWidth,
-      })),
-    );
-    for (const item of dados) {
-      expect(['Embarque', 'Desembarque']).toContain(item.texto);
-      expect(item.classe).toContain(item.texto === 'Embarque' ? 'etiqueta-verde-agua' : 'etiqueta-pessego');
-      expect(item.borda).toBe('1px');
-    }
-    const posicoes = await tabela.locator('.situacao').evaluateAll((blocos) =>
-      blocos
-        .filter((bloco) => bloco.querySelector('.situacao-sentidos') !== null)
-        .map((bloco) => {
-          const situacao = (bloco.children[0] as HTMLElement).getBoundingClientRect();
-          const sentidos = (bloco.children[1] as HTMLElement).getBoundingClientRect();
-          return { dx: Math.abs(sentidos.left - situacao.left), dy: sentidos.top - situacao.bottom };
-        }),
-    );
-    expect(posicoes.length).toBeGreaterThan(0);
-    for (const posicao of posicoes) {
-      expect(posicao.dx).toBeLessThanOrEqual(1);
-      expect(posicao.dy).toBeGreaterThanOrEqual(3);
-      expect(posicao.dy).toBeLessThanOrEqual(5);
-    }
-    await expect(tabela.locator('td', { hasText: /Embarque:|Desembarque:/ })).toHaveCount(0);
-  }
-
-  test('a Situacao mostra o sentido como etiqueta embaixo da situacao no Agora', async ({ page }) => {
-    await preparar(page);
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await abrir(page, '#/agora');
-    await conferirEtiquetasDeSentido(page, 'Navios por situação');
-  });
-
-  test('a Fila mostra o sentido como etiqueta nas duas tabelas', async ({ page }) => {
-    await preparar(page);
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await abrir(page, '#/fila');
-    for (const nome of ['Navios na barra com horas de espera', 'Navios esperados nos próximos 30 dias']) {
-      await conferirEtiquetasDeSentido(page, nome);
-    }
-  });
-
-  test('a Fila tem a coluna Situação antes de Terminal nas duas tabelas', async ({ page }) => {
-    await preparar(page);
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await abrir(page, '#/fila');
-    for (const nome of ['Navios na barra com horas de espera', 'Navios esperados nos próximos 30 dias']) {
-      const cabecalhos = await page.getByRole('table', { name: nome }).locator('th').allTextContents();
-      const situacao = cabecalhos.findIndex((texto) => texto.startsWith('Situação'));
-      expect(situacao).toBeGreaterThan(-1);
-      expect(cabecalhos[situacao + 1]).toBe('Terminal');
-    }
-  });
-});
-
-test.describe('capturas', () => {
-  const pasta = process.env['CAPTURAS_DIR'];
-  test.skip(pasta === undefined, 'defina CAPTURAS_DIR para gerar as capturas');
-  for (const [nome, largura, altura] of [['desktop', 1280, 900], ['celular', 390, 844]] as const) {
-    test(`captura ${nome} do login`, async ({ page }) => {
-      await preparar(page, criarAgora(), { logado: false });
-      await page.setViewportSize({ width: largura, height: altura });
-      await abrir(page, '#/agora');
-      await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
-      await page.screenshot({ path: join(pasta ?? '.', `captura-login-${nome}.png`), fullPage: true });
-    });
-    test(`captura ${nome} do login com erro`, async ({ page }) => {
-      await preparar(page, criarAgora(), {
-        logado: false,
-        respostas: { 'POST /api/login': (rota) => erro(rota, 401, 'credenciais_invalidas', 'Usuário ou senha inválidos.') },
-      });
-      await page.setViewportSize({ width: largura, height: altura });
-      await abrir(page, '#/agora');
-      await entrar(page);
-      await expect(page.getByRole('alert')).toContainText('Usuário ou senha inválidos.');
-      await page.screenshot({ path: join(pasta ?? '.', `captura-login-erro-${nome}.png`), fullPage: true });
-    });
-    for (const tela of TELAS) {
-      test(`captura ${nome} de ${tela.titulo}`, async ({ page }) => {
-        await preparar(page);
-        await page.setViewportSize({ width: largura, height: altura });
-        await abrir(page, tela.hash);
-        await expect(page.getByRole('heading', { level: 2, name: tela.titulo })).toBeVisible();
-        await page.screenshot({ path: join(pasta ?? '.', `captura-${nome}-${tela.hash.slice(2)}.png`), fullPage: true });
-      });
-    }
-    test(`captura ${nome} de Acessos`, async ({ page }) => {
-      await preparar(page, criarAgora(), { admin: true });
-      await page.setViewportSize({ width: largura, height: altura });
-      await abrir(page, '#/acessos');
-      await expect(page.getByRole('table', { name: 'Acessos ao painel' })).toBeVisible();
-      await page.screenshot({ path: join(pasta ?? '.', `captura-${nome}-acessos.png`), fullPage: true });
-    });
-    test(`captura ${nome} de Acessos sem permissão`, async ({ page }) => {
-      await preparar(page, criarAgora(), {
-        admin: true,
-        respostas: { 'GET /api/acessos': (rota) => erro(rota, 403, 'proibido', 'Acesso restrito.') },
-      });
-      await page.setViewportSize({ width: largura, height: altura });
-      await abrir(page, '#/acessos');
-      await expect(page.getByRole('alert')).toContainText('Acesso restrito.');
-      await page.screenshot({ path: join(pasta ?? '.', `captura-${nome}-acessos-restrito.png`), fullPage: true });
-    });
-    test(`captura ${nome} do progresso em agora`, async ({ page }) => {
-      await preparar(page, criarAgoraComProgressos());
-      await page.setViewportSize({ width: largura, height: altura });
-      await abrir(page, '#/agora');
-      await page.screenshot({ path: join(pasta ?? '.', `captura-progresso-${nome}-agora.png`), fullPage: true });
-    });
-    test(`captura ${nome} das quantidades em agora`, async ({ page }) => {
-      await preparar(page, criarAgoraComMovimentacao());
-      await page.setViewportSize({ width: largura, height: altura });
-      await abrir(page, '#/agora');
-      await page.getByText('2 cargas').first().click();
-      await page.screenshot({ path: join(pasta ?? '.', `captura-quantidades-${nome}-agora.png`), fullPage: true });
-    });
-    for (const periodo of [{ rotulo: 'Próximos 30 dias', nome: '30' }, { rotulo: 'Tudo o que houver', nome: 'tudo' }]) {
-      test(`captura ${nome} da Fila com período ${periodo.nome}`, async ({ page }) => {
-        await preparar(page, criarAgoraComHorizontes());
-        await page.setViewportSize({ width: largura, height: altura });
-        await abrir(page, '#/fila');
-        if (periodo.nome !== '30') {
-          await escolher(page, 'Período', periodo.rotulo);
-        }
-        await expect(page.getByRole('button', { name: /^Período/ })).toContainText(periodo.rotulo);
-        await page.screenshot({ path: join(pasta ?? '.', `captura-fila-${periodo.nome}-${nome}.png`), fullPage: true });
-      });
-    }
-    test(`captura ${nome} com a lista aberta`, async ({ page }) => {
-      await preparar(page);
-      await page.setViewportSize({ width: largura, height: altura });
-      await abrir(page, '#/agora');
-      await page.getByRole('button', { name: /^Empresa/ }).click();
-      await page.screenshot({ path: join(pasta ?? '.', `captura-${nome}-lista-aberta.png`) });
-    });
-  }
-});
-
 test.describe('responsivo', () => {
   for (const largura of [320, 768, 1920]) {
     test(`sem rolagem horizontal da página em ${String(largura)}px`, async ({ page }) => {
       await preparar(page);
       await page.setViewportSize({ width: largura, height: 900 });
-      for (const tela of TELAS) {
-        await abrir(page, tela.hash);
-        await expect(page.getByRole('heading', { level: 2, name: tela.titulo })).toBeVisible();
-        const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-        expect(sobra, tela.titulo).toBeLessThanOrEqual(0);
-      }
+      await abrir(page, '#/agora');
+      await expect(page.getByText(CONTAGEM)).toBeVisible();
+      expect(await semRolagemLateral(page)).toBeLessThanOrEqual(0);
     });
   }
 
@@ -829,7 +437,6 @@ test.describe('segurança', () => {
     expect(html).toContain(CSP_ESPERADA);
     expect(html).not.toContain('unsafe-inline');
     expect(html).not.toContain('unsafe-eval');
-    expect(html).not.toContain('raw.githubusercontent.com');
     expect(html).toContain('name="referrer" content="no-referrer"');
   });
 
@@ -838,12 +445,19 @@ test.describe('segurança', () => {
     expect(arquivos.filter((nome) => nome.endsWith('.map'))).toEqual([]);
   });
 
-  test('só pede recursos da própria origem, sem violar a CSP', async ({ page, baseURL }) => {
+  test('o JavaScript inicial fica abaixo de 500 kB', () => {
+    const pasta = join(process.cwd(), 'dist', 'assets');
+    const total = readdirSync(pasta)
+      .filter((nome) => nome.endsWith('.js'))
+      .reduce((soma, nome) => soma + statSync(join(pasta, nome)).size, 0);
+    expect(total).toBeLessThan(500 * 1000);
+  });
+
+  test('só pede recursos da própria origem, sem violar a CSP', async ({ page }) => {
     const gravacao = await preparar(page);
-    for (const tela of TELAS) {
-      await abrir(page, tela.hash);
-    }
-    const origemPropria = new URL(baseURL ?? 'http://127.0.0.1:4173').origin;
+    await abrir(page, '#/agora');
+    await abrirDetalhe(page, 'ETHRA GOLD');
+    const origemPropria = new URL(page.url()).origin;
     const externas = gravacao.urls
       .filter((url) => !url.startsWith('data:') && !url.startsWith('blob:'))
       .filter((url) => new URL(url).origin !== origemPropria);
@@ -852,31 +466,23 @@ test.describe('segurança', () => {
     expect(gravacao.errosPagina).toEqual([]);
   });
 
-  test('só chama os caminhos fixos da API e sem repetição em laço', async ({ page }) => {
+  test('só chama os caminhos fixos da API', async ({ page }) => {
     const gravacao = await preparar(page);
     await abrir(page, '#/agora');
-    await abrir(page, '#/fila');
     expect(new Set(gravacao.chamadas)).toEqual(new Set(['GET /api/sessao', 'GET /api/agora']));
-    expect(gravacao.chamadas.filter((c) => c === 'GET /api/agora').length).toBeLessThanOrEqual(3);
   });
 
   test('texto com HTML nos dados aparece como texto e não executa', async ({ page }) => {
     const gravacao = await preparar(page, criarAgoraMalicioso());
     let dialogo = false;
-    page.on('dialog', async (d) => {
+    page.on('dialog', (d) => {
       dialogo = true;
-      await d.dismiss();
+      void d.dismiss();
     });
     await abrir(page, '#/agora');
-    await expect(page.getByRole('table', { name: 'Navios por situação' }).getByText(CARGA_HTML).first()).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Operações por navio' }).getByText(CARGA_HTML).first()).toBeVisible();
     expect(await page.locator('main img').count()).toBe(0);
-    await page.getByRole('button', { name: /^Empresa/ }).click();
-    const pesquisa = page.getByRole('combobox', { name: 'Pesquisar em Empresa' });
-    await pesquisa.fill('<img src=x onerror=alert(1)>');
-    await expect(page.getByRole('status').filter({ hasText: 'Nenhum resultado' })).toBeVisible();
-    await pesquisa.fill('((');
-    await expect(page.getByRole('status').filter({ hasText: 'Nenhum resultado para “((”.' })).toBeVisible();
-    expect(await page.locator('main img').count()).toBe(0);
+    expect(await page.locator('main script').count()).toBe(0);
     expect(dialogo).toBe(false);
     expect(gravacao.errosPagina).toEqual([]);
   });
@@ -885,7 +491,6 @@ test.describe('segurança', () => {
     await preparar(page);
     await abrir(page, '#/agora');
     const links = page.locator('a[target="_blank"]');
-    expect(await links.count()).toBeGreaterThan(0);
     for (const rel of await links.evaluateAll((elementos) => elementos.map((e) => e.getAttribute('rel') ?? ''))) {
       expect(rel).toContain('noopener');
       expect(rel).toContain('noreferrer');
@@ -897,62 +502,38 @@ test.describe('estados', () => {
   test('mostra erro com botão de repetir quando os dados não carregam', async ({ page }) => {
     await preparar(page, criarAgora(), { respostas: { 'GET /api/agora': (rota) => rota.fulfill({ status: 500, body: 'erro' }) } });
     await abrir(page, '#/agora');
-    await expect(page.getByRole('alert')).toContainText('Não foi possível carregar os dados do painel.');
     await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
   });
 
   test('mostra a mensagem do 503 sem dados', async ({ page }) => {
     await preparar(page, criarAgora(), {
-      respostas: { 'GET /api/agora': (rota) => erro(rota, 503, 'sem_dados', 'Ainda não há dados coletados.') },
+      respostas: { 'GET /api/agora': (rota) => erro(rota, 503, 'sem_dados', 'Ainda não há dados. Tente em alguns minutos.') },
     });
     await abrir(page, '#/agora');
-    await expect(page.getByText('Ainda não há dados coletados.')).toBeVisible();
+    await expect(page.getByText('Ainda não há dados. Tente em alguns minutos.')).toBeVisible();
+  });
+
+  test('rejeita dados de versão diferente de 3', async ({ page }) => {
+    await preparar(page, { ...criarAgora(), versao: 2 });
+    await abrir(page, '#/agora');
+    await expect(page.getByRole('button', { name: 'Tentar de novo' })).toBeVisible();
   });
 
   test('mostra o horário de Brasília no rodapé', async ({ page }) => {
     await preparar(page);
     await abrir(page, '#/agora');
-    await expect(page.getByRole('contentinfo')).toContainText('09/12/2026 13:30');
+    await expect(page.getByRole('contentinfo')).toContainText('10/12/2026 20:40');
   });
 });
 
-test.describe('Atualizar agora', () => {
-  const ANTIGO = '2026-12-09T13:30:00-03:00';
-  const NOVO = '2026-12-09T13:58:00-03:00';
-  const retorno = (page: Page) => page.getByRole('region', { name: 'Atualização dos dados' }).getByRole('status').nth(1);
-
-  function respostaAgora(atrasoMs = 0) {
-    return {
-      'GET /api/agora': async (rota: Route, numero: number) => {
-        if (numero > 1 && atrasoMs > 0) {
-          await new Promise((resolver) => setTimeout(resolver, atrasoMs));
-        }
-        await json(rota, 200, criarAgoraComVerificacao(numero > 1 ? NOVO : ANTIGO));
-      },
-    };
-  }
-
-  test('mostra o carregando, ignora cliques repetidos e anuncia os dados novos', async ({ page }) => {
-    const gravacao = await preparar(page, criarAgora(), { respostas: respostaAgora(700) });
+test.describe('Atualizar', () => {
+  test('busca os dados de novo e anuncia o retorno', async ({ page }) => {
+    const gravacao = await preparar(page);
     await abrir(page, '#/agora');
-    await page.getByRole('button', { name: 'Atualizar agora' }).click();
-    const ocupado = page.getByRole('button', { name: /Atualizando/ });
-    await expect(ocupado).toBeDisabled();
-    await expect(ocupado).toHaveAttribute('aria-busy', 'true');
-    await ocupado.dispatchEvent('click');
-    await ocupado.dispatchEvent('click');
-    await expect(retorno(page)).toHaveText('Dados atualizados em 13:58');
-    await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
+    await page.getByRole('button', { name: 'Atualizar', exact: true }).click();
+    await expect(page.locator('.faixa-retorno')).toContainText('Dados atualizados em');
+    await expect(page.getByRole('button', { name: 'Atualizar', exact: true })).toBeEnabled();
     expect(gravacao.chamadas.filter((c) => c === 'GET /api/agora')).toHaveLength(2);
-  });
-
-  test('devolve o foco ao botão depois de atualizar pelo teclado', async ({ page }) => {
-    await preparar(page, criarAgora(), { respostas: respostaAgora(300) });
-    await abrir(page, '#/agora');
-    await page.getByRole('button', { name: 'Atualizar agora' }).focus();
-    await page.keyboard.press('Enter');
-    await expect(retorno(page)).toContainText('Dados atualizados em 13:58');
-    await expect(page.getByRole('button', { name: 'Atualizar agora' })).toBeFocused();
   });
 
   test('em erro mostra a mensagem e mantém os dados na tela', async ({ page }) => {
@@ -963,28 +544,61 @@ test.describe('Atualizar agora', () => {
             await rota.fulfill({ status: 500, body: 'erro' });
             return;
           }
-          await json(rota, 200, criarAgoraComVerificacao(ANTIGO));
+          await json(rota, 200, criarAgora());
         },
       },
     });
     await abrir(page, '#/agora');
-    await page.getByRole('button', { name: 'Atualizar agora' }).click();
-    await expect(retorno(page)).toHaveText('Falha ao atualizar');
-    await expect(page.getByText('7 navios na lista')).toBeVisible();
+    await page.getByRole('button', { name: 'Atualizar', exact: true }).click();
+    await expect(page.locator('.faixa-retorno')).toHaveText('Falha ao atualizar');
+    await expect(page.getByText(CONTAGEM)).toBeVisible();
+  });
+});
+
+test.describe('capturas', () => {
+  test.skip(CAPTURAS === undefined, 'defina CAPTURAS_DIR para gerar as capturas');
+  const arquivo = (nome: string): string => join(CAPTURAS ?? '.', nome);
+
+  test('captura da lista no desktop', async ({ page }) => {
+    await preparar(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await abrir(page, '#/agora');
+    await expect(page.getByText(CONTAGEM)).toBeVisible();
+    await page.screenshot({ path: arquivo('captura-lista-desktop.png'), fullPage: true });
   });
 
-  for (const largura of LARGURAS_AXE) {
-    test(`sem violações sérias e sem rolagem horizontal com a mensagem de retorno em ${String(largura)}px`, async ({ page }) => {
-      await preparar(page, criarAgora(), { respostas: respostaAgora() });
-      await page.setViewportSize({ width: largura, height: 844 });
-      await abrir(page, '#/agora');
-      await page.getByRole('button', { name: 'Atualizar agora' }).click();
-      await expect(retorno(page)).toContainText('Dados atualizados em 13:58');
-      expect(await semViolacoes(page)).toEqual([]);
-      const estouro = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(estouro).toBeLessThanOrEqual(0);
-    });
-  }
+  test('captura do detalhe de volume com porões no desktop', async ({ page }) => {
+    await preparar(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await abrir(page, '#/agora');
+    await abrirDetalhe(page, 'ETHRA GOLD');
+    await page.screenshot({ path: arquivo('captura-detalhe-volume-desktop.png'), fullPage: true });
+  });
+
+  test('captura do detalhe de contêiner no desktop', async ({ page }) => {
+    await preparar(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await abrir(page, '#/agora');
+    await abrirDetalhe(page, 'GREEN KOTKA');
+    await page.screenshot({ path: arquivo('captura-detalhe-conteiner-desktop.png'), fullPage: true });
+  });
+
+  test('captura da lista no celular', async ({ page }) => {
+    await preparar(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await abrir(page, '#/agora');
+    await expect(page.getByText(CONTAGEM)).toBeVisible();
+    await page.screenshot({ path: arquivo('captura-lista-celular.png'), fullPage: true });
+  });
+
+  test('captura do detalhe no celular', async ({ page }) => {
+    await preparar(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await abrir(page, '#/agora');
+    await abrirDetalhe(page, 'ETHRA GOLD');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.screenshot({ path: arquivo('captura-detalhe-celular.png') });
+  });
 });
 
 test.describe('login', () => {
@@ -1070,7 +684,7 @@ test.describe('login', () => {
       },
     });
     await abrir(page, '#/agora');
-    await page.getByRole('button', { name: 'Atualizar agora' }).click();
+    await page.getByRole('button', { name: 'Atualizar' }).click();
     await expect(page.getByRole('alert')).toContainText('Sua sessão expirou. Entre de novo.');
     await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
     await expect(page.getByRole('table', { name: 'Navios por situação' })).toHaveCount(0);

@@ -62,7 +62,7 @@ describe('verificação da sessão ao abrir', () => {
   it('mostra o painel direto quando a sessão é válida', async () => {
     instalar(rotasApi());
     render(<App />);
-    expect(await screen.findByText('7 navios na lista')).toBeInTheDocument();
+    expect(await screen.findByText('5 navios · 6 operações')).toBeInTheDocument();
     expect(screen.getByText(USUARIO_FICTICIO)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
   });
@@ -95,7 +95,7 @@ describe('entrar', () => {
     render(<App />);
     await screen.findByRole('form', { name: 'Entrar' });
     await entrar(userEvent.setup());
-    expect(await screen.findByText('7 navios na lista')).toBeInTheDocument();
+    expect(await screen.findByText('5 navios · 6 operações')).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveFocus();
     const login = simulado.mock.calls.find(([entrada]) => caminhoDaEntrada(entrada) === '/api/login');
     expect(login?.[0]).toBe('/api/login');
@@ -167,19 +167,19 @@ describe('sessão expirada e sair', () => {
       'GET /api/agora': () => (expirou ? erroApi(401, 'nao_autenticado', 'Sessão inválida.') : resposta(criarAgora())),
     });
     render(<App />);
-    await screen.findByText('7 navios na lista');
+    await screen.findByText('5 navios · 6 operações');
     expirou = true;
-    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Atualizar agora' }));
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Atualizar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Sua sessão expirou. Entre de novo.');
     expect(screen.getByRole('form', { name: 'Entrar' })).toBeInTheDocument();
-    expect(screen.queryByText('7 navios na lista')).toBeNull();
+    expect(screen.queryByText('5 navios · 6 operações')).toBeNull();
     expect(chamadasA(simulado, 'GET', '/api/agora')).toBe(2);
   });
 
   it('Sair volta ao login sem aviso, chama o logout e não deixa dados na tela', async () => {
     const simulado = instalar(rotasApi());
     render(<App />);
-    await screen.findByText('7 navios na lista');
+    await screen.findByText('5 navios · 6 operações');
     await userEvent.setup().click(screen.getByRole('button', { name: 'Sair' }));
     expect(await screen.findByRole('form', { name: 'Entrar' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
@@ -206,9 +206,9 @@ describe('sessão expirada e sair', () => {
       },
     });
     render(<App />);
-    await screen.findByText('7 navios na lista');
+    await screen.findByText('5 navios · 6 operações');
     const usuario = userEvent.setup();
-    await usuario.click(screen.getByRole('button', { name: 'Atualizar agora' }));
+    await usuario.click(screen.getByRole('button', { name: 'Atualizar' }));
     await usuario.click(screen.getByRole('button', { name: 'Sair' }));
     await screen.findByRole('form', { name: 'Entrar' });
     await act(async () => {
@@ -248,9 +248,9 @@ describe('aba Acessos e perfil', () => {
   it('administrador vê a aba Acessos e a tabela com os registros', async () => {
     const simulado = instalar(rotasApi({ admin: true }));
     render(<App />);
-    await screen.findByText('7 navios na lista');
+    await screen.findByText('5 navios · 6 operações');
     const abas = within(screen.getByRole('navigation', { name: 'Telas' })).getAllByRole('link');
-    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora', 'Fila', 'Acessos']);
+    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora', 'Acessos']);
     act(() => {
       window.location.hash = '#/acessos';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -266,7 +266,7 @@ describe('aba Acessos e perfil', () => {
     window.location.hash = '#/acessos';
     const simulado = instalar(rotasApi({ admin: false }));
     render(<App />);
-    await screen.findByText('7 navios na lista');
+    await screen.findByText('5 navios · 6 operações');
     expect(screen.queryByRole('link', { name: 'Acessos' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Agora' })).toBeInTheDocument();
     expect(chamadasA(simulado, 'GET', '/api/acessos')).toBe(0);
@@ -343,7 +343,7 @@ describe('aba Acessos e perfil', () => {
     await screen.findByRole('form', { name: 'Entrar' });
     admin = false;
     await entrar(usuario);
-    await screen.findByText('7 navios na lista');
+    await screen.findByText('5 navios · 6 operações');
     expect(screen.queryByRole('link', { name: 'Acessos' })).toBeNull();
     expect(screen.queryByRole('table', { name: 'Acessos ao painel' })).toBeNull();
     expect(screen.queryByText('192.0.2.10')).toBeNull();

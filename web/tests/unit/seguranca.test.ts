@@ -12,7 +12,6 @@ function listar(pasta: string): string[] {
   });
 }
 
-const PREFERENCIAS = join(RAIZ_WEB, 'src', 'dados', 'preferencias.ts');
 const fontes = listar(join(RAIZ_WEB, 'src')).filter((caminho) => /\.(ts|tsx)$/.test(caminho));
 
 describe('código-fonte', () => {
@@ -36,21 +35,27 @@ describe('código-fonte', () => {
     ['XMLHttpRequest', /XMLHttpRequest/],
     ['WebSocket', /\bWebSocket\b/],
     ['sendBeacon', /sendBeacon/],
-  ])('não usa %s', (nome, padrao) => {
+  ])('não usa %s', (_nome, padrao) => {
     const achados = fontes.filter((caminho) => padrao.test(readFileSync(caminho, 'utf8')));
-    expect(achados).toEqual(nome === 'localStorage' ? [PREFERENCIAS] : []);
+    expect(achados).toEqual([]);
   });
 
-  it('guarda no localStorage só o período da Fila, com valor validado contra a lista', () => {
-    const texto = readFileSync(PREFERENCIAS, 'utf8');
-    expect(texto.match(/localStorage\.(get|set|remove)Item\(/g)).toHaveLength(2);
-    expect(texto).toContain("'painel.fila.periodo'");
-    expect(texto).toContain('periodoFilaValido(');
+  it('não cita Vports, fila nem movimentacao no código do painel', () => {
+    for (const caminho of fontes) {
+      expect(readFileSync(caminho, 'utf8')).not.toMatch(/vports|fila|movimentacao/i);
+    }
+  });
+
+  it('não monta href nem src a partir dos dados da API', () => {
+    for (const caminho of fontes) {
+      const texto = readFileSync(caminho, 'utf8');
+      expect(texto).not.toMatch(/href=\{(?!URL_REPOSITORIO\}|`#\/\$\{item\.id\}`)/);
+      expect(texto).not.toMatch(/\bsrc=\{/);
+    }
   });
 
   it('não carrega recursos de terceiros fixos no código além dos links do rodapé', () => {
     const permitidos = new Set([
-      'https://vports.com.br',
       'https://github.com/NeyLeal/porto-vitoria-dashboard',
     ]);
     const urls = fontes.flatMap((caminho) => readFileSync(caminho, 'utf8').match(/https?:\/\/[^\s'"`)]+/g) ?? []);

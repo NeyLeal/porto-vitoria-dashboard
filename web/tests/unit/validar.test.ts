@@ -14,116 +14,99 @@ function falhaCom(funcao: () => unknown, tipo: string): void {
   throw new Error('Era esperado um erro.');
 }
 
+type Registro = Record<string, unknown>;
+
+function comOperacao(ajuste: (operacao: Registro) => void): Registro {
+  const agora = criarAgora();
+  ajuste((agora['operacoes'] as Registro[])[0] as Registro);
+  return agora;
+}
+
 describe('validarAgora', () => {
-  it('lê o arquivo de exemplo do contrato', () => {
+  it('lê o exemplo do contrato v3', () => {
     const agora = validarAgora(criarAgora());
-    expect(agora.navios).toHaveLength(7);
-    expect(agora.bercos).toHaveLength(4);
-    expect(agora.resumo.atracados).toBe(2);
-    expect(agora.fontes.get('atracados')).toBe('ok');
-    expect(agora.coletado_em).toBe('2026-12-09T13:30:00-03:00');
+    expect(agora.operacoes).toHaveLength(6);
+    expect(agora.fonte).toBe('ok');
+    expect(agora.resumo).toEqual({ em_operacao: 4, aguardando: 1, encerradas: 1 });
+    const primeira = agora.operacoes[0];
+    expect(primeira?.navio).toBe('ETHRA GOLD');
+    expect(primeira?.realizado).toEqual({ unidades: 4278, kg: 9500545 });
+    expect(primeira?.saldo.kg).toBe(104483);
+    expect(primeira?.poroes[0]?.porto_destino).toBe('HOUSTON');
+    expect(primeira?.producao[1]?.unidades).toBeNull();
   });
 
-  it('rejeita versão diferente de 2 com mensagem clara', () => {
-    falhaCom(() => validarAgora({ ...criarAgora(), versao: 1 }), 'versao');
-    falhaCom(() => validarAgora({ ...criarAgora(), versao: 3 }), 'versao');
-    falhaCom(() => validarAgora({ ...criarAgora(), versao: undefined }), 'versao');
+  it.each([1, 2, 4, '3', null, undefined])('rejeita versão %s', (versao) => {
+    falhaCom(() => validarAgora({ ...criarAgora(), versao }), 'versao');
   });
 
   it('rejeita JSON fora do esquema mínimo', () => {
     falhaCom(() => validarAgora(null), 'esquema');
     falhaCom(() => validarAgora([]), 'esquema');
-    falhaCom(() => validarAgora({ versao: 2 }), 'esquema');
-    falhaCom(() => validarAgora({ ...criarAgora(), navios: 'x' }), 'esquema');
+    falhaCom(() => validarAgora({ versao: 3 }), 'esquema');
+    falhaCom(() => validarAgora({ ...criarAgora(), operacoes: 'x' }), 'esquema');
     falhaCom(() => validarAgora({ ...criarAgora(), resumo: null }), 'esquema');
+    falhaCom(() => validarAgora({ ...criarAgora(), lido_em: 'ontem' }), 'esquema');
+  });
+
+  it.each([
+    ['tipo', { tipo: 'navio' }],
+    ['situação', { situacao: 'atracado' }],
+    ['previsto não numérico', { previsto: { unidades: 'NaN', kg: 1 } }],
+    ['realizado infinito', { realizado: { unidades: Infinity, kg: 1 } }],
+    ['realizado negativo', { realizado: { unidades: -1, kg: 1 } }],
+    ['progresso negativo', { progresso_pct: -1 }],
+    ['progresso nulo', { progresso_pct: null }],
+    ['viagem ausente', { viagem: undefined }],
+    ['navio vazio', { navio: '  ' }],
+    ['porões fora de lista', { poroes: 'x' }],
+    ['produção fora de lista', { producao: {} }],
+    ['porão com número negativo', { poroes: [{ porao: '1', planejado_kg: -1, conferido_kg: 0, saldo_kg: 0 }] }],
+    ['produção com data inválida', { producao: [{ data: 'ontem', periodo: '13h', porao: '1', unidades: 1, kg: 1 }] }],
+    ['produção com turno inválido', { producao: [{ data: '2026-12-10', periodo: 'tarde', porao: '1', unidades: 1, kg: 1 }] }],
+    ['produção com kg negativo', { producao: [{ data: '2026-12-10', periodo: '13h', porao: '1', unidades: 1, kg: -3 }] }],
+    ['detalhe_lido_em inválido', { detalhe_lido_em: 'x' }],
+  ])('rejeita operação com %s', (_nome, ajuste) => {
+    const bruto = comOperacao((operacao) => {
+      Object.assign(operacao, ajuste);
+    });
+    falhaCom(() => validarAgora(bruto), 'esquema');
+  });
+
+  it('rejeita fonte desconhecida e aceita as quatro conhecidas', () => {
+    falhaCom(() => validarAgora({ ...criarAgora(), fonte: 'hackeada' }), 'esquema');
+    for (const fonte of ['ok', 'falhou', 'layout_mudou', 'sem_credencial']) {
+      expect(validarAgora({ ...criarAgora(), fonte }).fonte).toBe(fonte);
+    }
   });
 
   it('rejeita listas acima do limite sem travar', () => {
-    const navios = Array.from({ length: 100000 }, () => ({ situacao: 'atracado' }));
-    falhaCom(() => validarAgora({ ...criarAgora(), navios }), 'limite');
-    const bercos = Array.from({ length: 501 }, () => ({}));
-    falhaCom(() => validarAgora({ ...criarAgora(), bercos }), 'limite');
+    const operacoes = Array.from({ length: 100000 }, () => ({}));
+    falhaCom(() => validarAgora({ ...criarAgora(), operacoes }), 'limite');
+    falhaCom(() => validarAgora(comOperacao((o) => (o['poroes'] = Array.from({ length: 201 }, () => ({}))))), 'limite');
+    falhaCom(() => validarAgora(comOperacao((o) => (o['producao'] = Array.from({ length: 2001 }, () => ({}))))), 'limite');
   });
 
-  it('limita progresso a 0-100 e descarta números e datas inválidos', () => {
-    const agora = criarAgora();
-    const navios = agora['navios'] as Record<string, unknown>[];
-    Object.assign(navios[0] as object, { progresso_pct: -5, eta: 'ontem', comprimento_m: 'NaN' });
-    Object.assign(navios[1] as object, { progresso_pct: 250, atracou_em: '2026-13-45T99:00:00-03:00' });
-    Object.assign(navios[2] as object, { progresso_pct: 'NaN' });
-    const lido = validarAgora(agora);
-    expect(lido.navios[0]?.progresso_pct).toBe(0);
-    expect(lido.navios[0]?.eta).toBeNull();
-    expect(lido.navios[0]?.comprimento_m).toBeNull();
-    expect(lido.navios[1]?.progresso_pct).toBe(100);
-    expect(lido.navios[1]?.atracou_em).toBeNull();
-    expect(lido.navios[2]?.progresso_pct).toBeNull();
+  it('rejeita texto acima do limite', () => {
+    falhaCom(() => validarAgora(comOperacao((o) => (o['operador'] = 'A'.repeat(500)))), 'limite');
+    falhaCom(() => validarAgora(comOperacao((o) => (o['navio'] = 'A'.repeat(121)))), 'limite');
+    falhaCom(() => validarAgora(comOperacao((o) => (o['produto'] = 'A'.repeat(121)))), 'limite');
   });
 
-  it('descarta navios com situação desconhecida e eventos com datas invertidas', () => {
+  it('aceita saldo negativo, produto nulo e verificado_em ausente', () => {
     const agora = criarAgora();
-    (agora['navios'] as unknown[]).push({ situacao: 'voando' }, 'texto', null);
-    (agora['agenda_bercos'] as unknown[]).push({
-      berco: '101',
-      inicio: '2026-12-10T10:00:00-03:00',
-      fim: '2026-12-10T09:00:00-03:00',
-      tipo: 'atracacao',
-      descricao: 'x',
-    });
+    delete agora['verificado_em'];
     const lido = validarAgora(agora);
-    expect(lido.navios).toHaveLength(7);
-    expect(lido.agenda_bercos).toHaveLength(3);
+    expect(lido.verificado_em).toBeNull();
+    expect(lido.operacoes[0]?.poroes[1]?.saldo_kg).toBeLessThan(0);
+    expect(lido.operacoes[3]?.produto).toBeNull();
+    expect(lido.operacoes[3]?.detalhe_lido_em).toBeNull();
   });
 
   it('mantém texto com HTML como texto literal', () => {
     const lido = validarAgora(criarAgoraMalicioso());
-    expect(lido.navios[0]?.navio).toBe(CARGA_HTML);
-    expect(lido.navios[0]?.cargas[0]?.mercadoria).toBe(CARGA_HTML);
-  });
-
-  it('marca fonte com valor desconhecido como falha', () => {
-    const lido = validarAgora({ ...criarAgora(), fontes: { atracados: 'ok', barra: 'quebrada', lineup: 'layout_mudou', sce: 'sem_credencial' } });
-    expect(lido.fontes.get('sce')).toBe('sem_credencial');
-    expect(lido.fontes.get('barra')).toBe('falhou');
-    expect(lido.fontes.get('lineup')).toBe('layout_mudou');
-  });
-});
-
-describe('conferências do SCE em validarAgora', () => {
-  function agoraComConferencia(conferencia: unknown): ReturnType<typeof validarAgora> {
-    const agora = criarAgora();
-    (agora['navios'] as Record<string, unknown>[])[0]!['conferencias'] = [conferencia];
-    return validarAgora(agora);
-  }
-
-  it('lê a conferência e limita porões e produção', () => {
-    const lido = agoraComConferencia({
-      viagem: '2026/1',
-      tipo: 'volume',
-      encerrada: false,
-      lido_em: '2026-12-09T13:00:00-03:00',
-      previsto: { unidades: null, kg: 1000 },
-      realizado: { unidades: null, kg: 400 },
-      saldo: { unidades: null, kg: 600 },
-      progresso_pct: 40,
-      poroes: new Array(300).fill({ porao: '1', carga: 'CARGA' }) as unknown[],
-      producao: new Array(2500).fill({ data: '2026-12-09', porao: '1', kg: 1 }) as unknown[],
-    });
-    const conferencia = lido.navios[0]?.conferencias[0];
-    expect(conferencia?.progresso_pct).toBe(40);
-    expect(conferencia?.poroes).toHaveLength(200);
-    expect(conferencia?.producao).toHaveLength(2000);
-  });
-
-  it('descarta conferência de tipo desconhecido e mantém lista vazia por padrão', () => {
-    expect(agoraComConferencia({ tipo: 'outro' }).navios[0]?.conferencias).toEqual([]);
-    expect(validarAgora(criarAgora()).navios[1]?.conferencias).toEqual([]);
-  });
-
-  it('limita o número de conferências por navio', () => {
-    const agora = criarAgora();
-    (agora['navios'] as Record<string, unknown>[])[0]!['conferencias'] = new Array(30).fill({ tipo: 'volume' }) as unknown[];
-    expect(validarAgora(agora).navios[0]?.conferencias).toHaveLength(20);
+    expect(lido.operacoes[0]?.navio).toBe(CARGA_HTML);
+    expect(lido.operacoes[0]?.operador).toBe('<script>alert(2)</script>');
   });
 });
 

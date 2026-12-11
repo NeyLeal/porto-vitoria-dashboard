@@ -1,271 +1,187 @@
-export const AGORA_ISO = '2026-12-09T14:00:00-03:00';
+export const AGORA_ISO = '2026-12-10T20:45:00-03:00';
 export const AGORA_MS = Date.parse(AGORA_ISO);
+export const LIDO_EM_ISO = '2026-12-10T20:40:12-03:00';
+export const VERIFICADO_ISO = '2026-12-10T20:42:00-03:00';
+export const DETALHE_LIDO_ISO = '2026-12-10T20:38:00-03:00';
 
-interface CargaExemplo {
-  operacao: string;
-  mercadoria: string;
-  quantidade: number;
-  unidade: string;
-  embalagem: string;
-}
+type Registro = Record<string, unknown>;
 
-function carga(operacao: string, mercadoria: string, quantidade: number): CargaExemplo {
-  return { operacao, mercadoria, quantidade, unidade: 't', embalagem: 'Outras' };
-}
-
-function navio(campos: Record<string, unknown>): Record<string, unknown> {
+export function operacao(campos: Registro): Registro {
   return {
-    duv: null,
-    situacao: 'atracado',
-    atracacao: null,
-    navio: null,
-    bandeira: 'Brasil',
-    comprimento_m: 146,
-    calado_chegada: '5/5',
-    calado_saida: '5/5',
-    agencia: 'AGENCIA EXEMPLO',
-    operador: 'OPERADOR EXEMPLO',
-    cais: 'Vitoria',
-    berco: null,
-    terminal: 'Vitória',
-    eta: null,
-    chegada_barra: null,
-    atracou_em: null,
-    saida_prevista: null,
-    progresso_pct: null,
-    cargas: [],
-    conferencias: [],
+    viagem: '9000',
+    navio: 'NAVIO EXEMPLO',
+    nome_sce: 'NAVIO EXEMPLO',
+    tipo: 'volume',
+    produto: 'FIO MAQUINA',
+    operador: 'MULTILIFT',
+    berco: '202',
+    terminal: 'Capuaba',
+    inicio: '2026-12-08',
+    situacao: 'em_operacao',
+    encerrada: false,
+    detalhe_lido_em: DETALHE_LIDO_ISO,
+    ultima_requisicao: '10/12/2026 - 01h',
+    previsto: { unidades: 100, kg: 200000 },
+    realizado: { unidades: 50, kg: 100000 },
+    saldo: { unidades: 50, kg: 100000 },
+    progresso_pct: 50,
+    poroes: [],
+    producao: [],
     ...campos,
   };
 }
 
-export function criarAgora(): Record<string, unknown> {
-  return {
-    versao: 2,
-    coletado_em: '2026-12-09T13:30:00-03:00',
-    fonte_atualizada_em: '2026-12-09T13:11:01-03:00',
-    resumo: {
-      atracados: 2,
-      na_barra: 2,
-      esperados: 3,
-      bercos_disponiveis: 1,
-      bercos_manutencao: 1,
-      bercos_indisponiveis: 0,
-    },
-    navios: [
-      navio({
-        duv: '1001',
-        situacao: 'atracado',
-        navio: 'SAPURA TOPAZIO',
-        berco: '103',
-        terminal: 'Vitória',
-        atracou_em: '2026-12-08T19:35:00-03:00',
-        saida_prevista: '2026-12-11T17:00:00-03:00',
-        progresso_pct: 40,
-        cargas: [carga('desembarque', 'Carga Geral Offshore', 2000)],
-      }),
-      navio({
-        duv: '1002',
-        situacao: 'atracado',
-        navio: 'MACAE',
-        agencia: 'MSC DO BRASIL LTDA',
-        operador: 'MULTILIFT OPERADOR PORTUÁRIO LTDA',
-        berco: '102',
-        terminal: 'TVV',
-        atracou_em: '2026-12-09T07:00:00-03:00',
-        saida_prevista: '2026-12-10T05:00:00-03:00',
-        progresso_pct: 10,
-        cargas: [carga('embarque', 'Celulose', 15400)],
-      }),
-      navio({
-        duv: '1003',
-        situacao: 'na_barra',
-        navio: 'GRAN VIA',
-        terminal: 'Capuaba',
-        chegada_barra: '2026-12-09T08:00:00-03:00',
-        cargas: [carga('desembarque', 'Fertilizante', 30000)],
-      }),
-      navio({
-        duv: '1004',
-        situacao: 'na_barra',
-        navio: 'ATLANTIC STAR',
-        operador: 'MULTILIFT LOGÍSTICA LTDA',
-        terminal: 'TVV',
-        chegada_barra: '2026-12-08T14:00:00-03:00',
-        cargas: [carga('embarque', 'Celulose', 20000)],
-      }),
-      navio({
-        duv: '1005',
-        situacao: 'esperado',
-        navio: 'ARTEMIS',
-        terminal: 'Vitória',
-        eta: '2026-12-10T06:00:00-03:00',
-        cargas: [carga('desembarque', 'Carga Geral Offshore', 1500)],
-      }),
-      navio({
-        duv: '1006',
-        situacao: 'esperado',
-        navio: 'NORDIC',
-        terminal: 'Capuaba',
-        eta: '2026-12-14T10:00:00-03:00',
-        cargas: [carga('embarque', 'Café', 800)],
-      }),
-      navio({
-        duv: '1007',
-        situacao: 'esperado',
-        navio: 'TARDIO',
-        terminal: 'Capuaba',
-        eta: '2026-12-20T10:00:00-03:00',
-        cargas: [carga('embarque', 'Café', 500)],
-      }),
-    ],
-    bercos: [
-      { codigo: '101', nome: '101 - Vitória', porto: '1', terminal: 'Vitória', status: 'disponivel', navio: null, atracacao: null, carga_sentido: null, inicio: null, fim: null, motivo: null, observacao: null, x: null, y: null },
-      { codigo: '102', nome: '102 - TVV', porto: '1', terminal: 'TVV', status: 'atracado', navio: 'MACAE', atracacao: '2165-0/2026', carga_sentido: null, inicio: '2026-12-09T07:00:00-03:00', fim: null, motivo: null, observacao: null, x: null, y: null },
-      { codigo: '103', nome: '103 - Vitória', porto: '1', terminal: 'Vitória', status: 'atracado', navio: 'SAPURA TOPAZIO', atracacao: '2164-0/2026', carga_sentido: null, inicio: '2026-12-08T19:35:00-03:00', fim: null, motivo: null, observacao: null, x: null, y: null },
-      { codigo: '104', nome: '104 - Capuaba', porto: '2', terminal: 'Capuaba', status: 'manutencao', navio: null, atracacao: null, carga_sentido: null, inicio: null, fim: null, motivo: 'Dragagem', observacao: null, x: null, y: null },
-    ],
-    agenda_bercos: [
-      { berco: '102', inicio: '2026-12-09T07:00:00-03:00', fim: '2026-12-10T05:00:00-03:00', tipo: 'atracacao', descricao: 'MACAE' },
-      { berco: '104', inicio: '2026-12-09T08:00:00-03:00', fim: '2026-12-11T08:00:00-03:00', tipo: 'manutencao', descricao: 'Dragagem' },
-      { berco: '101', inicio: '2026-12-10T06:00:00-03:00', fim: '2026-12-12T06:00:00-03:00', tipo: 'atracacao', descricao: 'ARTEMIS' },
-    ],
-    fontes: { atracados: 'ok', barra: 'ok', esperados: 'ok', lineup: 'ok', bercos_agora: 'ok', bercos_agenda: 'ok', sce: 'ok' },
-  };
-}
-
-export const VALORES_PROGRESSO = [0, 10, 59.6, 100, null] as const;
-
-export function criarAgoraComProgressos(): Record<string, unknown> {
-  const agora = criarAgora();
-  const atracados = VALORES_PROGRESSO.map((valor, indice) =>
-    navio({
-      duv: `20${String(indice)}`,
-      situacao: 'atracado',
-      navio: `NAVIO PROGRESSO ${String(indice)}`,
-      berco: `20${String(indice)}`,
-      terminal: 'Vitória',
-      atracou_em: '2026-12-09T07:00:00-03:00',
-      saida_prevista: '2026-12-10T05:00:00-03:00',
-      progresso_pct: valor,
-      cargas: [carga('embarque', 'Celulose', 1000)],
-    }),
-  );
-  agora['navios'] = [...atracados, ...(agora['navios'] as Record<string, unknown>[])];
-  return agora;
-}
-
-interface MovimentacaoExemplo {
-  unidade: string | null;
-  total: number;
-  movimentado: number;
-  restante: number;
-  progresso_pct: number;
-  cargas: Record<string, unknown>[];
-}
-
-function cargaMovimentada(mercadoria: string, total: number, movimentado: number): Record<string, unknown> {
-  return {
-    mercadoria,
-    operador: 'OPERADOR EXEMPLO',
-    total,
-    movimentado,
-    restante: total - movimentado,
-    progresso_pct: Math.round((movimentado / total) * 1000) / 10,
-  };
-}
-
-export function movimentacaoExemplo(
-  unidade: string | null,
-  total: number,
-  movimentado: number,
-  cargas: Record<string, unknown>[] = [],
-): MovimentacaoExemplo {
-  return {
-    unidade,
-    total,
-    movimentado,
-    restante: total - movimentado,
-    progresso_pct: Math.round((movimentado / total) * 1000) / 10,
-    cargas,
-  };
-}
-
-export const MOVIMENTACOES_EXEMPLO: Record<string, MovimentacaoExemplo | null> = {
-  simples: movimentacaoExemplo('t', 9664, 7590, [cargaMovimentada('Celulose', 9664, 7590)]),
-  varias: movimentacaoExemplo('t', 9664, 5764 + 1000, [
-    cargaMovimentada('Celulose', 9664, 5764),
-    cargaMovimentada('Carga Geral com um nome de mercadoria muito comprido para caber na célula da tabela', 3000, 1000),
-  ]),
-  concluida: movimentacaoExemplo('t', 4000, 4000),
-  unidades: movimentacaoExemplo('un', 120, 45),
-  semUnidade: movimentacaoExemplo(null, 500, 250),
-  nula: null,
+export const OPERACAO_CONTRATO: Registro = {
+  viagem: '8286',
+  navio: 'ETHRA GOLD',
+  nome_sce: 'ETHRA GOLD',
+  tipo: 'volume',
+  produto: 'FIO MAQUINA',
+  operador: 'MULTILIFT',
+  berco: '202',
+  terminal: 'Capuaba',
+  inicio: '2026-12-08',
+  situacao: 'em_operacao',
+  encerrada: false,
+  detalhe_lido_em: DETALHE_LIDO_ISO,
+  ultima_requisicao: '10/12/2026 - 01h',
+  previsto: { unidades: 4310, kg: 9605028 },
+  realizado: { unidades: 4278, kg: 9500545 },
+  saldo: { unidades: 32, kg: 104483 },
+  progresso_pct: 98.91,
+  poroes: [
+    { porao: '1', porto_destino: 'HOUSTON', carga: 'CHAPA GROSSA', planejado_kg: 4997000, conferido_kg: 1074676, saldo_kg: 3922324 },
+    { porao: '2', porto_destino: 'HOUSTON', carga: 'FIO MAQUINA', planejado_kg: 4608028, conferido_kg: 8425869, saldo_kg: -3817841 },
+  ],
+  producao: [
+    { data: '2026-12-10', periodo: '13h', porao: '1', unidades: 73, kg: 112818 },
+    { data: '2026-12-10', periodo: '13h', porao: '31', unidades: null, kg: null },
+    { data: '2026-12-10', periodo: '07h', porao: '2', unidades: 40, kg: 60000 },
+    { data: '2026-12-09', periodo: '19h', porao: '1', unidades: 20, kg: 30000 },
+    { data: '2026-12-09', periodo: '01h', porao: '2', unidades: 10, kg: 15000 },
+    { data: '2026-12-08', periodo: '13h', porao: '1', unidades: 5, kg: 7500 },
+    { data: '2026-12-07', periodo: '13h', porao: '1', unidades: 99, kg: 99000 },
+  ],
 };
 
-export function criarAgoraComMovimentacao(): Record<string, unknown> {
-  const agora = criarAgora();
-  const atracados = Object.entries(MOVIMENTACOES_EXEMPLO).map(([nome, movimentacao], indice) =>
-    navio({
-      duv: `30${String(indice)}`,
-      situacao: 'atracado',
-      navio: `NAVIO MOVIMENTACAO ${nome.toUpperCase()}`,
-      berco: `30${String(indice)}`,
-      terminal: 'Vitória',
-      atracou_em: '2026-12-09T07:00:00-03:00',
-      saida_prevista: '2026-12-10T05:00:00-03:00',
-      progresso_pct: movimentacao === null ? 30 : movimentacao.progresso_pct,
-      movimentacao,
-      cargas: [carga('embarque', 'Celulose', 1000)],
+export function criarOperacoes(): Registro[] {
+  return [
+    structuredClone(OPERACAO_CONTRATO),
+    operacao({
+      viagem: '8300',
+      navio: 'GREEN KOTKA',
+      nome_sce: 'GREEN KOTKA VOY 12',
+      tipo: 'volume',
+      produto: 'CELULOSE',
+      operador: 'PORTMAC',
+      berco: '203',
+      terminal: 'Praia Mole',
+      previsto: { unidades: 1000, kg: 288000 },
+      realizado: { unidades: 400, kg: 115200 },
+      saldo: { unidades: 600, kg: 172800 },
+      progresso_pct: 40,
+      poroes: [
+        { porao: '1', porto_destino: 'ROTTERDAM', carga: 'CELULOSE', planejado_kg: 288000, conferido_kg: 115200, saldo_kg: 172800 },
+      ],
+      producao: [{ data: '2026-12-10', periodo: '07h', porao: '1', unidades: 100, kg: 28800 }],
     }),
-  );
-  agora['navios'] = [...atracados, ...(agora['navios'] as Record<string, unknown>[])];
-  return agora;
-}
-
-export function criarAgoraComHorizontes(): Record<string, unknown> {
-  const agora = criarAgora();
-  const esperados = [
-    ['2001', 'CHEGADA VINTE DIAS', '2026-12-29T14:00:00-03:00'],
-    ['2002', 'CHEGADA QUARENTA E CINCO DIAS', '2027-01-23T14:00:00-03:00'],
-    ['2003', 'CHEGADA NOVENTA DIAS', '2027-03-09T14:00:00-03:00'],
-  ].map(([duv, nome, eta]) =>
-    navio({
-      duv,
-      situacao: 'esperado',
-      navio: nome,
+    operacao({
+      viagem: '8301',
+      navio: 'GREEN KOTKA',
+      nome_sce: 'GREEN KOTKA (TVV 55)',
+      tipo: 'conteiner',
+      produto: 'CONTEINER',
+      operador: 'TVV',
+      berco: '101',
+      terminal: 'TVV',
+      previsto: { unidades: 15400, kg: 154000000 },
+      realizado: { unidades: 15400, kg: 154000000 },
+      saldo: { unidades: 0, kg: 0 },
+      progresso_pct: 100,
+      producao: [],
+    }),
+    operacao({
+      viagem: '8310',
+      navio: 'MAR DO SUL',
+      nome_sce: 'MAR DO SUL',
+      tipo: 'veiculo',
+      produto: null,
+      operador: 'CAR LOGISTICA',
+      berco: 'PRMPS1',
+      terminal: 'Praia Mole',
+      ultima_requisicao: null,
+      detalhe_lido_em: null,
+      previsto: { unidades: 800, kg: 1200000 },
+      realizado: { unidades: 700, kg: 1050000 },
+      saldo: { unidades: 100, kg: 150000 },
+      progresso_pct: 87.5,
+      poroes: [],
+      producao: [],
+    }),
+    operacao({
+      viagem: '8320',
+      navio: 'ARTEMIS',
+      nome_sce: 'ARTEMIS',
+      tipo: 'volume',
+      produto: 'BOBINA OFF',
+      situacao: 'aguardando',
+      berco: '204',
       terminal: 'Capuaba',
-      eta,
-      cargas: [carga('embarque', 'Café', 300)],
+      inicio: '2026-12-11',
+      ultima_requisicao: null,
+      previsto: { unidades: 300, kg: 600000 },
+      realizado: { unidades: 0, kg: 0 },
+      saldo: { unidades: 300, kg: 600000 },
+      progresso_pct: 0,
+      poroes: [{ porao: '1', porto_destino: null, carga: null, planejado_kg: 600000, conferido_kg: 0, saldo_kg: 600000 }],
+      producao: [{ data: '2026-12-10', periodo: '01h', porao: '1', unidades: null, kg: null }],
     }),
-  );
-  agora['navios'] = [...(agora['navios'] as Record<string, unknown>[]), ...esperados];
-  return agora;
+    operacao({
+      viagem: '8330',
+      navio: 'NORDIC SEA',
+      nome_sce: 'NORDIC SEA',
+      tipo: 'volume',
+      produto: 'TUBO',
+      situacao: 'encerrada',
+      encerrada: true,
+      berco: '205',
+      terminal: 'Vitória',
+      previsto: { unidades: 0, kg: 0 },
+      realizado: { unidades: 12, kg: 24000 },
+      saldo: { unidades: 0, kg: 0 },
+      progresso_pct: 0,
+      poroes: [],
+      producao: [],
+    }),
+  ];
 }
 
-export const VERIFICADO_ISO = '2026-12-09T13:50:00-03:00';
-
-export function criarAgoraComVerificacao(verificadoEm: string | null = VERIFICADO_ISO): Record<string, unknown> {
-  return { ...criarAgora(), verificado_em: verificadoEm };
+export function criarAgora(): Registro {
+  return {
+    versao: 3,
+    lido_em: LIDO_EM_ISO,
+    verificado_em: VERIFICADO_ISO,
+    fonte: 'ok',
+    resumo: { em_operacao: 4, aguardando: 1, encerradas: 1 },
+    operacoes: criarOperacoes(),
+  };
 }
 
 export const CARGA_HTML = '<img src=x onerror=alert(1)>';
+export const TEXTO_BIDI = 'NAVIO ‮abc‬ FIM';
+export const TEXTO_LONGO = 'X'.repeat(300);
 
-export function criarAgoraMalicioso(): Record<string, unknown> {
+export function criarAgoraMalicioso(): Registro {
   const agora = criarAgora();
-  const navios = agora['navios'] as Record<string, unknown>[];
-  const primeiro = navios[0] as Record<string, unknown>;
-  primeiro['navio'] = CARGA_HTML;
-  primeiro['agencia'] = '<b>agencia</b>';
-  primeiro['operador'] = '<script>alert(2)</script>';
-  primeiro['cargas'] = [carga('desembarque', CARGA_HTML, 100)];
-  const bercos = agora['bercos'] as Record<string, unknown>[];
-  const ultimo = bercos[3] as Record<string, unknown>;
-  ultimo['motivo'] = CARGA_HTML;
-  ultimo['observacao'] = '<b>x</b>';
-  const agenda = agora['agenda_bercos'] as Record<string, unknown>[];
-  const evento = agenda[1] as Record<string, unknown>;
-  evento['descricao'] = CARGA_HTML;
+  const operacoes = agora['operacoes'] as Registro[];
+  const primeira = operacoes[0] as Registro;
+  primeira['navio'] = CARGA_HTML;
+  primeira['produto'] = '<b>produto</b>';
+  primeira['operador'] = '<script>alert(2)</script>';
+  primeira['terminal'] = TEXTO_BIDI;
+  primeira['poroes'] = [
+    { porao: '1', porto_destino: CARGA_HTML, carga: TEXTO_LONGO.slice(0, 100), planejado_kg: 1000, conferido_kg: 500, saldo_kg: 500 },
+  ];
   return agora;
 }
 

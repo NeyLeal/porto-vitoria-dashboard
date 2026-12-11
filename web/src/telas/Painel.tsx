@@ -13,15 +13,14 @@ import {
   MENSAGEM_ERRO_ATUALIZACAO,
   mensagemAtualizadoEm,
 } from '../dominio/atualizacao';
-import { FILTROS_INICIAIS, type Filtros } from '../dominio/filtros';
 import { formatarDataHora } from '../dominio/formato';
+import { FILTROS_INICIAIS, type Filtros } from '../dominio/operacoes';
 import { Acessos } from './Acessos';
 import { Agora } from './Agora';
-import { Fila } from './Fila';
 
-type TelaId = 'agora' | 'fila' | 'acessos';
+type TelaId = 'agora' | 'acessos';
 
-const PADRAO_HASH = /^#\/(agora|fila|acessos)$/;
+const PADRAO_HASH = /^#\/(agora|acessos)$/;
 const MINUTO_MS = 60 * 1000;
 
 interface Props {
@@ -39,7 +38,6 @@ export function telaDoHash(hash: string, admin: boolean): TelaId {
 export function Painel({ cliente, sessao, focarAoMontar, onSair }: Props) {
   const telas: readonly { id: TelaId; rotulo: string }[] = [
     { id: 'agora', rotulo: 'Agora' },
-    { id: 'fila', rotulo: 'Fila' },
     ...(sessao.admin ? [{ id: 'acessos' as const, rotulo: 'Acessos' }] : []),
   ];
   const [hash, definirHash] = useState(() => window.location.hash);
@@ -74,7 +72,6 @@ export function Painel({ cliente, sessao, focarAoMontar, onSair }: Props) {
 
   const carregar = useCallback((sinal: AbortSignal) => cliente.agora(sinal), [cliente]);
   const { dados, erro, carregando, recarregar, recarregarCom } = usePeriodico(carregar);
-  const agora = dados;
   const emAtualizacao = useRef(false);
   const temporizadorRetorno = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [atualizando, definirAtualizando] = useState(false);
@@ -123,7 +120,7 @@ export function Painel({ cliente, sessao, focarAoMontar, onSair }: Props) {
   let conteudo;
   if (tela === 'acessos') {
     conteudo = <Acessos cliente={cliente} />;
-  } else if (agora === null) {
+  } else if (dados === null) {
     if (erro === null) {
       conteudo = carregando && <Carregando />;
     } else if (erro instanceof ErroDados && erro.status === 503 && erro.mensagemApi !== null) {
@@ -138,13 +135,12 @@ export function Painel({ cliente, sessao, focarAoMontar, onSair }: Props) {
       <>
         {erro !== null && (
           <ErroComRepeticao
-            mensagem={`Não foi possível atualizar; mostrando os dados da coleta de ${formatarDataHora(agora.coletado_em)}.`}
+            mensagem={`Não foi possível atualizar; mostrando a leitura do SCE de ${formatarDataHora(dados.lido_em)}.`}
             detalhe={erro.message}
             onRepetir={recarregar}
           />
         )}
-        {tela === 'agora' && <Agora agora={agora} filtros={filtros} onFiltros={definirFiltros} />}
-        {tela === 'fila' && <Fila agora={agora} agoraMs={agoraMs} filtros={filtros} onFiltros={definirFiltros} />}
+        <Agora dados={dados} filtros={filtros} onFiltros={definirFiltros} />
       </>
     );
   }
@@ -176,7 +172,7 @@ export function Painel({ cliente, sessao, focarAoMontar, onSair }: Props) {
             <IconeNavio className="logo" />
           </div>
           <FaixaAtualizacao
-            agora={agora}
+            dados={dados}
             agoraMs={agoraMs}
             atualizando={atualizando}
             retorno={retorno}
@@ -198,7 +194,7 @@ export function Painel({ cliente, sessao, focarAoMontar, onSair }: Props) {
       <main id="conteudo" tabIndex={-1}>
         {conteudo}
       </main>
-      <Rodape agora={agora} />
+      <Rodape dados={dados} />
     </>
   );
 }
