@@ -550,8 +550,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-10T22:12:06-03:00",
-  "fonte_atualizada_em": "2026-12-10T22:12:07-03:00",
+  "coletado_em": "2026-12-10T22:27:11-03:00",
+  "fonte_atualizada_em": "2026-12-10T22:27:13-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -943,31 +943,31 @@
         "cargas": [
           {
             "mercadoria": "Maquinas e equipamentos industriais",
-            "movimentado": 26,
+            "movimentado": 257,
             "operador": "POSEIDON OPERADORA",
-            "progresso_pct": 10.26,
-            "restante": 231,
+            "progresso_pct": 100,
+            "restante": 0,
             "total": 257
           },
           {
             "mercadoria": "Automovel",
-            "movimentado": 0,
+            "movimentado": 397,
             "operador": "POSEIDON OPERADORA",
-            "progresso_pct": 0,
-            "restante": 1141,
+            "progresso_pct": 34.79,
+            "restante": 744,
             "total": 1141
           }
         ],
-        "movimentado": 26,
-        "progresso_pct": 1.86,
-        "restante": 1372,
+        "movimentado": 654,
+        "progresso_pct": 46.78,
+        "restante": 744,
         "total": 1398,
         "unidade": null
       },
       "navio": "MORNING CAROL",
       "operador": "POSEIDON OPERADORA PORTUÁRIA LTDA",
       "programacao": "2026056799",
-      "progresso_pct": 10.26,
+      "progresso_pct": 997.91,
       "saida_prevista": "2026-12-11T03:40:00-03:00",
       "situacao": "atracado",
       "terminal": "Capuaba"
@@ -2143,6 +2143,6 @@
     "esperados": 24,
     "na_barra": 0
   },
-  "verificado_em": "2026-12-10T22:12:06-03:00",
+  "verificado_em": "2026-12-10T22:27:11-03:00",
   "versao": 1
 }
