@@ -1,13 +1,19 @@
 import { ErroDados } from './erros';
-import { MAX_ACESSOS, MAX_OPERACOES, MAX_POROES, MAX_PRODUCAO } from './limites';
+import { MAX_ACESSOS, MAX_EXECUCOES, MAX_OPERACOES, MAX_POROES, MAX_PRODUCAO, MAX_VIAGENS_DETALHE } from './limites';
 import type {
   Acesso,
   DadosAgora,
+  EtapaColeta,
+  Execucao,
+  MotivoColeta,
+  MotivoContado,
   Operacao,
   Porao,
   Producao,
   Quantidade,
   ResultadoAcesso,
+  ResultadoExecucao,
+  Saude,
   ResumoOperacoes,
   Sessao,
   SituacaoOperacao,
@@ -21,6 +27,42 @@ export const VERSAO_SUPORTADA = 3;
 
 const SITUACOES: readonly SituacaoOperacao[] = ['em_operacao', 'aguardando', 'encerrada'];
 const STATUS_FONTE: readonly StatusFonte[] = ['ok', 'falhou', 'layout_mudou', 'sem_credencial'];
+export const MOTIVOS_COLETA: readonly MotivoColeta[] = [
+  'sem_credencial',
+  'credencial_invalida',
+  'login_recusado',
+  'login_em_espera',
+  'sem_sessao',
+  'http_status',
+  'redirecionamento_recusado',
+  'tempo_esgotado',
+  'grande_demais',
+  'vazio',
+  'rede',
+  'layout_mudou',
+  'limite_requisicoes',
+  'erro_interno',
+];
+export const RESULTADOS_EXECUCAO: readonly ResultadoExecucao[] = [
+  'ok',
+  'sem_mudanca',
+  'falhou',
+  'layout_mudou',
+  'sem_credencial',
+  'ignorada',
+];
+const ETAPAS_COLETA: readonly EtapaColeta[] = [
+  'credencial',
+  'login_formulario',
+  'login_envio',
+  'painel',
+  'painel_encerrado',
+  'viagem',
+  'planejamento',
+  'ternos',
+  'armazenamento',
+  'ciclo',
+];
 const TIPOS_OPERACAO: readonly TipoOperacao[] = ['volume', 'conteiner', 'veiculo'];
 const RESULTADOS_ACESSO: readonly string[] = ['entrou', 'falhou', 'bloqueado', 'saiu'];
 const PADRAO_DATA_HORA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
@@ -232,12 +274,25 @@ function coletarValidos<T>(itens: unknown[], validar: (item: unknown) => T | nul
   return validos;
 }
 
+function motivoOpcional(valor: unknown, rotulo: string): MotivoColeta | null {
+  if (valor === null || valor === undefined) {
+    return null;
+  }
+  if (typeof valor !== 'string') {
+    throw formato(rotulo);
+  }
+  return MOTIVOS_COLETA.find((motivo) => motivo === valor) ?? 'erro_interno';
+}
+
 export function validarAgora(bruto: unknown): DadosAgora {
   const origem = raiz(bruto);
   return {
     lido_em: dataHoraObrigatoria(origem['lido_em'], 'lido_em'),
     verificado_em: dataHoraOpcional(origem['verificado_em'], 'verificado_em'),
     fonte: enumerado(origem['fonte'], STATUS_FONTE, 'fonte'),
+    motivo: motivoOpcional(origem['motivo'], 'motivo'),
+    falhas_seguidas: numeroOpcional(origem['falhas_seguidas'], 'falhas_seguidas'),
+    intervalo_coleta_s: numeroOpcional(origem['intervalo_coleta_s'], 'intervalo_coleta_s'),
     resumo: validarResumo(origem['resumo']),
     operacoes: lista(origem['operacoes'], MAX_OPERACOES, 'operações').map(validarOperacao),
   };
@@ -282,4 +337,75 @@ export function validarSessao(bruto: unknown): Sessao {
     throw new ErroDados('esquema', 'Sessão fora do formato esperado.');
   }
   return { usuario, admin, expira_em: expiraEm };
+}
+
+function validarExecucao(item: unknown): Execucao {
+  const origem = objeto(item, 'execução');
+  const etapa = origem['etapa'];
+  const viagens = origem['viagens_detalhe'];
+  if (viagens !== undefined && !Array.isArray(viagens)) {
+    throw formato('viagens_detalhe');
+  }
+  const listaViagens = (viagens ?? []) as unknown[];
+  if (listaViagens.length > MAX_VIAGENS_DETALHE) {
+    throw new ErroDados('limite', 'Dados acima do limite aceito: viagens_detalhe tem itens demais.');
+  }
+  return {
+    id: textoObrigatorio(origem['id'], 64, 'id da execução'),
+    inicio: dataHoraObrigatoria(origem['inicio'], 'início da execução'),
+    ms: numeroPositivo(origem['ms'], 'ms'),
+    resultado: enumerado(origem['resultado'], RESULTADOS_EXECUCAO, 'resultado da execução'),
+    motivo: motivoOpcional(origem['motivo'], 'motivo da execução'),
+    etapa: typeof etapa === 'string' ? (ETAPAS_COLETA.find((permitida) => permitida === etapa) ?? null) : null,
+    status_http: numeroOpcional(origem['status_http'], 'status_http'),
+    requisicoes: numeroPositivo(origem['requisicoes'], 'requisicoes'),
+    login: origem['login'] === true,
+    painel_mudou: origem['painel_mudou'] === true,
+    cartoes: numeroPositivo(origem['cartoes'], 'cartoes'),
+    viagens_lidas: listaViagens.length,
+    mudancas: numeroPositivo(origem['mudancas'], 'mudancas'),
+  };
+}
+
+function booleano(valor: unknown, rotulo: string): boolean {
+  if (typeof valor !== 'boolean') {
+    throw formato(rotulo);
+  }
+  return valor;
+}
+
+function validarContagem(valor: unknown): Record<ResultadoExecucao, number> {
+  const origem = objeto(valor, 'contagem_24h');
+  const contagem = {} as Record<ResultadoExecucao, number>;
+  for (const resultado of RESULTADOS_EXECUCAO) {
+    const lido = origem[resultado];
+    contagem[resultado] = lido === undefined ? 0 : numeroPositivo(lido, `contagem_24h.${resultado}`);
+  }
+  return contagem;
+}
+
+function validarMotivos(valor: unknown): MotivoContado[] {
+  const origem = objeto(valor, 'motivos_24h');
+  const totais = new Map<MotivoColeta, number>();
+  for (const [chave, lido] of Object.entries(origem)) {
+    const motivo = MOTIVOS_COLETA.find((permitido) => permitido === chave) ?? 'erro_interno';
+    totais.set(motivo, (totais.get(motivo) ?? 0) + numeroPositivo(lido, `motivos_24h.${motivo}`));
+  }
+  return [...totais.entries()].map(([motivo, total]): MotivoContado => ({ motivo, total }));
+}
+
+export function validarSaude(bruto: unknown): Saude {
+  const origem = objeto(bruto, 'saúde da coleta');
+  return {
+    agora: dataHoraObrigatoria(origem['agora'], 'agora'),
+    intervalo_coleta_s: numeroPositivo(origem['intervalo_coleta_s'], 'intervalo_coleta_s'),
+    ultima_execucao: dataHoraOpcional(origem['ultima_execucao'], 'ultima_execucao'),
+    ultima_leitura_boa: dataHoraOpcional(origem['ultima_leitura_boa'], 'ultima_leitura_boa'),
+    falhas_seguidas: numeroPositivo(origem['falhas_seguidas'], 'falhas_seguidas'),
+    login_bloqueado_ate: dataHoraOpcional(origem['login_bloqueado_ate'], 'login_bloqueado_ate'),
+    sessao_sce: booleano(origem['sessao_sce'], 'sessao_sce'),
+    contagem_24h: validarContagem(origem['contagem_24h']),
+    motivos_24h: validarMotivos(origem['motivos_24h']),
+    execucoes: lista(origem['execucoes'], MAX_EXECUCOES, 'execuções').map(validarExecucao),
+  };
 }

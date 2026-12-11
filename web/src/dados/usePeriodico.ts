@@ -62,9 +62,18 @@ export function usePeriodico<T>(
   useEffect(() => {
     void executar();
     const temporizador = setInterval(() => {
-      void executar();
+      if (document.visibilityState !== 'hidden') {
+        void executar();
+      }
     }, intervaloMs);
+    const aoMudarVisibilidade = (): void => {
+      if (document.visibilityState === 'visible') {
+        void executar();
+      }
+    };
+    document.addEventListener('visibilitychange', aoMudarVisibilidade);
     return () => {
+      document.removeEventListener('visibilitychange', aoMudarVisibilidade);
       clearInterval(temporizador);
       sequencia.current += 1;
       controlador.current?.abort();

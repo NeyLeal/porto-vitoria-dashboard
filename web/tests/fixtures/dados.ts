@@ -201,6 +201,49 @@ export function criarAcessos(): Record<string, unknown>[] {
   ];
 }
 
+export const SAUDE_AGORA_ISO = '2026-12-10T20:45:00-03:00';
+
+export function criarExecucao(campos: Registro = {}): Registro {
+  return {
+    id: 'b3f1c2d4',
+    inicio: '2026-12-10T20:44:00-03:00',
+    ms: 4210,
+    resultado: 'falhou',
+    motivo: 'tempo_esgotado',
+    etapa: 'ternos',
+    status_http: null,
+    requisicoes: 7,
+    login: false,
+    painel_mudou: true,
+    cartoes: 14,
+    viagens_detalhe: ['8299', '8296'],
+    mudancas: 3,
+    ...campos,
+  };
+}
+
+export function criarSaude(): Registro {
+  return {
+    agora: SAUDE_AGORA_ISO,
+    intervalo_coleta_s: 60,
+    ultima_execucao: '2026-12-10T20:44:00-03:00',
+    ultima_leitura_boa: '2026-12-10T20:40:12-03:00',
+    falhas_seguidas: 1,
+    login_bloqueado_ate: null,
+    sessao_sce: true,
+    contagem_24h: { ok: 1380, sem_mudanca: 0, falhou: 12, layout_mudou: 0, sem_credencial: 0, ignorada: 2 },
+    motivos_24h: { sem_sessao: 4, tempo_esgotado: 8 },
+    execucoes: [
+      criarExecucao(),
+      criarExecucao({ id: 'a1', inicio: '2026-12-10T20:43:00-03:00', resultado: 'ok', motivo: null, etapa: null, ms: 2500, mudancas: 0 }),
+      criarExecucao({ id: 'a2', inicio: '2026-12-10T20:42:00-03:00', resultado: 'ignorada', motivo: null, etapa: null, ms: 0, requisicoes: 0, viagens_detalhe: [] }),
+      criarExecucao({ id: 'a3', inicio: '2026-12-10T20:41:00-03:00', resultado: 'layout_mudou', motivo: 'layout_mudou', etapa: 'painel' }),
+      criarExecucao({ id: 'a4', inicio: '2026-12-10T20:40:00-03:00', resultado: 'sem_credencial', motivo: 'sem_credencial', etapa: 'credencial' }),
+      criarExecucao({ id: 'a5', inicio: '2026-12-10T20:39:00-03:00', resultado: 'sem_mudanca', motivo: null, etapa: null }),
+    ],
+  };
+}
+
 export function resposta(corpo: unknown, status = 200): Response {
   return new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
 }
@@ -244,5 +287,6 @@ export function rotasApi(opcoes: { admin?: boolean; logado?: boolean } = {}): Re
     'POST /api/logout': () => semCorpo(),
     'GET /api/agora': () => resposta(criarAgora()),
     'GET /api/acessos': () => resposta({ acessos: criarAcessos() }),
+    'GET /api/saude': () => (admin ? resposta(criarSaude()) : erroApi(403, 'proibido', 'Acesso restrito.')),
   };
 }

@@ -81,7 +81,7 @@ describe('código-fonte', () => {
     expect(cliente).not.toMatch(/mode:/);
     expect(cliente.match(/fetch\(/g)).toHaveLength(1);
     const caminhos = [...cliente.matchAll(/CAMINHO_[A-Z]+ = '([^']+)'/g)].map((achado) => achado[1]);
-    expect(caminhos).toEqual(['/api/login', '/api/logout', '/api/sessao', '/api/agora', '/api/acessos']);
+    expect(caminhos).toEqual(['/api/login', '/api/logout', '/api/sessao', '/api/agora', '/api/acessos', '/api/saude']);
   });
 
   it('não lê parâmetros de redirecionamento da URL', () => {

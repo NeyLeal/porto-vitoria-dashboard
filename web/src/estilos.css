@@ -251,6 +251,49 @@ h3 {
   color: #4c1d95;
 }
 
+.etiqueta-vermelho {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+.cartao-valor-saude {
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.lista-contagem,
+.lista-motivos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2) var(--espaco-4);
+  list-style: none;
+  padding: 0;
+  margin: var(--espaco-2) 0;
+}
+
+.lista-contagem-valor {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.filtro-caixa {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.filtro-caixa input {
+  width: 20px;
+  height: 20px;
+}
+
+.faixa-verificado {
+  color: #dbeafe;
+  font-size: 0.8125rem;
+}
+
 .filtros {
   display: flex;
   flex-wrap: wrap;

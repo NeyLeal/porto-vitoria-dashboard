@@ -240,15 +240,62 @@ describe('faixa de atualização', () => {
   });
 
   it.each([
-    ['falhou', 'a leitura do SCE falhou'],
-    ['layout_mudou', 'o layout do SCE mudou'],
+    ['sem_sessao', 'o acesso ao SCE expirou e o novo login não entrou'],
+    ['login_recusado', 'o SCE recusou o login'],
+    ['login_em_espera', 'novo login em espera por 30 min depois de uma recusa'],
+    ['tempo_esgotado', 'o SCE demorou a responder'],
+    ['http_status', 'o SCE respondeu com erro'],
+    ['rede', 'sem conexão com o SCE'],
+    ['layout_mudou', 'o formato da página do SCE mudou'],
     ['sem_credencial', 'falta a credencial de acesso ao SCE'],
-  ])('avisa com texto e ícone quando a fonte é %s e mostra a última leitura boa', async (fonte, motivo) => {
-    montar({ ...criarAgora(), fonte });
+    ['credencial_invalida', 'erro interno na coleta'],
+    ['grande_demais', 'erro interno na coleta'],
+    ['erro_interno', 'erro interno na coleta'],
+    ['motivo_inventado', 'erro interno na coleta'],
+    [null, 'erro interno na coleta'],
+  ])('com o motivo %s o aviso diz: %s', async (motivo, texto) => {
+    montar({ ...criarAgora(), fonte: 'falhou', motivo });
     await screen.findByText(CONTAGEM_PADRAO);
-    expect(screen.getByText(new RegExp(`A leitura do SCE não foi atualizada: ${motivo}`))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`A leitura do SCE não foi atualizada: ${texto}\\.$`))).toBeInTheDocument();
     expect(screen.getByText('Última leitura boa há 4 min.')).toBeInTheDocument();
     expect(screen.getByText('⚠')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('sem o campo motivo o aviso diz erro interno na coleta', async () => {
+    montar({ ...criarAgora(), fonte: 'layout_mudou' });
+    await screen.findByText(CONTAGEM_PADRAO);
+    expect(screen.getByText(/A leitura do SCE não foi atualizada: erro interno na coleta\./)).toBeInTheDocument();
+  });
+
+  it.each([
+    [3, ' (3 tentativas seguidas)'],
+    [12, ' (12 tentativas seguidas)'],
+  ])('com %s falhas seguidas acrescenta o número de tentativas', async (falhas, sufixo) => {
+    montar({ ...criarAgora(), fonte: 'falhou', motivo: 'rede', falhas_seguidas: falhas });
+    await screen.findByText(CONTAGEM_PADRAO);
+    expect(screen.getByText(`sem conexão com o SCE${sufixo}.`, { exact: false })).toBeInTheDocument();
+  });
+
+  it.each([0, 1, 2])('com %s falhas seguidas não acrescenta tentativas', async (falhas) => {
+    montar({ ...criarAgora(), fonte: 'falhou', motivo: 'rede', falhas_seguidas: falhas });
+    await screen.findByText(CONTAGEM_PADRAO);
+    expect(screen.queryByText(/tentativas seguidas/)).toBeNull();
+  });
+
+  it('mostra "verificado às" em texto menor quando verificado_em existe', async () => {
+    montar();
+    await screen.findByText(CONTAGEM_PADRAO);
+    const verificado = screen.getByText(/verificado às 20:42/);
+    expect(verificado.tagName).toBe('SMALL');
+  });
+
+  it('não mostra "verificado às" sem verificado_em e segue sem erro sem os campos novos', async () => {
+    const agora = criarAgora();
+    delete agora['verificado_em'];
+    montar(agora);
+    await screen.findByText(CONTAGEM_PADRAO);
+    expect(screen.queryByText(/verificado às/)).toBeNull();
+    expect(screen.queryByText(/não foi atualizada/)).toBeNull();
   });
 
   it('recalcula o tempo relativo a cada minuto sem mudar o texto anunciado', async () => {
@@ -266,6 +313,29 @@ describe('faixa de atualização', () => {
     });
     expect(screen.getByText('(há 5 min)')).toBeInTheDocument();
     expect(estadoDaFaixa().textContent).toBe(antes);
+  });
+
+  it('busca /api/agora de novo a cada 60 segundos', async () => {
+    vi.useRealTimers();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(AGORA_ISO));
+    const simulado = vi.fn(fetchPorRotas(rotasApi()));
+    vi.stubGlobal('fetch', simulado);
+    render(<App />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const chamadasAgora = (): number =>
+      simulado.mock.calls.filter(([entrada]) => urlDaEntrada(entrada).endsWith('/api/agora')).length;
+    expect(chamadasAgora()).toBe(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(59_000);
+    });
+    expect(chamadasAgora()).toBe(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(chamadasAgora()).toBe(2);
   });
 
   it('o botão Atualizar busca os dados de novo', async () => {
@@ -368,12 +438,12 @@ describe('navegação', () => {
     expect(screen.getByRole('link', { name: 'Agora' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('mostra Agora e Acessos para admin', async () => {
+  it('mostra Agora, Acessos e Coleta para admin', async () => {
     vi.stubGlobal('fetch', fetchPorRotas(rotasApi({ admin: true })));
     render(<App />);
     await screen.findByText(CONTAGEM_PADRAO);
     const abas = within(screen.getByRole('navigation', { name: 'Telas' })).getAllByRole('link');
-    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora', 'Acessos']);
+    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora', 'Acessos', 'Coleta']);
   });
 
   it.each(['#/../../x', '#/linha-do-tempo', '#/historico', '#/fila', '#/acessos'])(

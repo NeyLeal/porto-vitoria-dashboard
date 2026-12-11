@@ -17,10 +17,11 @@ import { formatarDataHora } from '../dominio/formato';
 import { FILTROS_INICIAIS, type Filtros } from '../dominio/operacoes';
 import { Acessos } from './Acessos';
 import { Agora } from './Agora';
+import { Coleta } from './Coleta';
 
-type TelaId = 'agora' | 'acessos';
+type TelaId = 'agora' | 'acessos' | 'coleta';
 
-const PADRAO_HASH = /^#\/(agora|acessos)$/;
+const PADRAO_HASH = /^#\/(agora|acessos|coleta)$/;
 const MINUTO_MS = 60 * 1000;
 
 interface Props {
@@ -32,13 +33,18 @@ interface Props {
 
 export function telaDoHash(hash: string, admin: boolean): TelaId {
   const encontrada = (PADRAO_HASH.exec(hash)?.[1] as TelaId | undefined) ?? 'agora';
-  return encontrada === 'acessos' && !admin ? 'agora' : encontrada;
+  return encontrada !== 'agora' && !admin ? 'agora' : encontrada;
 }
 
 export function Painel({ cliente, sessao, focarAoMontar, onSair }: Props) {
+  const [coletaNegada, definirColetaNegada] = useState(false);
+  const negarColeta = useCallback(() => {
+    definirColetaNegada(true);
+  }, []);
   const telas: readonly { id: TelaId; rotulo: string }[] = [
     { id: 'agora', rotulo: 'Agora' },
     ...(sessao.admin ? [{ id: 'acessos' as const, rotulo: 'Acessos' }] : []),
+    ...(sessao.admin && !coletaNegada ? [{ id: 'coleta' as const, rotulo: 'Coleta' }] : []),
   ];
   const [hash, definirHash] = useState(() => window.location.hash);
   const [filtros, definirFiltros] = useState<Filtros>(FILTROS_INICIAIS);
@@ -120,6 +126,8 @@ export function Painel({ cliente, sessao, focarAoMontar, onSair }: Props) {
   let conteudo;
   if (tela === 'acessos') {
     conteudo = <Acessos cliente={cliente} />;
+  } else if (tela === 'coleta') {
+    conteudo = <Coleta cliente={cliente} onRestrito={negarColeta} />;
   } else if (dados === null) {
     if (erro === null) {
       conteudo = carregando && <Carregando />;

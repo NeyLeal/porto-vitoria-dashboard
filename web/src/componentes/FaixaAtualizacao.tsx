@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'react';
 import type { DadosAgora } from '../dados/tipos';
 import {
   descreverTempoRelativo,
-  MOTIVO_FONTE,
   minutosDesde,
+  textoFalhasSeguidas,
+  textoMotivo,
   TITULO_BOTAO_ATUALIZAR,
 } from '../dominio/atualizacao';
 import { formatarHora } from '../dominio/formato';
@@ -44,11 +45,15 @@ export function FaixaAtualizacao({ dados, agoraMs, atualizando, retorno, onAtual
             {dados === null ? 'SCE ainda não lido' : `SCE lido às ${formatarHora(dados.lido_em)}`}
           </span>
           {relativo !== null && <span className="faixa-relativo"> ({relativo})</span>}
+          {dados !== null && dados.verificado_em !== null && (
+            <small className="faixa-verificado"> · verificado às {formatarHora(dados.verificado_em)}</small>
+          )}
         </p>
         {dados !== null && dados.fonte !== 'ok' && (
           <p className="faixa-aviso">
             <span role="status">
-              <span aria-hidden="true">⚠</span> A leitura do SCE não foi atualizada: {MOTIVO_FONTE[dados.fonte]}.
+              <span aria-hidden="true">⚠</span> A leitura do SCE não foi atualizada: {textoMotivo(dados.motivo)}
+              {textoFalhasSeguidas(dados.falhas_seguidas)}.
             </span>
             {relativo !== null && <span> Última leitura boa {relativo}.</span>}
           </p>

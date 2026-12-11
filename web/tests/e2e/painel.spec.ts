@@ -8,6 +8,7 @@ import {
   criarAcessos,
   criarAgora,
   criarAgoraMalicioso,
+  criarSaude,
   criarSessao,
   SENHA_FICTICIA,
   USUARIO_FICTICIO,
@@ -24,6 +25,7 @@ interface Opcoes {
   admin?: boolean;
   logado?: boolean;
   acessos?: unknown;
+  saude?: unknown;
   respostas?: Record<string, Resposta>;
 }
 
@@ -92,6 +94,9 @@ async function preparar(page: Page, agora: Record<string, unknown> = criarAgora(
       case 'GET /api/acessos':
         await (gravacao.admin ? json(rota, 200, { acessos: opcoes.acessos ?? criarAcessos() }) : erro(rota, 403, 'proibido', 'Acesso restrito.'));
         return;
+      case 'GET /api/saude':
+        await (gravacao.admin ? json(rota, 200, opcoes.saude ?? criarSaude()) : erro(rota, 403, 'proibido', 'Acesso restrito.'));
+        return;
       default:
         await rota.fulfill({ status: 404, body: 'nao encontrado' });
     }
@@ -122,6 +127,14 @@ async function semViolacoes(page: Page): Promise<string[]> {
 }
 
 const LARGURAS_AXE = [375, 1280];
+
+const FONTE_FALHANDO = {
+  ...criarAgora(),
+  fonte: 'falhou',
+  motivo: 'sem_sessao',
+  falhas_seguidas: 5,
+  intervalo_coleta_s: 60,
+};
 
 
 const CAPTURAS = process.env['CAPTURAS_DIR'];
@@ -176,10 +189,12 @@ test.describe('acessibilidade', () => {
     });
 
     test(`sem violações com a fonte falhando em ${String(largura)}px`, async ({ page }) => {
-      await preparar(page, { ...criarAgora(), fonte: 'falhou' });
+      await preparar(page, FONTE_FALHANDO);
       await page.setViewportSize({ width: largura, height: 900 });
       await abrir(page, '#/agora');
       await expect(page.getByText(/não foi atualizada/)).toBeVisible();
+      await expect(page.getByText(/5 tentativas seguidas/)).toBeVisible();
+      expect(await semRolagemLateral(page)).toBeLessThanOrEqual(0);
       expect(await semViolacoes(page)).toEqual([]);
     });
 
@@ -212,9 +227,9 @@ test.describe('Agora', () => {
   });
 
   test('avisa com texto visível quando a fonte falha', async ({ page }) => {
-    await preparar(page, { ...criarAgora(), fonte: 'layout_mudou' });
+    await preparar(page, { ...criarAgora(), fonte: 'layout_mudou', motivo: 'layout_mudou' });
     await abrir(page, '#/agora');
-    await expect(page.getByRole('status').filter({ hasText: /layout/i }).first()).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /formato da página do SCE mudou/ }).first()).toBeVisible();
   });
 
   test('só mostra dados do SCE: sem Vports e sem Fila', async ({ page }) => {
@@ -555,6 +570,127 @@ test.describe('Atualizar', () => {
   });
 });
 
+test.describe('faixa de atualização com motivo', () => {
+  test('mostra o motivo, as tentativas seguidas e o horário verificado', async ({ page }) => {
+    await preparar(page, FONTE_FALHANDO);
+    await abrir(page, '#/agora');
+    await expect(
+      page.getByText('o acesso ao SCE expirou e o novo login não entrou (5 tentativas seguidas).', { exact: false }),
+    ).toBeVisible();
+    await expect(page.getByText('verificado às 20:42')).toBeVisible();
+  });
+
+  test('resposta sem os campos novos segue sem erro e sem aviso', async ({ page }) => {
+    const gravacao = await preparar(page);
+    await abrir(page, '#/agora');
+    await expect(page.getByText(CONTAGEM)).toBeVisible();
+    await expect(page.getByText(/não foi atualizada/)).toHaveCount(0);
+    expect(gravacao.errosPagina).toEqual([]);
+  });
+
+  test('motivo desconhecido mostra erro interno na coleta', async ({ page }) => {
+    await preparar(page, { ...FONTE_FALHANDO, motivo: 'qualquer_coisa', falhas_seguidas: 1 });
+    await abrir(page, '#/agora');
+    await expect(page.getByText('erro interno na coleta', { exact: false })).toBeVisible();
+  });
+});
+
+test.describe('Coleta', () => {
+  test('usuário comum não vê a aba e o endereço direto cai em Agora sem chamar a API', async ({ page }) => {
+    const gravacao = await preparar(page);
+    await abrir(page, '#/coleta');
+    await expect(page.getByRole('link', { name: 'Coleta' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: 'Agora' })).toBeVisible();
+    expect(gravacao.chamadas).not.toContain('GET /api/saude');
+  });
+
+  test('administrador vê a aba ao lado de Acessos, os cartões e a tabela', async ({ page }) => {
+    await preparar(page, criarAgora(), { admin: true });
+    await abrir(page, '#/agora');
+    const abas = await page.getByRole('navigation', { name: 'Telas' }).getByRole('link').allTextContents();
+    expect(abas).toEqual(['Agora', 'Acessos', 'Coleta']);
+    await page.getByRole('link', { name: 'Coleta' }).click();
+    const tabela = page.getByRole('table', { name: 'Execuções da coleta' });
+    await expect(tabela).toBeVisible();
+    await expect(tabela.getByRole('columnheader')).toHaveCount(8);
+    await expect(tabela.getByText('Falhou').first()).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Situação da coleta' })).toContainText('Sessão do SCE');
+  });
+
+  test('o filtro Só falhas esconde as execuções boas', async ({ page }) => {
+    await preparar(page, criarAgora(), { admin: true });
+    await abrir(page, '#/coleta');
+    const tabela = page.getByRole('table', { name: 'Execuções da coleta' });
+    await expect(tabela.getByRole('row')).toHaveCount(7);
+    await page.getByRole('checkbox', { name: 'Só falhas' }).check();
+    await expect(tabela.getByRole('row')).toHaveCount(4);
+    await expect(tabela.getByRole('cell', { name: 'Ok', exact: true })).toHaveCount(0);
+  });
+
+  test('403 mostra Acesso restrito e esconde a aba', async ({ page }) => {
+    await preparar(page, criarAgora(), {
+      admin: true,
+      respostas: { 'GET /api/saude': (rota) => erro(rota, 403, 'proibido', 'Acesso restrito.') },
+    });
+    await abrir(page, '#/coleta');
+    await expect(page.getByRole('alert')).toContainText('Acesso restrito.');
+    await expect(page.getByRole('link', { name: 'Coleta' })).toHaveCount(0);
+  });
+
+  test('401 volta ao login com aviso de sessão expirada', async ({ page }) => {
+    await preparar(page, criarAgora(), {
+      admin: true,
+      respostas: { 'GET /api/saude': (rota) => erro(rota, 401, 'nao_autenticado', 'Sessão inválida.') },
+    });
+    await abrir(page, '#/coleta');
+    await expect(page.getByText('Sua sessão expirou. Entre de novo.')).toBeVisible();
+  });
+
+  test('texto com HTML nos motivos aparece como texto e nada é executado', async ({ page }) => {
+    const saude = {
+      ...criarSaude(),
+      execucoes: [{ ...(criarSaude()['execucoes'] as Record<string, unknown>[])[0], id: CARGA_HTML, motivo: CARGA_HTML, etapa: CARGA_HTML }],
+    };
+    const gravacao = await preparar(page, criarAgora(), { admin: true, saude });
+    await abrir(page, '#/coleta');
+    await expect(page.getByRole('table', { name: 'Execuções da coleta' })).toBeVisible();
+    expect(await page.locator('main img').count()).toBe(0);
+    expect(gravacao.errosPagina).toEqual([]);
+    expect(gravacao.violacoesCsp).toEqual([]);
+  });
+
+  test('a busca automática segue o relógio: 60 s com a aba visível', async ({ page }) => {
+    await page.clock.install({ time: new Date(AGORA_ISO) });
+    const gravacao = await preparar(page, criarAgora(), { admin: true });
+    await abrir(page, '#/coleta');
+    await expect(page.getByRole('table', { name: 'Execuções da coleta' })).toBeVisible();
+    const antes = gravacao.chamadas.filter((c) => c === 'GET /api/saude').length;
+    await page.clock.runFor(61_000);
+    await expect.poll(() => gravacao.chamadas.filter((c) => c === 'GET /api/saude').length).toBeGreaterThan(antes);
+  });
+
+  for (const largura of LARGURAS_AXE) {
+    test(`sem violações e sem rolagem da página em Coleta em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page, criarAgora(), { admin: true });
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/coleta');
+      await expect(page.getByRole('table', { name: 'Execuções da coleta' })).toBeVisible();
+      expect(await semViolacoes(page)).toEqual([]);
+      expect(await semRolagemLateral(page)).toBeLessThanOrEqual(0);
+    });
+
+    test(`foco visível nos controles de Coleta em ${String(largura)}px`, async ({ page }) => {
+      await preparar(page, criarAgora(), { admin: true });
+      await page.setViewportSize({ width: largura, height: 900 });
+      await abrir(page, '#/coleta');
+      const caixa = page.getByRole('checkbox', { name: 'Só falhas' });
+      await caixa.focus();
+      const contorno = await caixa.evaluate((el) => getComputedStyle(el).outlineStyle);
+      expect(contorno).not.toBe('none');
+    });
+  }
+});
+
 test.describe('capturas', () => {
   test.skip(CAPTURAS === undefined, 'defina CAPTURAS_DIR para gerar as capturas');
   const arquivo = (nome: string): string => join(CAPTURAS ?? '.', nome);
@@ -581,6 +717,38 @@ test.describe('capturas', () => {
     await abrir(page, '#/agora');
     await abrirDetalhe(page, 'GREEN KOTKA');
     await page.screenshot({ path: arquivo('captura-detalhe-conteiner-desktop.png'), fullPage: true });
+  });
+
+  test('captura da faixa com falha no desktop', async ({ page }) => {
+    await preparar(page, FONTE_FALHANDO);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await abrir(page, '#/agora');
+    await expect(page.getByText(/não foi atualizada/)).toBeVisible();
+    await page.screenshot({ path: arquivo('captura-faixa-falha-desktop.png'), fullPage: true });
+  });
+
+  test('captura da faixa com falha no celular', async ({ page }) => {
+    await preparar(page, FONTE_FALHANDO);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await abrir(page, '#/agora');
+    await expect(page.getByText(/não foi atualizada/)).toBeVisible();
+    await page.screenshot({ path: arquivo('captura-faixa-falha-celular.png'), fullPage: true });
+  });
+
+  test('captura da aba Coleta no desktop', async ({ page }) => {
+    await preparar(page, criarAgora(), { admin: true });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await abrir(page, '#/coleta');
+    await expect(page.getByRole('table', { name: 'Execuções da coleta' })).toBeVisible();
+    await page.screenshot({ path: arquivo('captura-coleta-desktop.png'), fullPage: true });
+  });
+
+  test('captura da aba Coleta no celular', async ({ page }) => {
+    await preparar(page, criarAgora(), { admin: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await abrir(page, '#/coleta');
+    await expect(page.getByRole('table', { name: 'Execuções da coleta' })).toBeVisible();
+    await page.screenshot({ path: arquivo('captura-coleta-celular.png'), fullPage: true });
   });
 
   test('captura da lista no celular', async ({ page }) => {
