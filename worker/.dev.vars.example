@@ -1,3 +1,5 @@
 ORIGEM_PERMITIDA=http://localhost:8787
 SESSAO_CHAVE=troque-por-um-texto-aleatorio-com-pelo-menos-32-caracteres
 USUARIOS=[]
+USUARIO_PORTO=usuario-do-sce
+SENHA_PORTO=senha-do-sce

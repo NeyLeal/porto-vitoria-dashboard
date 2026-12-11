@@ -6,6 +6,8 @@ export interface Ambiente {
   ORIGEM_PERMITIDA: string;
   SESSAO_CHAVE?: string;
   USUARIOS?: string;
+  USUARIO_PORTO?: string;
+  SENHA_PORTO?: string;
 }
 
 export interface MetaAcesso {

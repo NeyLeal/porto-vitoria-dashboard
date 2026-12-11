@@ -1,5 +1,7 @@
-export const VERSAO_AGORA = 2;
+import { formatarData } from "../http.ts";
 
-export function comporAgora(corpo: string, coletadoEm: string, verificadoEm: string): string {
-  return `{"versao":${String(VERSAO_AGORA)},"coletado_em":${JSON.stringify(coletadoEm)},"verificado_em":${JSON.stringify(verificadoEm)},${corpo.slice(1)}`;
+export const VERSAO_AGORA = 3;
+
+export function comporAgora(corpo: string, lidoEm: number, verificadoEm: number, fonte: string): string {
+  return `{"versao":${String(VERSAO_AGORA)},"lido_em":${JSON.stringify(formatarData(lidoEm))},"verificado_em":${JSON.stringify(formatarData(verificadoEm))},"fonte":${JSON.stringify(fonte)},${corpo}`;
 }

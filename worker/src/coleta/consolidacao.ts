@@ -1,301 +1,145 @@
-import { progressoDoNavio } from "./parserLineup.ts";
-import { chaveNome, normalizarEmpresa } from "./texto.ts";
-import { emMilissegundos } from "./tempo.ts";
-import type {
-  Berco,
-  Carga,
-  CargaLineup,
-  DadosFontes,
-  EventoAgenda,
-  NavioLineup,
-  NavioPcn,
-  PaginaPcn,
-  StatusPorFonte,
-} from "./tipos.ts";
+import type { LinhaViagem } from "./estado.ts";
+import { eDataComTurno } from "./tempo.ts";
 
-export const LIMITE_DIAS_NA_BARRA = 60;
+export type Situacao = "em_operacao" | "aguardando" | "encerrada";
 
-const DIA_MS = 86400000;
-const PROGRAMACAO = /^\d{10}$/;
-const DUV = /^(\d+)(\d{4})$/;
-const FONTES_PCN = [
-  ["atracados", "atracado"],
-  ["barra", "na_barra"],
-  ["esperados", "esperado"],
-] as const;
-const ORDEM_SITUACAO = new Map([
-  ["atracado", 0],
-  ["na_barra", 1],
-  ["esperado", 2],
-]);
+const ETIQUETAS_GENERICAS = new Set(["P.SID", "CONT", "VEIC"]);
 
-export interface CargaMovimentacao {
-  mercadoria: string | null;
-  operador: string | null;
-  total: number | null;
-  movimentado: number | null;
-  restante: number | null;
-  progresso_pct: number | null;
+function numero(valor: number | null): string {
+  return valor === null ? "null" : String(valor);
 }
 
-export interface Movimentacao {
-  unidade: string | null;
-  total: number;
-  movimentado: number;
-  restante: number;
-  progresso_pct: number;
-  cargas: CargaMovimentacao[];
+function texto(valor: string | null): string {
+  return valor === null ? "null" : JSON.stringify(valor);
 }
 
-export interface NavioAgora {
-  duv: string | null;
-  situacao: string;
-  atracacao: string | null;
-  programacao: string | null;
-  navio: string | null;
-  bandeira: string | null;
-  comprimento_m: number | null;
-  calado_chegada: string | null;
-  calado_saida: string | null;
-  agencia: string | null;
-  operador: string | null;
-  cais: string | null;
-  berco: string | null;
-  terminal: string;
-  eta: string | null;
-  chegada_barra: string | null;
-  atracou_em: string | null;
-  saida_prevista: string | null;
-  progresso_pct: number | null;
-  movimentacao: Movimentacao | null;
-  cargas: Carga[];
-  conferencias: never[];
+function arredondar(valor: number): number {
+  return Math.round(valor * 100) / 100;
 }
 
-function comparar(a: string, b: string): number {
-  if (a < b) {
-    return -1;
+export function situacaoDe(linha: LinhaViagem): Situacao {
+  if (linha.estado === "encerrada") {
+    return "encerrada";
   }
-  return a > b ? 1 : 0;
+  return linha.real_un === 0 && linha.real_kg === 0 ? "aguardando" : "em_operacao";
 }
 
-export function programacaoDaDuv(duv: string | null): string | null {
-  if (duv === null) {
-    return null;
+export function progressoDe(linha: LinhaViagem): number {
+  if (linha.prev_kg !== null && linha.prev_kg > 0 && linha.real_kg !== null) {
+    return arredondar((linha.real_kg / linha.prev_kg) * 100);
   }
-  const encontrado = DUV.exec(duv);
-  const prefixo = encontrado?.[1];
-  const sufixo = encontrado?.[2];
-  if (prefixo === undefined || sufixo === undefined) {
-    return null;
+  if (linha.prev_un !== null && linha.prev_un > 0 && linha.real_un !== null) {
+    return arredondar((linha.real_un / linha.prev_un) * 100);
   }
-  return `${sufixo}${String(Number(prefixo)).padStart(6, "0")}`;
+  return 0;
 }
 
-function programacaoDoNavio(pcn: NavioPcn, situacao: string): string | null {
-  if (situacao === "atracado") {
-    return programacaoDaDuv(pcn.duv);
+export function produtoDe(linha: LinhaViagem): string | null {
+  const requisicao = linha.ultima_requisicao;
+  if (requisicao !== null && !eDataComTurno(requisicao)) {
+    return requisicao;
   }
-  const numeroProgramacao = (pcn.identificador ?? "").split("/")[0] ?? "";
-  return PROGRAMACAO.test(numeroProgramacao) ? numeroProgramacao : null;
+  if (linha.etiqueta !== null && !ETIQUETAS_GENERICAS.has(linha.etiqueta.toUpperCase())) {
+    return linha.etiqueta;
+  }
+  return linha.carga_porao;
 }
 
-export function navioDePcn(pcn: NavioPcn, situacao: string): NavioAgora {
-  const programacao = programacaoDoNavio(pcn, situacao);
-  const atracado = situacao === "atracado";
-  return {
-    duv: pcn.duv ?? programacao ?? pcn.identificador,
-    situacao,
-    atracacao: atracado ? pcn.identificador : null,
-    programacao,
-    navio: pcn.navio,
-    bandeira: pcn.bandeira,
-    comprimento_m: pcn.comprimentoM,
-    calado_chegada: pcn.caladoChegada,
-    calado_saida: pcn.caladoSaida,
-    agencia: pcn.agencia,
-    operador: pcn.operador,
-    cais: pcn.cais,
-    berco: atracado ? pcn.berco : null,
-    terminal: pcn.terminal,
-    eta: situacao === "esperado" ? pcn.data1 : null,
-    chegada_barra: situacao === "na_barra" ? pcn.data1 : null,
-    atracou_em: atracado ? pcn.data1 : null,
-    saida_prevista: atracado ? pcn.data2 : null,
-    progresso_pct: null,
-    movimentacao: null,
-    cargas: pcn.cargas,
-    conferencias: [],
-  };
+interface Item {
+  linha: LinhaViagem;
+  situacao: Situacao;
+  progresso: number;
 }
 
-function recenteNaBarra(pcn: NavioPcn, agora: Date): boolean {
-  if (pcn.data1 === null) {
-    return true;
-  }
-  return emMilissegundos(pcn.data1) >= agora.getTime() - LIMITE_DIAS_NA_BARRA * DIA_MS;
-}
+const ORDEM_SITUACAO: Record<Situacao, number> = { em_operacao: 0, aguardando: 1, encerrada: 2 };
 
-function arredondarPar(valor: number): number {
-  const piso = Math.floor(valor);
-  const diferenca = valor - piso;
-  if (diferenca < 0.5) {
-    return piso;
+function comparar(a: Item, b: Item): number {
+  const grupo = ORDEM_SITUACAO[a.situacao] - ORDEM_SITUACAO[b.situacao];
+  if (grupo !== 0) {
+    return grupo;
   }
-  if (diferenca > 0.5) {
-    return piso + 1;
+  if (a.situacao === "em_operacao" && a.progresso !== b.progresso) {
+    return a.progresso - b.progresso;
   }
-  return piso % 2 === 0 ? piso : piso + 1;
-}
-
-function movimentacaoDaCarga(carga: CargaLineup): CargaMovimentacao {
-  const { quantidade, progressoPct } = carga;
-  const total = quantidade !== null && quantidade > 0 ? quantidade : null;
-  const limitado = progressoPct === null ? null : Math.min(progressoPct, 100);
-  let movimentado: number | null = null;
-  let restante: number | null = null;
-  if (total !== null && limitado !== null) {
-    movimentado = arredondarPar((total * limitado) / 100);
-    restante = Math.max(total - movimentado, 0);
-  }
-  return {
-    mercadoria: carga.mercadoria,
-    operador: normalizarEmpresa(carga.operador),
-    total,
-    movimentado,
-    restante,
-    progresso_pct: limitado,
-  };
-}
-
-function unidadeDasCargas(cargas: Carga[]): string | null {
-  const unidades = new Set(
-    cargas.filter((carga) => carga.quantidade !== null).map((carga) => carga.unidade),
-  );
-  if (unidades.size !== 1) {
-    return null;
-  }
-  return [...unidades][0] ?? null;
-}
-
-export function montarMovimentacao(linha: NavioLineup, cargasPcn: Carga[]): Movimentacao | null {
-  const cargas = linha.cargas.map(movimentacaoDaCarga);
-  const validas = cargas.filter(
-    (carga): carga is CargaMovimentacao & { total: number; movimentado: number; restante: number } =>
-      carga.movimentado !== null,
-  );
-  if (validas.length === 0) {
-    return null;
-  }
-  const total = validas.reduce((soma, carga) => soma + carga.total, 0);
-  const movimentado = validas.reduce((soma, carga) => soma + carga.movimentado, 0);
-  return {
-    unidade: unidadeDasCargas(cargasPcn),
-    total,
-    movimentado,
-    restante: validas.reduce((soma, carga) => soma + carga.restante, 0),
-    progresso_pct: Math.round((movimentado / total) * 100 * 100) / 100,
-    cargas,
-  };
-}
-
-function enriquecerComLineup(navios: NavioAgora[], linhas: NavioLineup[]): void {
-  const porProgramacao = new Map<string, NavioLineup>();
-  const porNome = new Map<string, NavioLineup>();
-  for (const linha of linhas) {
-    if (linha.programacao !== null && !porProgramacao.has(linha.programacao)) {
-      porProgramacao.set(linha.programacao, linha);
-    }
-    const chave = `${linha.secao}|${chaveNome(linha.navio)}`;
-    if (!porNome.has(chave)) {
-      porNome.set(chave, linha);
+  if (a.situacao === "aguardando") {
+    const inicioA = a.linha.inicio ?? "9999-99-99";
+    const inicioB = b.linha.inicio ?? "9999-99-99";
+    if (inicioA !== inicioB) {
+      return inicioA < inicioB ? -1 : 1;
     }
   }
-  for (const navio of navios) {
-    const linha =
-      (navio.programacao === null ? undefined : porProgramacao.get(navio.programacao)) ??
-      porNome.get(`${navio.situacao}|${chaveNome(navio.navio)}`);
-    if (linha === undefined) {
-      continue;
-    }
-    navio.berco = navio.berco ?? linha.berco;
-    navio.saida_prevista = navio.saida_prevista ?? linha.desatracacao;
-    if (navio.situacao === "atracado") {
-      navio.atracou_em = navio.atracou_em ?? linha.atracacao;
-      navio.chegada_barra = navio.chegada_barra ?? linha.fundeio;
-    } else if (navio.situacao === "na_barra") {
-      navio.chegada_barra = navio.chegada_barra ?? linha.fundeio;
-    } else {
-      navio.eta = navio.eta ?? linha.fundeio;
-    }
-    navio.progresso_pct = progressoDoNavio(linha);
-    navio.movimentacao = montarMovimentacao(linha, navio.cargas);
+  return Number(a.linha.viagem) - Number(b.linha.viagem);
+}
+
+function quantidade(unidades: number | null, kg: number | null): string {
+  return `{"unidades":${numero(unidades)},"kg":${numero(kg)}}`;
+}
+
+function operacao(item: Item, instante: (milissegundos: number) => string): string {
+  const { linha, situacao, progresso } = item;
+  const detalhe = linha.detalhe_lido_em === null ? "null" : JSON.stringify(instante(linha.detalhe_lido_em));
+  const requisicao =
+    linha.ultima_requisicao !== null && eDataComTurno(linha.ultima_requisicao) ? linha.ultima_requisicao : null;
+  return [
+    `{"viagem":${JSON.stringify(linha.viagem)}`,
+    `"navio":${JSON.stringify(linha.navio)}`,
+    `"nome_sce":${JSON.stringify(linha.nome_sce)}`,
+    `"tipo":${JSON.stringify(linha.tipo)}`,
+    `"produto":${texto(produtoDe(linha))}`,
+    `"operador":${texto(linha.operador)}`,
+    `"berco":${texto(linha.berco)}`,
+    `"terminal":${texto(linha.terminal)}`,
+    `"inicio":${texto(linha.inicio)}`,
+    `"situacao":${JSON.stringify(situacao)}`,
+    `"encerrada":${situacao === "encerrada" ? "true" : "false"}`,
+    `"detalhe_lido_em":${detalhe}`,
+    `"ultima_requisicao":${texto(requisicao)}`,
+    `"previsto":${quantidade(linha.prev_un, linha.prev_kg)}`,
+    `"realizado":${quantidade(linha.real_un, linha.real_kg)}`,
+    `"saldo":${quantidade(linha.saldo_un, linha.saldo_kg)}`,
+    `"progresso_pct":${String(progresso)}`,
+    `"poroes":${linha.poroes}`,
+    `"producao":${linha.producao}}`,
+  ].join(",");
+}
+
+export function montarCorpo(linhas: readonly LinhaViagem[], instante: (milissegundos: number) => string): string {
+  const itens: Item[] = linhas
+    .map((linha) => ({ linha, situacao: situacaoDe(linha), progresso: progressoDe(linha) }))
+    .sort(comparar);
+  const contagem = { em_operacao: 0, aguardando: 0, encerrada: 0 };
+  for (const item of itens) {
+    contagem[item.situacao] += 1;
   }
+  const resumo = `{"em_operacao":${String(contagem.em_operacao)},"aguardando":${String(contagem.aguardando)},"encerradas":${String(contagem.encerrada)}}`;
+  return `"resumo":${resumo},"operacoes":[${itens.map((item) => operacao(item, instante)).join(",")}]}`;
 }
 
-function chaveDeOrdem(navio: NavioAgora): [number, string, string] {
-  const momento = navio.atracou_em ?? navio.chegada_barra ?? navio.eta ?? "";
-  return [ORDEM_SITUACAO.get(navio.situacao) ?? 0, momento, String(navio.duv)];
+export function poroesEmJson(
+  poroes: readonly {
+    porao: string;
+    portoDestino: string | null;
+    carga: string | null;
+    planejadoKg: number | null;
+    conferidoKg: number | null;
+    saldoKg: number | null;
+  }[],
+): string {
+  return `[${poroes
+    .map(
+      (porao) =>
+        `{"porao":${JSON.stringify(porao.porao)},"porto_destino":${texto(porao.portoDestino)},"carga":${texto(porao.carga)},"planejado_kg":${numero(porao.planejadoKg)},"conferido_kg":${numero(porao.conferidoKg)},"saldo_kg":${numero(porao.saldoKg)}}`,
+    )
+    .join(",")}]`;
 }
 
-function compararNavios(a: NavioAgora, b: NavioAgora): number {
-  const [ordemA, momentoA, duvA] = chaveDeOrdem(a);
-  const [ordemB, momentoB, duvB] = chaveDeOrdem(b);
-  return ordemA - ordemB || comparar(momentoA, momentoB) || comparar(duvA, duvB);
-}
-
-export function montarNavios(dados: DadosFontes, agora: Date): NavioAgora[] {
-  const navios: NavioAgora[] = [];
-  for (const [fonte, situacao] of FONTES_PCN) {
-    const pagina = dados[fonte];
-    for (const pcn of pagina?.navios ?? []) {
-      if (situacao !== "na_barra" || recenteNaBarra(pcn, agora)) {
-        navios.push(navioDePcn(pcn, situacao));
-      }
-    }
-  }
-  enriquecerComLineup(navios, dados.lineup ?? []);
-  for (const navio of navios) {
-    navio.agencia = normalizarEmpresa(navio.agencia);
-    navio.operador = normalizarEmpresa(navio.operador);
-  }
-  const unicos = new Map<string, NavioAgora>();
-  for (const navio of navios.sort(compararNavios)) {
-    const chave = String(navio.duv);
-    if (!unicos.has(chave)) {
-      unicos.set(chave, navio);
-    }
-  }
-  return [...unicos.values()];
-}
-
-function fonteAtualizadaEm(paginas: (PaginaPcn | undefined)[]): string | null {
-  const datas = paginas.flatMap((pagina) =>
-    pagina?.atualizadaEm === null || pagina === undefined ? [] : [pagina.atualizadaEm],
-  );
-  return datas.length === 0 ? null : datas.reduce((maior, data) => (data > maior ? data : maior));
-}
-
-export function montarCorpo(dados: DadosFontes, status: StatusPorFonte, agora: Date): string {
-  const navios = montarNavios(dados, agora);
-  const bercos: Berco[] = dados.bercos_agora ?? [];
-  const agenda: EventoAgenda[] = dados.bercos_agenda ?? [];
-  const contar = (valor: string): number => bercos.filter((berco) => berco.status === valor).length;
-  const contarNavios = (valor: string): number =>
-    navios.filter((navio) => navio.situacao === valor).length;
-  return JSON.stringify({
-    fonte_atualizada_em: fonteAtualizadaEm([dados.atracados, dados.barra, dados.esperados]),
-    resumo: {
-      atracados: contarNavios("atracado"),
-      na_barra: contarNavios("na_barra"),
-      esperados: contarNavios("esperado"),
-      bercos_disponiveis: contar("disponivel"),
-      bercos_manutencao: contar("manutencao"),
-      bercos_indisponiveis: contar("indisponivel"),
-    },
-    navios,
-    bercos,
-    agenda_bercos: agenda,
-    fontes: { ...status, sce: "sem_credencial" },
-  });
+export function producaoEmJson(
+  linhas: readonly { data: string; periodo: string; porao: string; unidades: number | null; kg: number | null }[],
+): string {
+  return `[${linhas
+    .map(
+      (linha) =>
+        `{"data":${JSON.stringify(linha.data)},"periodo":${JSON.stringify(linha.periodo)},"porao":${JSON.stringify(linha.porao)},"unidades":${numero(linha.unidades)},"kg":${numero(linha.kg)}}`,
+    )
+    .join(",")}]`;
 }

@@ -1,128 +1,81 @@
-export class LayoutMudou extends Error {}
-
-export class FonteIndisponivel extends Error {}
-
 export type MotivoFalha =
+  | "sem_credencial"
+  | "credencial_invalida"
+  | "login_recusado"
+  | "login_em_espera"
   | "http_status"
   | "redirecionamento_recusado"
-  | "laco_redirecionamento"
   | "tempo_esgotado"
   | "grande_demais"
   | "vazio"
   | "rede"
   | "layout_mudou"
-  | "cpu";
+  | "limite_requisicoes"
+  | "erro_interno";
 
-export class FalhaFonte extends FonteIndisponivel {
+export type Etapa =
+  | "credencial"
+  | "login_formulario"
+  | "login_envio"
+  | "painel"
+  | "painel_encerrado"
+  | "viagem"
+  | "planejamento"
+  | "ternos"
+  | "armazenamento"
+  | "ciclo";
+
+export class FalhaSce extends Error {
   motivo: MotivoFalha;
+  etapa: Etapa;
   status: number;
-  local: string | null;
-  erro: string | null;
 
-  constructor(motivo: MotivoFalha, status = 0, local: string | null = null, erro: string | null = null) {
+  constructor(motivo: MotivoFalha, etapa: Etapa, status = 0) {
     super(motivo);
     this.motivo = motivo;
+    this.etapa = etapa;
     this.status = status;
-    this.local = local;
-    this.erro = erro;
   }
 }
 
-export type StatusFonte = "ok" | "falhou" | "layout_mudou";
+export type StatusFonte = "ok" | "falhou" | "layout_mudou" | "sem_credencial";
 
-export type FonteId =
-  | "atracados"
-  | "barra"
-  | "esperados"
-  | "lineup"
-  | "bercos_agora"
-  | "bercos_agenda";
+export type TipoOperacao = "volume" | "conteiner" | "veiculo";
 
-export interface Carga {
-  operacao: string;
-  mercadoria: string | null;
-  quantidade: number | null;
-  unidade: string | null;
-  embalagem: string | null;
+export interface Quantidade {
+  unidades: number | null;
+  kg: number | null;
 }
 
-export interface NavioPcn {
-  duv: string | null;
-  identificador: string | null;
-  berco: string | null;
-  navio: string | null;
-  bandeira: string | null;
-  comprimentoM: number | null;
-  caladoChegada: string | null;
-  caladoSaida: string | null;
-  agencia: string | null;
-  cais: string | null;
+export interface CartaoPainel {
+  viagem: string;
+  nomeSce: string;
+  navio: string;
+  tipo: TipoOperacao;
   operador: string | null;
-  data1: string | null;
-  data2: string | null;
-  terminal: string;
-  cargas: Carga[];
-}
-
-export interface PaginaPcn {
-  atualizadaEm: string | null;
-  navios: NavioPcn[];
-}
-
-export interface CargaLineup {
-  operador: string | null;
-  mercadoria: string | null;
-  quantidade: number | null;
-  progressoPct: number | null;
-}
-
-export interface NavioLineup {
-  secao: string;
-  programacao: string | null;
   berco: string | null;
-  navio: string | null;
-  situacaoProgramacao: string | null;
-  fundeio: string | null;
-  atracacao: string | null;
-  desatracacao: string | null;
-  agencia: string | null;
-  cargas: CargaLineup[];
-}
-
-export interface Berco {
-  codigo: string;
-  nome: string;
-  porto: string | null;
-  terminal: string;
-  status: string;
-  navio: string | null;
-  atracacao: string | null;
-  carga_sentido: string | null;
+  terminal: string | null;
   inicio: string | null;
-  fim: string | null;
-  motivo: string | null;
-  observacao: string | null;
-  x: number | null;
-  y: number | null;
+  ultimaRequisicao: string | null;
+  etiqueta: string | null;
+  previsto: Quantidade;
+  realizado: Quantidade;
+  saldo: Quantidade;
 }
 
-export interface EventoAgenda {
-  berco: string;
-  inicio: string;
-  fim: string | null;
-  tipo: string;
-  descricao: string | null;
+export interface Porao {
+  porao: string;
+  portoDestino: string | null;
+  carga: string | null;
+  planejadoKg: number | null;
+  conferidoKg: number | null;
+  saldoKg: number | null;
 }
 
-export interface DadosFontes {
-  atracados?: PaginaPcn;
-  barra?: PaginaPcn;
-  esperados?: PaginaPcn;
-  lineup?: NavioLineup[];
-  bercos_agora?: Berco[];
-  bercos_agenda?: EventoAgenda[];
+export interface LinhaProducao {
+  data: string;
+  periodo: string;
+  porao: string;
+  unidades: number | null;
+  kg: number | null;
 }
-
-export type DadoDeFonte = PaginaPcn | NavioLineup[] | Berco[] | EventoAgenda[];
-
-export type StatusPorFonte = Record<FonteId, StatusFonte>;
