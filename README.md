@@ -118,14 +118,14 @@ Todos os arquivos têm `"versao": 1`, datas ISO com `-03:00` e `null` para valor
 
 ## Worker (login e API)
 
-O painel passa a ser servido por um Cloudflare Worker chamado `porto`, com acesso só por usuário e senha. O código fica em `worker/` (TypeScript, Node 22 ou mais novo) e segue o contrato `api-v2` (rotas `POST /api/login`, `POST /api/logout`, `GET /api/sessao`, `GET /api/acessos` e `GET /api/agora`). `GET /api/agora` entrega o `agora.json` v2 montado pela coleta do próprio Worker e responde `503 sem_dados` até a primeira coleta gravar dados.
+O painel passa a ser servido por um Cloudflare Worker chamado `porto`, com acesso só por usuário e senha. O código fica em `worker/` (TypeScript, Node 22 ou mais novo) e segue o contrato `api-v3` (rotas `POST /api/login`, `POST /api/logout`, `GET /api/sessao`, `GET /api/acessos` e `GET /api/agora`). `GET /api/agora` entrega o `agora.json` v3 montado pela coleta do próprio Worker e responde `503 sem_dados` até a primeira coleta gravar dados.
 
 - **Login:** usuário e senha, sessão de 12 horas em cookie `sessao` (HttpOnly, Secure, SameSite=Strict), bloqueio de 15 minutos após 5 falhas seguidas por nome de usuário.
 - **Senhas:** PBKDF2-SHA256 com sal aleatório de 16 bytes e 10.000 iterações (o plano gratuito limita a CPU a 10 ms por execução; as contas aceitam de 10.000 a 100.000 iterações). Não existe tela de cadastro nem "esqueci a senha".
 - **Log de acesso:** cada tentativa grava data e hora, usuário digitado, resultado, IP (`CF-Connecting-IP`) e navegador, por 90 dias. Só administradores leem, em `GET /api/acessos?dias=7` (1 a 90).
 - **Armazenamento:** um Durable Object com SQLite (tentativas, sessões encerradas, log e dados da coleta), sem rota pública.
-- **Coleta:** um gatilho agendado (`*/5 * * * *`, em `wrangler.jsonc`) lê uma fonte pública do VPorts por execução, em rodízio circular entre as seis (atracados, na barra, esperados, lineup, berços agora e agenda de berços). Cada fonte é relida a cada 30 minutos. Se o conteúdo for igual ao da leitura anterior (comparado por hash SHA-256), não é interpretado de novo. A coleta não usa nenhum secret e só acessa endereços fixos em `https://service.vports.com.br` (redirecionamentos são recusados, limite de 8 MB e 20 s por download, duas tentativas).
-- **Dados parciais:** na primeira coleta, o rodízio ainda não leu todas as fontes; `/api/agora` já responde com o que existe e marca as demais em `fontes` como `falhou` até serem lidas (até 30 minutos). Fonte com falha ou layout novo mantém o último dado bom e aparece em `fontes` como `falhou` ou `layout_mudou`. `verificado_em` só avança quando uma fonte é lida com sucesso.
+- **Coleta:** um gatilho agendado (`*/2 * * * *`, em `wrangler.jsonc`) entra no SCE (`https://sce-es.containersol.com.br`) com usuário e senha próprios e lê o painel de viagens em aberto. No máximo 4 requisições por execução, com pelo menos 1 segundo entre elas. Se o painel for igual ao da leitura anterior (hash SHA-256), não é interpretado de novo; a cada execução também lê o detalhe de uma viagem (planejamento por porão e produção por terno), em fila, e as viagens que saem do painel passam pelo painel de encerradas e ficam 48 horas. Redirecionamentos para fora do SCE são recusados, com limite de 2 MB e 20 s por página. Depois de uma recusa de login, não há novo login por 30 minutos.
+- **Dados parciais:** falha ou layout novo mantém o último dado bom; `fonte` em `/api/agora` mostra `ok`, `falhou`, `layout_mudou` ou `sem_credencial`, e `verificado_em` avança mesmo na falha enquanto `lido_em` só avança com leitura bem-sucedida. A resposta segue o contrato `api-v3`.
 
 ### Segredos do Worker
 
@@ -135,7 +135,7 @@ Ficam só no Cloudflare e nunca passam pelo GitHub nem pelo repositório:
 | --- | --- |
 | `SESSAO_CHAVE` | Texto aleatório com pelo menos 32 bytes que assina o cookie. Sem ele ninguém entra |
 | `USUARIOS` | Lista JSON dos usuários com hash, sal, iterações e perfil. Publicada pelo comando `npm run usuario` |
-| `USUARIO_PORTO` e `SENHA_PORTO` | Reservados para a fonte do sindicato (item futuro) |
+| `USUARIO_PORTO` e `SENHA_PORTO` | Usuário e senha do SCE usados pela coleta. Sem eles, `/api/agora` fica em `503 sem_dados` e a fonte aparece como `sem_credencial` |
 
 A variável `ORIGEM_PERMITIDA` (`wrangler.jsonc`) guarda a única origem aceita em `POST`.
 
@@ -187,7 +187,7 @@ npx wrangler login
 npm run medir-cpu-prod
 ```
 
-Abre o `wrangler tail --format json` com o login local do wrangler (sem token em arquivo ou variável do repositório) e mostra só `cpuTime`, `wallTime` e `outcome` dos eventos `scheduled`, que acontecem a cada 5 minutos. Por padrão espera 12 execuções (uma hora), ou o número passado depois do comando (`npm run medir-cpu-prod -- 6`). Eventos `fetch` são descartados na hora, porque trazem IP e navegador dos usuários. Não grave a saída bruta do `tail` em arquivo do repositório. O motivo de cada falha de fonte aparece no mesmo `tail`, em linhas com `fonte`, `motivo`, `status`, `local`, `erro` e `ms`.
+Abre o `wrangler tail --format json` com o login local do wrangler (sem token em arquivo ou variável do repositório) e mostra só `cpuTime`, `wallTime` e `outcome` dos eventos `scheduled`, que acontecem a cada 2 minutos. Por padrão espera 12 execuções (24 minutos), ou o número passado depois do comando (`npm run medir-cpu-prod -- 6`). Eventos `fetch` são descartados na hora, porque trazem IP e navegador dos usuários. Não grave a saída bruta do `tail` em arquivo do repositório. O motivo de cada falha aparece no mesmo `tail`, em linhas com `fonte`, `motivo`, `status` e `etapa`.
 
 ### Deploy
 

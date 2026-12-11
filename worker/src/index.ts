@@ -11,7 +11,7 @@ import {
 } from "./constantes.ts";
 import { comCabecalhosDeSeguranca, erro, formatarData } from "./http.ts";
 import { contarCaracteres, normalizarUsuario } from "./normalizar.ts";
-import { registrarFonte } from "./registro.ts";
+import { registrarFalha } from "./registro.ts";
 import { gastarHashSemUsuario, verificarSenha } from "./senha.ts";
 import {
   cookieApagado,
@@ -285,9 +285,9 @@ export default {
   },
   async scheduled(_controle: ScheduledController, env: Ambiente): Promise<void> {
     try {
-      await executarColeta(armazenamentoDe(env));
+      await executarColeta(armazenamentoDe(env), { usuario: env.USUARIO_PORTO, senha: env.SENHA_PORTO });
     } catch {
-      registrarFonte("coleta", "erro", 0);
+      registrarFalha({ motivo: "erro_interno", etapa: "ciclo", status: 0 });
     }
   },
 } satisfies ExportedHandler<Ambiente>;

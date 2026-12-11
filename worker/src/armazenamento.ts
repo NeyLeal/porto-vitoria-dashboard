@@ -9,9 +9,12 @@ import {
   RETENCAO_LOG_DIAS,
 } from "./constantes.ts";
 import { comporAgora } from "./coleta/composicao.ts";
-import { QUANTIDADE_FONTES } from "./coleta/estado.ts";
-import type { EntradaColeta, EstadoColeta, FonteGuardada, InicioDaColeta, LinhaFonte } from "./coleta/estado.ts";
-import { escolherFonte } from "./coleta/rodizio.ts";
+import { montarCorpo } from "./coleta/consolidacao.ts";
+import { LIMITE_CORPO_CARACTERES, RELEITURA_DETALHE_MS, RETENCAO_ENCERRADAS_MS } from "./coleta/estado.ts";
+import type { InicioDoCiclo, LinhaViagem, ViagemParaDetalhe } from "./coleta/estado.ts";
+import { prepararEsquema } from "./coleta/migracao.ts";
+import type { CartaoPainel, StatusFonte, TipoOperacao } from "./coleta/tipos.ts";
+import { formatarData } from "./http.ts";
 import { removerControles, truncar } from "./normalizar.ts";
 
 const DIA_MS = 86400000;
@@ -34,134 +37,233 @@ function limpar(texto: string | null, maximo: number): string | null {
   return limpo === "" ? null : limpo;
 }
 
+const COLUNAS_DA_VIAGEM =
+  "viagem, nome_sce, navio, tipo, operador, berco, terminal, inicio, ultima_requisicao, etiqueta, carga_porao, prev_un, prev_kg, real_un, real_kg, saldo_un, saldo_kg, estado, detalhe_lido_em, poroes, producao";
+
 export class Armazenamento extends DurableObject<Ambiente> {
   constructor(ctx: DurableObjectState, env: Ambiente) {
     super(ctx, env);
-    const sql = ctx.storage.sql;
-    sql.exec(
-      "CREATE TABLE IF NOT EXISTS tentativas (nome TEXT PRIMARY KEY, falhas INTEGER NOT NULL, expira_em INTEGER NOT NULL)",
-    );
-    sql.exec("CREATE INDEX IF NOT EXISTS tentativas_expira ON tentativas (expira_em)");
-    sql.exec(
-      "CREATE TABLE IF NOT EXISTS revogadas (id TEXT PRIMARY KEY, expira_em INTEGER NOT NULL)",
-    );
-    sql.exec("CREATE INDEX IF NOT EXISTS revogadas_expira ON revogadas (expira_em)");
-    sql.exec(
-      "CREATE TABLE IF NOT EXISTS acessos (id INTEGER PRIMARY KEY AUTOINCREMENT, em INTEGER NOT NULL, usuario TEXT NOT NULL, resultado TEXT NOT NULL, ip TEXT, navegador TEXT)",
-    );
-    sql.exec("CREATE INDEX IF NOT EXISTS acessos_em ON acessos (em)");
-    sql.exec(
-      "CREATE TABLE IF NOT EXISTS coleta_fontes (id TEXT PRIMARY KEY, hash TEXT, resultado TEXT, status TEXT NOT NULL, dados TEXT)",
-    );
-    sql.exec(
-      "CREATE TABLE IF NOT EXISTS coleta_estado (id INTEGER PRIMARY KEY CHECK (id = 1), ponteiro INTEGER NOT NULL, corpo TEXT, coletado_em TEXT, verificado_em TEXT)",
-    );
-    sql.exec("INSERT OR IGNORE INTO coleta_estado (id, ponteiro) VALUES (1, 0)");
-    const colunas = sql
-      .exec<{ name: string }>("SELECT name FROM pragma_table_info('coleta_estado')")
-      .toArray();
-    if (!colunas.some((coluna) => coluna.name === "extra_usado")) {
-      sql.exec("ALTER TABLE coleta_estado ADD COLUMN extra_usado INTEGER NOT NULL DEFAULT 0");
-    }
+    prepararEsquema(ctx.storage.sql);
   }
 
-  iniciarColeta(ids: string[]): InicioDaColeta {
-    return this.ctx.storage.transactionSync(() => {
+  iniciarCiclo(agora: number): InicioDoCiclo {
+    const linha = this.ctx.storage.sql
+      .exec<{
+        cookie: string | null;
+        login_bloqueado_ate: number;
+        hash_painel: string | null;
+        resultado_painel: string | null;
+      }>("SELECT cookie, login_bloqueado_ate, hash_painel, resultado_painel FROM sce_estado WHERE id = 1")
+      .one();
+    this.ctx.storage.sql.exec("UPDATE sce_estado SET verificado_em = ? WHERE id = 1", agora);
+    return {
+      cookie: linha.cookie,
+      loginBloqueadoAte: linha.login_bloqueado_ate,
+      hashPainel: linha.hash_painel,
+      resultadoPainel: linha.resultado_painel,
+    };
+  }
+
+  salvarSessao(cookie: string | null): void {
+    this.ctx.storage.sql.exec("UPDATE sce_estado SET cookie = ? WHERE id = 1", cookie);
+  }
+
+  bloquearLogin(ate: number): void {
+    this.ctx.storage.sql.exec("UPDATE sce_estado SET login_bloqueado_ate = ? WHERE id = 1", ate);
+  }
+
+  aplicarPainel(cartoes: CartaoPainel[], hash: string): void {
+    this.ctx.storage.transactionSync(() => {
       const sql = this.ctx.storage.sql;
-      const estado = sql
-        .exec<{ ponteiro: number; extra_usado: number }>(
-          "SELECT ponteiro, extra_usado FROM coleta_estado WHERE id = 1",
-        )
-        .one();
-      const linhas = sql
-        .exec<{ id: string; hash: string | null; resultado: string | null; status: string; tem_dados: number }>(
-          "SELECT id, hash, resultado, status, dados IS NOT NULL AS tem_dados FROM coleta_fontes",
-        )
+      const presentes = new Set(cartoes.map((cartao) => cartao.viagem));
+      const abertas = sql
+        .exec<{ viagem: string }>("SELECT viagem FROM sce_viagens WHERE estado = 'aberta'")
         .toArray();
-      const comDados = new Set(linhas.filter((linha) => linha.tem_dados === 1).map((linha) => linha.id));
-      const semDados = new Set(ids.filter((id) => !comDados.has(id)));
-      const escolha = escolherFonte(ids, estado.ponteiro, estado.extra_usado === 1, semDados);
-      if (escolha.extra) {
-        sql.exec("UPDATE coleta_estado SET extra_usado = 1 WHERE id = 1");
-      } else {
-        this.avancarPonteiro();
+      for (const aberta of abertas) {
+        if (!presentes.has(aberta.viagem)) {
+          sql.exec("UPDATE sce_viagens SET estado = 'saiu' WHERE viagem = ?", aberta.viagem);
+        }
       }
-      const fonteId = ids[escolha.indice] ?? "";
-      const linha = linhas.find((item) => item.id === fonteId);
-      return {
-        fonteId,
-        anterior:
-          linha === undefined ? null : { hash: linha.hash, resultado: linha.resultado, status: linha.status },
-      };
+      for (const cartao of cartoes) {
+        sql.exec(
+          "INSERT INTO sce_viagens (viagem, nome_sce, navio, tipo, operador, berco, terminal, inicio, ultima_requisicao, etiqueta, prev_un, prev_kg, real_un, real_kg, saldo_un, saldo_kg, estado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'aberta') ON CONFLICT (viagem) DO UPDATE SET nome_sce = excluded.nome_sce, navio = excluded.navio, tipo = excluded.tipo, operador = excluded.operador, berco = excluded.berco, terminal = excluded.terminal, inicio = excluded.inicio, ultima_requisicao = excluded.ultima_requisicao, etiqueta = excluded.etiqueta, prev_un = excluded.prev_un, prev_kg = excluded.prev_kg, real_un = excluded.real_un, real_kg = excluded.real_kg, saldo_un = excluded.saldo_un, saldo_kg = excluded.saldo_kg, estado = 'aberta', encerrada_em = NULL",
+          cartao.viagem,
+          cartao.nomeSce,
+          cartao.navio,
+          cartao.tipo,
+          cartao.operador,
+          cartao.berco,
+          cartao.terminal,
+          cartao.inicio,
+          cartao.ultimaRequisicao,
+          cartao.etiqueta,
+          cartao.previsto.unidades,
+          cartao.previsto.kg,
+          cartao.realizado.unidades,
+          cartao.realizado.kg,
+          cartao.saldo.unidades,
+          cartao.saldo.kg,
+        );
+      }
+      sql.exec(
+        "UPDATE sce_estado SET hash_painel = ?, resultado_painel = 'ok', sujo = 1 WHERE id = 1",
+        hash,
+      );
     });
   }
 
-  fontesGuardadas(): FonteGuardada[] {
-    return this.ctx.storage.sql
-      .exec<FonteGuardada>("SELECT id, status, dados FROM coleta_fontes")
-      .toArray();
-  }
-
-  private avancarPonteiro(): void {
-    const sql = this.ctx.storage.sql;
-    sql.exec(
-      "UPDATE coleta_estado SET ponteiro = (ponteiro + 1) % ?, extra_usado = CASE WHEN (ponteiro + 1) % ? = 0 THEN 0 ELSE extra_usado END WHERE id = 1",
-      QUANTIDADE_FONTES,
-      QUANTIDADE_FONTES,
+  marcarPainel(resultado: "layout_mudou", hash: string): void {
+    this.ctx.storage.sql.exec(
+      "UPDATE sce_estado SET hash_painel = ?, resultado_painel = ? WHERE id = 1",
+      hash,
+      resultado,
     );
   }
 
-  estadoColeta(): EstadoColeta {
-    const sql = this.ctx.storage.sql;
-    const estado = sql
-      .exec<{ ponteiro: number }>("SELECT ponteiro FROM coleta_estado WHERE id = 1")
-      .one();
-    const fontes = sql
-      .exec<LinhaFonte>("SELECT id, hash, resultado, status, dados FROM coleta_fontes")
-      .toArray();
-    return { ponteiro: estado.ponteiro, fontes };
+  viagensSaidas(): string[] {
+    return this.ctx.storage.sql
+      .exec<{ viagem: string }>("SELECT viagem FROM sce_viagens WHERE estado = 'saiu' ORDER BY viagem")
+      .toArray()
+      .map((linha) => linha.viagem);
   }
 
-  gravarColeta(entrada: EntradaColeta): void {
+  aplicarEncerradas(agora: number, cartoes: CartaoPainel[]): void {
+    this.ctx.storage.transactionSync(() => {
+      const sql = this.ctx.storage.sql;
+      const lidas = new Map(cartoes.map((cartao) => [cartao.viagem, cartao]));
+      const pendentes = sql
+        .exec<{ viagem: string }>("SELECT viagem FROM sce_viagens WHERE estado = 'saiu'")
+        .toArray();
+      for (const pendente of pendentes) {
+        const cartao = lidas.get(pendente.viagem);
+        if (cartao === undefined) {
+          sql.exec("UPDATE sce_viagens SET estado = 'encerrada', encerrada_em = ? WHERE viagem = ?", agora, pendente.viagem);
+          continue;
+        }
+        sql.exec(
+          "UPDATE sce_viagens SET operador = ?, berco = ?, terminal = ?, inicio = ?, ultima_requisicao = ?, etiqueta = ?, prev_un = ?, prev_kg = ?, real_un = ?, real_kg = ?, saldo_un = ?, saldo_kg = ?, estado = 'encerrada', encerrada_em = ? WHERE viagem = ?",
+          cartao.operador,
+          cartao.berco,
+          cartao.terminal,
+          cartao.inicio,
+          cartao.ultimaRequisicao,
+          cartao.etiqueta,
+          cartao.previsto.unidades,
+          cartao.previsto.kg,
+          cartao.realizado.unidades,
+          cartao.realizado.kg,
+          cartao.saldo.unidades,
+          cartao.saldo.kg,
+          agora,
+          pendente.viagem,
+        );
+      }
+      sql.exec("UPDATE sce_estado SET sujo = 1 WHERE id = 1");
+    });
+  }
+
+  proximoDetalhe(agora: number, aceitaVolume: boolean): ViagemParaDetalhe | null {
+    return this.ctx.storage.transactionSync(() => {
+      const sql = this.ctx.storage.sql;
+      const linhas = sql
+        .exec<{ viagem: string; tipo: TipoOperacao; prioridade: number }>(
+          `SELECT viagem, tipo, CASE
+             WHEN detalhe_lido_em IS NULL THEN 0
+             WHEN IFNULL(real_un, -1) != IFNULL(det_real_un, -1) OR IFNULL(real_kg, -1) != IFNULL(det_real_kg, -1) OR IFNULL(ultima_requisicao, '') != IFNULL(det_ult_req, '') THEN 1
+             WHEN detalhe_lido_em < ? THEN 2
+             ELSE 3 END AS prioridade
+           FROM sce_viagens
+           WHERE estado = 'aberta' AND (? = 1 OR tipo != 'volume')
+           ORDER BY prioridade ASC, tentado_em ASC, viagem ASC
+           LIMIT 1`,
+          agora - RELEITURA_DETALHE_MS,
+          aceitaVolume ? 1 : 0,
+        )
+        .toArray();
+      const escolhida = linhas[0];
+      if (escolhida === undefined) {
+        return null;
+      }
+      if (escolhida.prioridade === 3) {
+        return null;
+      }
+      sql.exec("UPDATE sce_viagens SET tentado_em = ? WHERE viagem = ?", agora, escolhida.viagem);
+      return { viagem: escolhida.viagem, tipo: escolhida.tipo };
+    });
+  }
+
+  gravarDetalhe(agora: number, viagem: string, poroes: string, producao: string, carga: string | null): void {
     this.ctx.storage.transactionSync(() => {
       const sql = this.ctx.storage.sql;
       sql.exec(
-        "INSERT INTO coleta_fontes (id, hash, resultado, status, dados) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET hash = COALESCE(excluded.hash, coleta_fontes.hash), resultado = COALESCE(excluded.resultado, coleta_fontes.resultado), status = excluded.status, dados = COALESCE(excluded.dados, coleta_fontes.dados)",
-        entrada.fonteId,
-        entrada.hash,
-        entrada.resultado,
-        entrada.status,
-        entrada.dados,
+        "UPDATE sce_viagens SET poroes = ?, producao = ?, carga_porao = ?, detalhe_lido_em = ?, det_real_un = real_un, det_real_kg = real_kg, det_ult_req = ultima_requisicao WHERE viagem = ?",
+        poroes,
+        producao,
+        carga,
+        agora,
+        viagem,
       );
-      const atual = sql
-        .exec<{ corpo: string | null }>("SELECT corpo FROM coleta_estado WHERE id = 1")
-        .one();
-      if (entrada.corpo !== null && entrada.corpo !== atual.corpo) {
-        sql.exec(
-          "UPDATE coleta_estado SET corpo = ?, coletado_em = ? WHERE id = 1",
-          entrada.corpo,
-          entrada.agoraIso,
-        );
-      }
-      if (entrada.leuFonte) {
-        sql.exec("UPDATE coleta_estado SET verificado_em = ? WHERE id = 1", entrada.agoraIso);
-      }
-      if (entrada.avancar !== false) {
-        this.avancarPonteiro();
-      }
+      sql.exec("UPDATE sce_estado SET sujo = 1 WHERE id = 1");
     });
+  }
+
+  fecharCiclo(agora: number, fonte: StatusFonte, painelOk: boolean): boolean {
+    try {
+      return this.ctx.storage.transactionSync(() => this.concluirCiclo(agora, fonte, painelOk));
+    } catch (erro) {
+      if (!(erro instanceof RangeError)) {
+        throw erro;
+      }
+      this.ctx.storage.sql.exec(
+        "UPDATE sce_estado SET verificado_em = ?, fonte = 'layout_mudou' WHERE id = 1",
+        agora,
+      );
+      return false;
+    }
+  }
+
+  private concluirCiclo(agora: number, fonte: StatusFonte, painelOk: boolean): boolean {
+    const sql = this.ctx.storage.sql;
+    const limite = agora - RETENCAO_ENCERRADAS_MS;
+    const vencidas = sql
+      .exec<{ total: number }>(
+        "SELECT COUNT(*) AS total FROM sce_viagens WHERE estado = 'encerrada' AND encerrada_em < ?",
+        limite,
+      )
+      .one().total;
+    sql.exec("DELETE FROM sce_viagens WHERE estado = 'encerrada' AND encerrada_em < ?", limite);
+    const estado = sql.exec<{ sujo: number; corpo: string | null }>("SELECT sujo, corpo FROM sce_estado WHERE id = 1").one();
+    let corpo = estado.corpo;
+    if (estado.sujo === 1 || vencidas > 0 || corpo === null) {
+      const linhas = sql
+        .exec<LinhaViagem>(`SELECT ${COLUNAS_DA_VIAGEM} FROM sce_viagens`)
+        .toArray();
+      corpo = montarCorpo(linhas, formatarData);
+      if (corpo.length > LIMITE_CORPO_CARACTERES) {
+        throw new RangeError("corpo");
+      }
+    }
+    sql.exec(
+      "UPDATE sce_estado SET corpo = ?, sujo = 0, verificado_em = ?, fonte = ?, lido_em = CASE WHEN ? = 1 THEN ? ELSE lido_em END WHERE id = 1",
+      corpo,
+      agora,
+      fonte,
+      painelOk ? 1 : 0,
+      agora,
+    );
+    return true;
   }
 
   agoraAtual(): string | null {
     const linha = this.ctx.storage.sql
-      .exec<{ corpo: string | null; coletado_em: string | null; verificado_em: string | null }>(
-        "SELECT corpo, coletado_em, verificado_em FROM coleta_estado WHERE id = 1",
+      .exec<{ corpo: string | null; lido_em: number | null; verificado_em: number | null; fonte: string | null }>(
+        "SELECT corpo, lido_em, verificado_em, fonte FROM sce_estado WHERE id = 1",
       )
       .one();
-    if (linha.corpo === null || linha.coletado_em === null) {
+    if (linha.corpo === null || linha.lido_em === null) {
       return null;
     }
-    return comporAgora(linha.corpo, linha.coletado_em, linha.verificado_em ?? linha.coletado_em);
+    return comporAgora(linha.corpo, linha.lido_em, linha.verificado_em ?? linha.lido_em, linha.fonte ?? "ok");
   }
 
   private limparVencidos(agora: number): void {

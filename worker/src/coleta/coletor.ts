@@ -1,191 +1,237 @@
-import { nomeDeErro, registrarFalha, registrarFonte } from "../registro.ts";
-import { montarCorpo } from "./consolidacao.ts";
-import type { AnteriorDaFonte, DestinoDaColeta, FonteGuardada } from "./estado.ts";
-import { FONTES, TIMEOUT_MS, baixar, decodificar } from "./fontes.ts";
-import type { DefinicaoFonte, DependenciasDeRede } from "./fontes.ts";
-import { paraIso } from "./tempo.ts";
-import { FalhaFonte } from "./tipos.ts";
-import type { DadoDeFonte, DadosFontes, FonteId, StatusFonte, StatusPorFonte } from "./tipos.ts";
-import { cabeNoLimite } from "./validacao.ts";
+import { registrarCiclo, registrarFalha } from "../registro.ts";
+import { cargaPredominante, analisarPlanejamento } from "./parserPlanejamento.ts";
+import { poroesEmJson, producaoEmJson } from "./consolidacao.ts";
+import { BLOQUEIO_LOGIN_MS } from "./estado.ts";
+import type { DestinoDaColeta, InicioDoCiclo } from "./estado.ts";
+import { decodificarLatin1 } from "./html.ts";
+import { credenciaisCodificaveis, entrar } from "./login.ts";
+import type { Credenciais } from "./login.ts";
+import { analisarPainel } from "./parserPainel.ts";
+import { analisarTernos } from "./parserTernos.ts";
+import { ClienteSce, TIMEOUT_MS, eCaminhoDeLogin } from "./rede.ts";
+import type { DependenciasDeRede, Pagina } from "./rede.ts";
+import {
+  CAMINHO_PAINEL_ABERTO,
+  CAMINHO_PAINEL_ENCERRADO,
+  CAMINHO_PLANEJAMENTO,
+  CAMINHO_TERNOS,
+  caminhoDaViagem,
+} from "./sce.ts";
+import { FalhaSce } from "./tipos.ts";
+import type { Etapa, StatusFonte } from "./tipos.ts";
 
-export interface DependenciasDaColeta extends DependenciasDeRede {
-  agora: () => Date;
-  fontes: readonly DefinicaoFonte[];
+export interface EntradaDeCredenciais {
+  usuario: string | undefined;
+  senha: string | undefined;
 }
 
-interface Leitura {
-  status: StatusFonte;
-  hash: string | null;
-  resultado: "ok" | "layout_mudou" | null;
-  dados: DadoDeFonte | null;
-}
-
-const STATUS_INICIAL: StatusPorFonte = {
-  atracados: "falhou",
-  barra: "falhou",
-  esperados: "falhou",
-  lineup: "falhou",
-  bercos_agora: "falhou",
-  bercos_agenda: "falhou",
-};
-
-export function dependenciasPadrao(): DependenciasDaColeta {
+export function dependenciasPadrao(): DependenciasDeRede {
   return {
     buscar: (url, init) => fetch(url, init),
     pausa: (milissegundos) =>
       new Promise<void>((resolver) => {
         setTimeout(resolver, milissegundos);
       }),
+    relogio: () => Date.now(),
     timeoutMs: TIMEOUT_MS,
-    agora: () => new Date(),
-    fontes: FONTES,
   };
 }
 
-async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  const resumo = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(resumo), (byte) => byte.toString(16).padStart(2, "0")).join("");
+function credenciaisDe(entrada: EntradaDeCredenciais): Credenciais | null {
+  if (
+    typeof entrada.usuario !== "string" ||
+    typeof entrada.senha !== "string" ||
+    entrada.usuario === "" ||
+    entrada.senha === ""
+  ) {
+    return null;
+  }
+  return { usuario: entrada.usuario, senha: entrada.senha };
 }
 
-function statusConhecido(valor: string | undefined): StatusFonte {
-  return valor === "ok" || valor === "layout_mudou" ? valor : "falhou";
+function comoFalha(erro: unknown, etapa: Etapa): FalhaSce {
+  return erro instanceof FalhaSce ? erro : new FalhaSce("erro_interno", etapa);
 }
 
-async function lerFonte(
-  fonte: DefinicaoFonte,
-  anterior: AnteriorDaFonte | null,
-  agora: Date,
-  deps: DependenciasDaColeta,
-  inicio: number,
-): Promise<Leitura> {
-  let bytes: Uint8Array<ArrayBuffer>;
-  try {
-    bytes = await baixar(fonte.url(agora), deps);
-  } catch (erro) {
-    const falha = erro instanceof FalhaFonte ? erro : new FalhaFonte("rede");
-    registrarFalha(fonte.id, falha, Date.now() - inicio);
-    return { status: "falhou", hash: null, resultado: null, dados: null };
+async function resumo(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  let saida = "";
+  for (const byte of digest) {
+    saida += byte.toString(16).padStart(2, "0");
   }
-  const hash = await sha256(bytes);
-  if (anterior?.hash === hash && (anterior.resultado === "ok" || anterior.resultado === "layout_mudou")) {
-    return { status: anterior.resultado, hash, resultado: anterior.resultado, dados: null };
-  }
-  try {
-    const dados = fonte.interpretar(decodificar(bytes, fonte.codificacao));
-    return { status: "ok", hash, resultado: "ok", dados };
-  } catch (erro) {
-    registrarFalha(
-      fonte.id,
-      new FalhaFonte("layout_mudou", 0, null, nomeDeErro(erro)),
-      Date.now() - inicio,
-    );
-    return { status: "layout_mudou", hash, resultado: "layout_mudou", dados: null };
+  return saida;
+}
+
+function exigirSessao(pagina: Pagina, etapa: Etapa): void {
+  if (eCaminhoDeLogin(pagina.caminho)) {
+    throw new FalhaSce("login_recusado", etapa);
   }
 }
 
-function formaValida(id: string, valor: unknown): boolean {
-  if (id === "atracados" || id === "barra" || id === "esperados") {
-    const navios = (valor as { navios?: unknown } | null)?.navios;
-    return typeof valor === "object" && valor !== null && Array.isArray(navios);
-  }
-  return Array.isArray(valor);
+interface Resultado {
+  painelOk: boolean;
+  layoutNoDetalhe: boolean;
 }
 
-function dadosGuardados(linhas: FonteGuardada[]): DadosFontes {
-  const dados: Record<string, unknown> = {};
-  for (const linha of linhas) {
-    if (linha.dados === null) {
-      continue;
-    }
-    try {
-      const valor: unknown = JSON.parse(linha.dados);
-      if (formaValida(linha.id, valor)) {
-        dados[linha.id] = valor;
-      }
-    } catch {
-      continue;
-    }
-  }
-  return dados;
-}
-
-function statusGuardados(linhas: FonteGuardada[]): StatusPorFonte {
-  const status: StatusPorFonte = { ...STATUS_INICIAL };
-  for (const linha of linhas) {
-    if (linha.id in status) {
-      status[linha.id as FonteId] = statusConhecido(linha.status);
-    }
-  }
-  return status;
-}
-
-function temDados(dados: DadosFontes): boolean {
-  return Object.keys(dados).length > 0;
-}
-
-interface Consolidacao {
-  leitura: Leitura;
-  corpo: string | null;
-}
-
-async function consolidar(
+async function ciclo(
   destino: DestinoDaColeta,
-  fonte: DefinicaoFonte,
-  leitura: Leitura,
-  agora: Date,
-): Promise<Consolidacao> {
-  const guardadas = await destino.fontesGuardadas();
-  const statusAnterior = statusGuardados(guardadas);
-  const dadosAnteriores = dadosGuardados(guardadas);
-  const novosDados: DadosFontes =
-    leitura.dados === null ? dadosAnteriores : { ...dadosAnteriores, [fonte.id]: leitura.dados };
-  let corpo: string | null = montarCorpo(novosDados, { ...statusAnterior, [fonte.id]: leitura.status }, agora);
-  let final = leitura;
-  if (!cabeNoLimite(corpo)) {
-    final = { status: "layout_mudou", hash: leitura.hash, resultado: "layout_mudou", dados: null };
-    corpo = montarCorpo(dadosAnteriores, { ...statusAnterior, [fonte.id]: "layout_mudou" }, agora);
+  credenciais: Credenciais,
+  inicio: InicioDoCiclo,
+  deps: DependenciasDeRede,
+): Promise<Resultado> {
+  const cliente = new ClienteSce(deps, inicio.cookie);
+  let logins = 0;
+  const entrarNoSce = async (pagina?: Pagina): Promise<void> => {
+    const agora = deps.relogio();
+    if (logins >= 1 || agora < inicio.loginBloqueadoAte) {
+      throw new FalhaSce("login_em_espera", "login_formulario");
+    }
+    logins += 1;
+    try {
+      await entrar(cliente, credenciais, agora, pagina);
+    } catch (erro) {
+      if (erro instanceof FalhaSce && (erro.motivo === "login_recusado" || erro.etapa === "login_envio")) {
+        await destino.bloquearLogin(deps.relogio() + BLOQUEIO_LOGIN_MS);
+      }
+      throw erro;
+    }
+    await destino.salvarSessao(cliente.cookie);
+  };
+  try {
+    return await executar(destino, inicio, deps, cliente, entrarNoSce);
+  } finally {
+    if (cliente.cookieMudou) {
+      await destino.salvarSessao(cliente.cookie);
+    }
   }
-  if (!temDados(dadosAnteriores) && final.dados === null) {
-    corpo = null;
+}
+
+async function lerPainelAberto(
+  cliente: ClienteSce,
+  entrarNoSce: (pagina?: Pagina) => Promise<void>,
+): Promise<Pagina> {
+  if (cliente.cookie === null) {
+    await entrarNoSce();
   }
-  return { leitura: final, corpo };
+  let pagina = await cliente.obter(CAMINHO_PAINEL_ABERTO, "painel");
+  if (eCaminhoDeLogin(pagina.caminho)) {
+    await entrarNoSce(pagina);
+    pagina = await cliente.obter(CAMINHO_PAINEL_ABERTO, "painel");
+    exigirSessao(pagina, "painel");
+  }
+  return pagina;
+}
+
+async function executar(
+  destino: DestinoDaColeta,
+  inicio: InicioDoCiclo,
+  deps: DependenciasDeRede,
+  cliente: ClienteSce,
+  entrarNoSce: (pagina?: Pagina) => Promise<void>,
+): Promise<Resultado> {
+  const pagina = await lerPainelAberto(cliente, entrarNoSce);
+  const hash = await resumo(pagina.bytes);
+  if (hash === inicio.hashPainel && inicio.resultadoPainel === "layout_mudou") {
+    throw new FalhaSce("layout_mudou", "painel");
+  }
+  if (hash !== inicio.hashPainel || inicio.resultadoPainel !== "ok") {
+    try {
+      const cartoes = analisarPainel(decodificarLatin1(pagina.bytes), "menuEmAnd", "painel");
+      await destino.aplicarPainel(cartoes, hash);
+    } catch (erro) {
+      if (erro instanceof FalhaSce && erro.motivo === "layout_mudou") {
+        await destino.marcarPainel("layout_mudou", hash);
+      }
+      throw erro;
+    }
+  }
+  const resultado: Resultado = { painelOk: true, layoutNoDetalhe: false };
+  const leuEncerradas = await lerEncerradas(destino, deps, cliente);
+  if (!leuEncerradas && cliente.restante() >= 2) {
+    resultado.layoutNoDetalhe = await lerDetalhe(destino, deps, cliente);
+  }
+  return resultado;
+}
+
+async function lerEncerradas(destino: DestinoDaColeta, deps: DependenciasDeRede, cliente: ClienteSce): Promise<boolean> {
+  const saidas = await destino.viagensSaidas();
+  if (saidas.length === 0 || cliente.restante() < 1) {
+    return false;
+  }
+  try {
+    const pagina = await cliente.obter(CAMINHO_PAINEL_ENCERRADO, "painel_encerrado");
+    exigirSessao(pagina, "painel_encerrado");
+    const cartoes = analisarPainel(decodificarLatin1(pagina.bytes), "menuEncerrado", "painel_encerrado");
+    await destino.aplicarEncerradas(deps.relogio(), cartoes);
+  } catch (erro) {
+    registrarFalha(comoFalha(erro, "painel_encerrado"));
+  }
+  return true;
+}
+
+async function lerDetalhe(destino: DestinoDaColeta, deps: DependenciasDeRede, cliente: ClienteSce): Promise<boolean> {
+  const agora = deps.relogio();
+  const escolhida = await destino.proximoDetalhe(agora, cliente.restante() >= 3);
+  if (escolhida === null) {
+    return false;
+  }
+  try {
+    exigirSessao(await cliente.obter(caminhoDaViagem(escolhida.viagem, "viagem"), "viagem"), "viagem");
+    let poroes: ReturnType<typeof analisarPlanejamento> = [];
+    if (escolhida.tipo === "volume") {
+      const planejamento = await cliente.obter(CAMINHO_PLANEJAMENTO, "planejamento");
+      exigirSessao(planejamento, "planejamento");
+      poroes = analisarPlanejamento(decodificarLatin1(planejamento.bytes));
+    }
+    const ternos = await cliente.obter(CAMINHO_TERNOS, "ternos");
+    exigirSessao(ternos, "ternos");
+    const producao = analisarTernos(decodificarLatin1(ternos.bytes), new Date(deps.relogio()));
+    await destino.gravarDetalhe(
+      deps.relogio(),
+      escolhida.viagem,
+      poroesEmJson(poroes),
+      producaoEmJson(producao),
+      cargaPredominante(poroes),
+    );
+    return false;
+  } catch (erro) {
+    const falha = comoFalha(erro, "viagem");
+    registrarFalha(falha);
+    return falha.motivo === "layout_mudou";
+  }
 }
 
 export async function executarColeta(
   destino: DestinoDaColeta,
-  deps: DependenciasDaColeta = dependenciasPadrao(),
-): Promise<void> {
-  const inicio = Date.now();
-  if (deps.fontes.length === 0) {
-    return;
-  }
-  const { fonteId, anterior } = await destino.iniciarColeta(deps.fontes.map((item) => item.id));
-  const fonte = deps.fontes.find((item) => item.id === fonteId);
-  if (fonte === undefined) {
-    return;
-  }
-  const agora = deps.agora();
-  let leitura = await lerFonte(fonte, anterior, agora, deps, inicio);
-  let corpo: string | null = null;
-  try {
-    if (leitura.dados !== null || leitura.status !== statusConhecido(anterior?.status)) {
-      ({ leitura, corpo } = await consolidar(destino, fonte, leitura, agora));
+  entrada: EntradaDeCredenciais,
+  deps: DependenciasDeRede = dependenciasPadrao(),
+): Promise<StatusFonte> {
+  const comeco = deps.relogio();
+  const inicio = await destino.iniciarCiclo(comeco);
+  const credenciais = credenciaisDe(entrada);
+  let fonte: StatusFonte = "ok";
+  let painelOk = false;
+  if (credenciais === null) {
+    fonte = "sem_credencial";
+  } else if (!credenciaisCodificaveis(credenciais)) {
+    registrarFalha(new FalhaSce("credencial_invalida", "credencial"));
+    fonte = "falhou";
+  } else {
+    try {
+      const resultado = await ciclo(destino, credenciais, inicio, deps);
+      painelOk = resultado.painelOk;
+      fonte = resultado.layoutNoDetalhe ? "layout_mudou" : "ok";
+    } catch (erro) {
+      const falha = comoFalha(erro, "ciclo");
+      registrarFalha(falha);
+      fonte = falha.motivo === "layout_mudou" ? "layout_mudou" : "falhou";
     }
-  } catch (erro) {
-    registrarFalha(fonte.id, new FalhaFonte("layout_mudou", 0, null, nomeDeErro(erro)), Date.now() - inicio);
-    leitura = { status: "falhou", hash: null, resultado: null, dados: null };
-    corpo = null;
   }
-  await destino.gravarColeta({
-    fonteId: fonte.id,
-    status: leitura.status,
-    hash: leitura.hash,
-    resultado: leitura.resultado,
-    dados: leitura.dados === null ? null : JSON.stringify(leitura.dados),
-    corpo,
-    agoraIso: paraIso(agora),
-    leuFonte: leitura.status === "ok",
-    avancar: false,
-  });
-  registrarFonte(fonte.id, leitura.status, Date.now() - inicio);
+  const fechado = await destino.fecharCiclo(deps.relogio(), fonte, painelOk);
+  if (!fechado) {
+    fonte = "layout_mudou";
+    registrarFalha(new FalhaSce("layout_mudou", "armazenamento"));
+  }
+  registrarCiclo(fonte, deps.relogio() - comeco);
+  return fonte;
 }

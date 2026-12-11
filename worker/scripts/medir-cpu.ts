@@ -3,30 +3,29 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { comporAgora } from "../src/coleta/composicao.ts";
-import { montarCorpo } from "../src/coleta/consolidacao.ts";
-import { FONTES, decodificar } from "../src/coleta/fontes.ts";
-import { interpretarLineup } from "../src/coleta/parserLineup.ts";
-import type { FonteId, StatusPorFonte } from "../src/coleta/tipos.ts";
+import { montarCorpo, poroesEmJson, producaoEmJson } from "../src/coleta/consolidacao.ts";
+import type { LinhaViagem } from "../src/coleta/estado.ts";
+import { decodificarLatin1 } from "../src/coleta/html.ts";
+import { analisarPainel } from "../src/coleta/parserPainel.ts";
+import { analisarPlanejamento, cargaPredominante } from "../src/coleta/parserPlanejamento.ts";
+import { analisarTernos } from "../src/coleta/parserTernos.ts";
+import { formatarData } from "../src/http.ts";
 import { ITERACOES_PBKDF2 } from "../src/constantes.ts";
 import { derivarHash } from "../src/senha.ts";
 
-const AMOSTRAS = join(dirname(fileURLToPath(import.meta.url)), "..", "tests", "amostras");
+const AMOSTRAS = join(dirname(fileURLToPath(import.meta.url)), "..", "tests", "amostras", "sce");
 const REPETICOES = 500;
 const LIMITE_MS = 10;
 const META_MS = 5;
-const ARQUIVOS: Record<FonteId, string> = {
-  atracados: "atracado.html",
-  barra: "barra.html",
-  esperados: "esperado.html",
-  lineup: "lineup.html",
-  bercos_agora: "painel.json",
-  bercos_agenda: "agenda.json",
-};
-const AGORA = new Date("2026-12-09T10:30:00-03:00");
+const AGORA = new Date("2026-12-10T21:00:00-03:00");
 
 interface Medicao {
   etapa: string;
   mediaMs: number;
+}
+
+function amostra(nome: string): Buffer {
+  return readFileSync(join(AMOSTRAS, nome));
 }
 
 async function medir(etapa: string, repeticoes: number, tarefa: () => void | Promise<void>): Promise<Medicao> {
@@ -46,66 +45,92 @@ function formatar(medicao: Medicao): string {
   } else if (medicao.mediaMs <= LIMITE_MS) {
     veredito = "cabe";
   }
-  return `${medicao.etapa.padEnd(42)} ${medicao.mediaMs.toFixed(2).padStart(7)} ms   ${veredito}`;
+  return `${medicao.etapa.padEnd(52)} ${medicao.mediaMs.toFixed(2).padStart(7)} ms   ${veredito}`;
 }
 
 async function principal(): Promise<void> {
-  const bytes = new Map<FonteId, Buffer>();
-  for (const fonte of FONTES) {
-    bytes.set(fonte.id, readFileSync(join(AMOSTRAS, ARQUIVOS[fonte.id])));
-  }
-  const dados: Record<string, unknown> = {};
+  const painel = amostra("painel-abertos.html");
+  const planejamento = amostra("planejamento-volume.html");
+  const ternos = amostra("ternos-volume.html");
+  const cartoes = analisarPainel(decodificarLatin1(painel), "menuEmAnd", "painel");
+  const poroes = analisarPlanejamento(decodificarLatin1(planejamento));
+  const producao = analisarTernos(decodificarLatin1(ternos), AGORA);
+  const poroesJson = poroesEmJson(poroes);
+  const producaoJson = producaoEmJson(producao);
+  const carga = cargaPredominante(poroes);
+  const linhas: LinhaViagem[] = cartoes.map((cartao) => ({
+    viagem: cartao.viagem,
+    nome_sce: cartao.nomeSce,
+    navio: cartao.navio,
+    tipo: cartao.tipo,
+    operador: cartao.operador,
+    berco: cartao.berco,
+    terminal: cartao.terminal,
+    inicio: cartao.inicio,
+    ultima_requisicao: cartao.ultimaRequisicao,
+    etiqueta: cartao.etiqueta,
+    carga_porao: carga,
+    prev_un: cartao.previsto.unidades,
+    prev_kg: cartao.previsto.kg,
+    real_un: cartao.realizado.unidades,
+    real_kg: cartao.realizado.kg,
+    saldo_un: cartao.saldo.unidades,
+    saldo_kg: cartao.saldo.kg,
+    estado: "aberta",
+    detalhe_lido_em: AGORA.getTime(),
+    poroes: poroesJson,
+    producao: producaoJson,
+  }));
   const medicoes: Medicao[] = [];
-  for (const fonte of FONTES) {
-    const conteudo = bytes.get(fonte.id) ?? Buffer.alloc(0);
-    const inicioFrio = performance.now();
-    createHash("sha256").update(conteudo).digest("hex");
-    fonte.interpretar(decodificar(conteudo, fonte.codificacao));
-    medicoes.push({
-      etapa: `fonte ${fonte.id} (1a execucao a frio, relogio)`,
-      mediaMs: performance.now() - inicioFrio,
-    });
-  }
   const sal = new TextEncoder().encode("0123456789abcdef");
   medicoes.push(
-    await medir(`login (PBKDF2 ${String(ITERACOES_PBKDF2)} iteracoes)`, REPETICOES, async () => {
+    await medir(`login do usuario (PBKDF2 ${String(ITERACOES_PBKDF2)} iteracoes)`, REPETICOES, async () => {
       await derivarHash("senha-de-medicao-123", sal, ITERACOES_PBKDF2);
     }),
   );
-  for (const fonte of FONTES) {
-    const conteudo = bytes.get(fonte.id) ?? Buffer.alloc(0);
-    medicoes.push(
-      await medir(`fonte ${fonte.id} (hash+leitura+validacao)`, REPETICOES, () => {
-        createHash("sha256").update(conteudo).digest("hex");
-        dados[fonte.id] = fonte.interpretar(decodificar(conteudo, fonte.codificacao));
-      }),
-    );
-    medicoes.push(
-      await medir(`fonte ${fonte.id} (so hash, corpo igual)`, REPETICOES, () => {
-        createHash("sha256").update(conteudo).digest("hex");
-      }),
-    );
-  }
-  const lineup = bytes.get("lineup") ?? Buffer.alloc(0);
   medicoes.push(
-    await medir("referencia: lineup lendo o documento inteiro", REPETICOES, () => {
-      interpretarLineup(decodificar(lineup, "iso-8859-1"));
+    await medir("painel: hash com corpo igual (nao le)", REPETICOES, () => {
+      createHash("sha256").update(painel).digest("hex");
     }),
   );
-  const status = Object.fromEntries(FONTES.map((fonte) => [fonte.id, "ok"])) as StatusPorFonte;
+  medicoes.push(
+    await medir("painel: hash + leitura dos cartoes", REPETICOES, () => {
+      createHash("sha256").update(painel).digest("hex");
+      analisarPainel(decodificarLatin1(painel), "menuEmAnd", "painel");
+    }),
+  );
+  medicoes.push(
+    await medir("detalhe: planejamento", REPETICOES, () => {
+      analisarPlanejamento(decodificarLatin1(planejamento));
+    }),
+  );
+  medicoes.push(
+    await medir("detalhe: ternos", REPETICOES, () => {
+      analisarTernos(decodificarLatin1(ternos), AGORA);
+    }),
+  );
   let corpo = "";
   medicoes.push(
-    await medir("consolidacao das seis fontes", REPETICOES, () => {
-      corpo = montarCorpo(dados, status, AGORA);
+    await medir("consolidacao do corpo", REPETICOES, () => {
+      corpo = montarCorpo(linhas, formatarData);
     }),
   );
   medicoes.push(
     await medir("resposta de /api/agora (composicao)", REPETICOES, () => {
-      comporAgora(corpo, "2026-12-09T10:30:00-03:00", "2026-12-09T10:35:00-03:00");
+      comporAgora(corpo, AGORA.getTime(), AGORA.getTime() + 120000, "ok");
+    }),
+  );
+  medicoes.push(
+    await medir("execucao completa no pior caso (leitura + detalhe + corpo)", REPETICOES, () => {
+      createHash("sha256").update(painel).digest("hex");
+      analisarPainel(decodificarLatin1(painel), "menuEmAnd", "painel");
+      analisarPlanejamento(decodificarLatin1(planejamento));
+      analisarTernos(decodificarLatin1(ternos), AGORA);
+      montarCorpo(linhas, formatarData);
     }),
   );
   console.log(`CPU medida em Node com process.cpuUsage, ${String(REPETICOES)} repeticoes por etapa (nao e a CPU de producao)`);
-  console.log(`tamanho do corpo consolidado: ${String(Buffer.byteLength(corpo))} bytes`);
+  console.log(`operacoes na amostra: ${String(linhas.length)}, corpo consolidado: ${String(Buffer.byteLength(corpo))} bytes`);
   for (const medicao of medicoes) {
     console.log(formatar(medicao));
   }
