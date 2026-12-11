@@ -3,35 +3,35 @@
     "atracados": {
       "falhas_seguidas": 0,
       "status": "ok",
-      "ultimo_ok": "2026-12-11T00:43:28-03:00"
+      "ultimo_ok": "2026-12-11T00:58:38-03:00"
     },
     "barra": {
       "falhas_seguidas": 0,
       "status": "ok",
-      "ultimo_ok": "2026-12-11T00:43:28-03:00"
+      "ultimo_ok": "2026-12-11T00:58:38-03:00"
     },
     "bercos_agenda": {
       "falhas_seguidas": 0,
       "status": "ok",
-      "ultimo_ok": "2026-12-11T00:43:28-03:00"
+      "ultimo_ok": "2026-12-11T00:58:38-03:00"
     },
     "bercos_agora": {
       "falhas_seguidas": 0,
       "status": "ok",
-      "ultimo_ok": "2026-12-11T00:43:28-03:00"
+      "ultimo_ok": "2026-12-11T00:58:38-03:00"
     },
     "esperados": {
       "falhas_seguidas": 0,
       "status": "ok",
-      "ultimo_ok": "2026-12-11T00:43:28-03:00"
+      "ultimo_ok": "2026-12-11T00:58:38-03:00"
     },
     "lineup": {
       "falhas_seguidas": 0,
       "status": "ok",
-      "ultimo_ok": "2026-12-11T00:43:28-03:00"
+      "ultimo_ok": "2026-12-11T00:58:38-03:00"
     }
   },
-  "ultima_coleta": "2026-12-11T00:43:28-03:00",
+  "ultima_coleta": "2026-12-11T00:58:38-03:00",
   "ultima_com_mudanca": "2026-12-11T00:13:12-03:00",
   "versao": 1
 }
