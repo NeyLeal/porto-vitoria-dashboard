@@ -178,7 +178,7 @@
     {
       "berco": "207",
       "descricao": "MORNING CAROL",
-      "fim": "2026-12-11T12:21:07-03:00",
+      "fim": "2026-12-11T12:36:21-03:00",
       "inicio": "2026-12-10T11:20:00-03:00",
       "tipo": "atracacao"
     },
@@ -543,8 +543,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-11T12:21:04-03:00",
-  "fonte_atualizada_em": "2026-12-11T12:21:05-03:00",
+  "coletado_em": "2026-12-11T12:36:18-03:00",
+  "fonte_atualizada_em": "2026-12-11T12:36:20-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -2090,6 +2090,6 @@
     "esperados": 23,
     "na_barra": 2
   },
-  "verificado_em": "2026-12-11T12:21:04-03:00",
+  "verificado_em": "2026-12-11T12:36:18-03:00",
   "versao": 1
 }
