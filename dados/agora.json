@@ -178,7 +178,7 @@
     {
       "berco": "207",
       "descricao": "MORNING CAROL",
-      "fim": "2026-12-11T11:50:46-03:00",
+      "fim": "2026-12-11T12:05:55-03:00",
       "inicio": "2026-12-10T11:20:00-03:00",
       "tipo": "atracacao"
     },
@@ -543,8 +543,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-11T11:50:43-03:00",
-  "fonte_atualizada_em": "2026-12-11T11:50:44-03:00",
+  "coletado_em": "2026-12-11T12:05:52-03:00",
+  "fonte_atualizada_em": "2026-12-11T12:05:54-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -967,17 +967,17 @@
           "unidade": null
         }
       ],
-      "chegada_barra": null,
+      "chegada_barra": "2026-12-11T12:00:00-03:00",
       "comprimento_m": 140,
       "duv": "534702026",
-      "eta": "2026-12-11T12:00:00-03:00",
+      "eta": null,
       "movimentacao": null,
       "navio": "SKANDI OLINDA",
       "operador": null,
       "programacao": "2026053470",
       "progresso_pct": null,
       "saida_prevista": "2026-12-12T13:00:00-03:00",
-      "situacao": "esperado",
+      "situacao": "na_barra",
       "terminal": "Vitória"
     },
     {
@@ -2087,9 +2087,9 @@
     "bercos_disponiveis": 13,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
-    "esperados": 24,
-    "na_barra": 2
+    "esperados": 23,
+    "na_barra": 3
   },
-  "verificado_em": "2026-12-11T11:50:43-03:00",
+  "verificado_em": "2026-12-11T12:05:52-03:00",
   "versao": 1
 }
