@@ -164,7 +164,7 @@
     {
       "berco": "207",
       "descricao": "MORNING CAROL",
-      "fim": "2026-12-11T03:45:13-03:00",
+      "fim": "2026-12-11T04:00:27-03:00",
       "inicio": "2026-12-10T11:20:00-03:00",
       "tipo": "atracacao"
     },
@@ -529,8 +529,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-11T03:45:10-03:00",
-  "fonte_atualizada_em": "2026-12-11T03:45:11-03:00",
+  "coletado_em": "2026-12-11T04:00:23-03:00",
+  "fonte_atualizada_em": "2026-12-11T04:00:25-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -991,10 +991,10 @@
           "unidade": "t"
         }
       ],
-      "chegada_barra": null,
+      "chegada_barra": "2026-12-11T04:00:00-03:00",
       "comprimento_m": 180,
       "duv": "564752026",
-      "eta": "2026-12-11T04:00:00-03:00",
+      "eta": null,
       "movimentacao": {
         "cargas": [
           {
@@ -1017,7 +1017,7 @@
       "programacao": "2026056475",
       "progresso_pct": 0,
       "saida_prevista": "2026-12-12T16:41:00-03:00",
-      "situacao": "esperado",
+      "situacao": "na_barra",
       "terminal": "Capuaba"
     },
     {
@@ -2025,9 +2025,9 @@
     "bercos_disponiveis": 11,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
-    "esperados": 23,
-    "na_barra": 1
+    "esperados": 22,
+    "na_barra": 2
   },
-  "verificado_em": "2026-12-11T03:45:10-03:00",
+  "verificado_em": "2026-12-11T04:00:23-03:00",
   "versao": 1
 }

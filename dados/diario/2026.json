@@ -46,8 +46,8 @@
       "dia": "2026-12-11",
       "espera_media_barra_h": null,
       "esperados_max": 24,
-      "na_barra_max": 1,
-      "ocupacao_bercos_pct": 45.8,
+      "na_barra_max": 2,
+      "ocupacao_bercos_pct": 44.4,
       "por_sentido": {},
       "toneladas_por_mercadoria": {},
       "toneladas_por_terminal": {}
