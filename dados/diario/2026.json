@@ -40,17 +40,23 @@
       }
     },
     {
-      "atracacoes": 0,
+      "atracacoes": 1,
       "atracados_max": 10,
       "desatracacoes": 4,
       "dia": "2026-12-11",
-      "espera_media_barra_h": null,
+      "espera_media_barra_h": 5.6,
       "esperados_max": 24,
       "na_barra_max": 3,
       "ocupacao_bercos_pct": 36.8,
-      "por_sentido": {},
-      "toneladas_por_mercadoria": {},
-      "toneladas_por_terminal": {}
+      "por_sentido": {
+        "desembarque": 6000
+      },
+      "toneladas_por_mercadoria": {
+        "Malte": 6000
+      },
+      "toneladas_por_terminal": {
+        "Capuaba": 6000
+      }
     }
   ],
   "versao": 1
