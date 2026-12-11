@@ -15,6 +15,20 @@
       "tipo": "atracacao"
     },
     {
+      "berco": "101",
+      "descricao": "TS 5",
+      "fim": "2026-12-14T23:59:00-03:00",
+      "inicio": "2026-12-13T06:01:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "101",
+      "descricao": "TS ARROJADO",
+      "fim": "2026-12-14T23:59:00-03:00",
+      "inicio": "2026-12-13T06:01:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
       "berco": "102",
       "descricao": "TS 8",
       "fim": "2026-12-12T11:00:00-03:00",
@@ -32,21 +46,7 @@
       "berco": "102",
       "descricao": "SKANDI OLINDA",
       "fim": "2026-12-16T14:00:00-03:00",
-      "inicio": "2026-12-11T13:00:00-03:00",
-      "tipo": "atracacao"
-    },
-    {
-      "berco": "102",
-      "descricao": "TS 5",
-      "fim": "2026-12-14T23:59:00-03:00",
-      "inicio": "2026-12-13T06:01:00-03:00",
-      "tipo": "atracacao"
-    },
-    {
-      "berco": "102",
-      "descricao": "TS ARROJADO",
-      "fim": "2026-12-14T23:59:00-03:00",
-      "inicio": "2026-12-13T06:01:00-03:00",
+      "inicio": "2026-12-11T14:30:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -178,7 +178,7 @@
     {
       "berco": "207",
       "descricao": "MORNING CAROL",
-      "fim": "2026-12-11T09:49:06-03:00",
+      "fim": "2026-12-11T10:04:22-03:00",
       "inicio": "2026-12-10T11:20:00-03:00",
       "tipo": "atracacao"
     },
@@ -543,8 +543,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-11T09:49:03-03:00",
-  "fonte_atualizada_em": "2026-12-11T09:49:05-03:00",
+  "coletado_em": "2026-12-11T10:04:18-03:00",
+  "fonte_atualizada_em": "2026-12-11T10:04:20-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -1133,7 +1133,7 @@
       "atracacao": null,
       "atracou_em": null,
       "bandeira": "Brasil",
-      "berco": "102",
+      "berco": "101",
       "cais": "Vitoria",
       "calado_chegada": "2/2",
       "calado_saida": "2/2",
@@ -1164,7 +1164,7 @@
       "atracacao": null,
       "atracou_em": null,
       "bandeira": "Brasil",
-      "berco": "102",
+      "berco": "101",
       "cais": "Vitoria",
       "calado_chegada": "2/2",
       "calado_saida": "2/2",
@@ -2042,6 +2042,6 @@
     "esperados": 24,
     "na_barra": 2
   },
-  "verificado_em": "2026-12-11T09:49:03-03:00",
+  "verificado_em": "2026-12-11T10:04:18-03:00",
   "versao": 1
 }
