@@ -203,6 +203,9 @@ describe("sessao", () => {
     expect(await resposta.json()).toEqual({
       erro: "sem_dados",
       mensagem: "Ainda não há dados. Tente em alguns minutos.",
+      motivo: null,
+      falhas_seguidas: 0,
+      ultima_execucao: null,
     });
   });
 

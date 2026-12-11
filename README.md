@@ -132,6 +132,8 @@ O painel passa a ser servido por um Cloudflare Worker chamado `porto`, com acess
 
 Cada execução escreve uma linha `ciclo` (resultado, motivo, etapa, tempo, requisições, login, mudanças) e, no máximo, 22 linhas de detalhe (`requisicao`, `login`, `falha`, `aviso`), todas em JSON com campos fixos e com o mesmo `execucao`. Nunca saem usuário, senha, cookie, token, corpo de página, IP, nome de pessoa nem mensagem de erro; de uma exceção só o nome da classe. O log de invocação do Cloudflare fica desligado, e os logs ficam em Workers & Pages, `porto`, Observability (amostragem de 100%).
 
+O evento `login` traz `resultado` e `erros` da resposta do SCE e os nomes das chaves; só quando o `resultado` é `ERROR` entra `mensagem_sce`, texto do SCE sem usuário, dígitos em sequência, HTML nem caracteres de controle, cortado em 120 caracteres.
+
 ```powershell
 cd worker
 npx wrangler login

@@ -36,7 +36,7 @@ export const RESULTADOS = ["ok", "sem_mudanca", "falhou", "layout_mudou", "sem_c
 
 export type ResultadoExecucao = (typeof RESULTADOS)[number];
 
-export type CampoDoFormulario = "csrf_token" | "script_case_init";
+export type CampoDoFormulario = "csrf_token" | "script_case_init" | "resposta_login";
 
 interface DetalhesDaFalha {
   classe?: string;

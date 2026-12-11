@@ -2,7 +2,7 @@ import { Registro, novoIdDeExecucao, nomeDaClasse } from "../registro.ts";
 import type { DiagnosticoLogin } from "../registro.ts";
 import { cargaPredominante, analisarPlanejamento } from "./parserPlanejamento.ts";
 import { poroesEmJson, producaoEmJson } from "./consolidacao.ts";
-import { BLOQUEIO_LOGIN_MS, INTERVALO_LOGIN_MS } from "./estado.ts";
+import { BLOQUEIO_LOGIN_MS, BLOQUEIO_RESPOSTA_ILEGIVEL_MS, INTERVALO_LOGIN_MS } from "./estado.ts";
 import type { DestinoDaColeta, InicioDoCiclo } from "./estado.ts";
 import { decodificarLatin1 } from "./html.ts";
 import { credenciaisCodificaveis, diagnosticoVazio, entrar } from "./login.ts";
@@ -133,6 +133,10 @@ function registrarFalha(registro: Registro, falha: FalhaSce): void {
   });
 }
 
+function respostaIlegivel(falha: FalhaSce): boolean {
+  return falha.motivo === "layout_mudou" && falha.etapa === "login_envio" && falha.campo === "resposta_login";
+}
+
 function bloqueiaLogin(falha: FalhaSce): boolean {
   return (
     falha.etapa === "login_envio" ||
@@ -155,7 +159,8 @@ async function ciclo(contexto: Contexto, credenciais: Credenciais, inicio: Inici
   };
   const tratar = async (falha: FalhaSce): Promise<void> => {
     if (logins > 0 && bloqueiaLogin(falha)) {
-      await destino.bloquearLogin(dono, deps.relogio() + BLOQUEIO_LOGIN_MS);
+      const ate = respostaIlegivel(falha) ? BLOQUEIO_RESPOSTA_ILEGIVEL_MS : BLOQUEIO_LOGIN_MS;
+      await destino.bloquearLogin(dono, deps.relogio() + ate);
     }
   };
   const entrarNoSce = async (pagina?: Pagina): Promise<void> => {

@@ -659,7 +659,7 @@ describe("coleta do SCE", () => {
   });
 
   it("login sem redirInfo registra login_recusado e nao guarda sessao", async () => {
-    for (const corpo of ['{"outro":1}', "texto sem json", '{"redirInfo":""}']) {
+    for (const corpo of ['{"outro":1}', '{"redirInfo":""}']) {
       await reset();
       logs.length = 0;
       const cenario = cenarioPadrao();
@@ -691,6 +691,10 @@ describe("coleta do SCE", () => {
       "redir_info",
       "json",
       "tamanho",
+      "resultado",
+      "erros",
+      "chaves",
+      "mensagem_sce",
       "menu",
     ]);
     expect(registro).toMatchObject({ get_status: 200, post_status: 200, cookie: true, redir_info: true, json: true, menu: true });
