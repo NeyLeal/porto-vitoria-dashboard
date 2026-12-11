@@ -127,7 +127,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
@@ -157,7 +157,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
@@ -187,7 +187,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "PENNANT ALL FLAGS AGENCIAMENTO LTDA",
@@ -239,7 +239,7 @@
       "desatracou": null,
       "duv": "562022026",
       "espera_barra_h": null,
-      "eta": "2026-12-14T20:00:00-03:00",
+      "eta": "2026-12-14T10:00:00-03:00",
       "navio": "ECO AVALON",
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "progresso_max_pct": 0,
@@ -247,7 +247,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "HMS BRASIL AGENCIAMENTOS MARITIMOS LTDA",
@@ -277,7 +277,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "WILSON SONS SHIPPING SERVICES LTDA",
@@ -307,7 +307,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
@@ -337,7 +337,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
@@ -359,7 +359,7 @@
       "desatracou": null,
       "duv": "567252026",
       "espera_barra_h": null,
-      "eta": "2026-12-17T08:00:00-03:00",
+      "eta": "2026-12-16T20:00:00-03:00",
       "navio": "SW SUNBRIGHT",
       "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
       "progresso_max_pct": 0,
@@ -367,7 +367,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "WILHELMSEN PORT SERVICES BRASIL LTDA",
@@ -404,7 +404,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
@@ -441,7 +441,7 @@
       "tempo_atracado_h": null,
       "terminal": "TVV",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
@@ -478,7 +478,7 @@
       "tempo_atracado_h": null,
       "terminal": "Paul",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "HMS BRASIL AGENCIAMENTOS MARITIMOS LTDA",
@@ -500,7 +500,7 @@
       "desatracou": null,
       "duv": "574562026",
       "espera_barra_h": null,
-      "eta": "2026-12-15T08:00:00-03:00",
+      "eta": "2026-12-16T12:00:00-03:00",
       "navio": "DAHLIA",
       "operador": "BUAIZ SA INDÚSTRIA E COMÉRCIO",
       "progresso_max_pct": 0,
@@ -508,7 +508,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
@@ -530,7 +530,7 @@
       "desatracou": null,
       "duv": "574602026",
       "espera_barra_h": null,
-      "eta": "2026-12-12T03:00:00-03:00",
+      "eta": "2026-12-12T19:00:00-03:00",
       "navio": "MAERSK KATALIN",
       "operador": "OTAMERICA TERMINAIS LTDA",
       "progresso_max_pct": 0,
@@ -538,7 +538,7 @@
       "tempo_atracado_h": null,
       "terminal": "Paul",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA",
@@ -635,7 +635,7 @@
       "tempo_atracado_h": null,
       "terminal": "Vitória",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
@@ -665,7 +665,7 @@
       "tempo_atracado_h": null,
       "terminal": "Vitória",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "UNIPORT AGÊNCIA MARÍTIMA LTDA EPP",
@@ -695,7 +695,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
@@ -706,10 +706,10 @@
       "cargas": [
         {
           "embalagem": "Outras",
-          "mercadoria": null,
-          "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
+          "mercadoria": "Ferro Niquel",
+          "operacao": "embarque",
+          "quantidade": 4300,
+          "unidade": "t"
         }
       ],
       "chegou_barra": null,
@@ -720,12 +720,12 @@
       "eta": "2026-12-19T06:00:00-03:00",
       "navio": "ELLA",
       "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
-      "progresso_max_pct": null,
+      "progresso_max_pct": 0,
       "situacao_atual": "esperado",
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
@@ -762,7 +762,7 @@
       "tempo_atracado_h": null,
       "terminal": "Vitória",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
@@ -792,7 +792,7 @@
       "tempo_atracado_h": null,
       "terminal": "Vitória",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "FERTIMPORT S/A",
@@ -821,7 +821,7 @@
       "desatracou": null,
       "duv": "584672026",
       "espera_barra_h": null,
-      "eta": "2026-12-13T23:00:00-03:00",
+      "eta": "2026-12-13T19:00:00-03:00",
       "navio": "SSI VIGILANT",
       "operador": "LOG CONSULTING LTDA",
       "progresso_max_pct": 0,
@@ -829,7 +829,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "UNIMAR AGENCIAMENTOS MARITIMOS LTDA",
@@ -859,7 +859,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
@@ -896,7 +896,7 @@
       "tempo_atracado_h": null,
       "terminal": "TVV",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "WILHELMSEN PORT SERVICES BRASIL LTDA",
@@ -926,7 +926,7 @@
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA",
@@ -948,7 +948,7 @@
       "desatracou": null,
       "duv": "587382026",
       "espera_barra_h": null,
-      "eta": "2026-12-13T21:00:00-03:00",
+      "eta": "2026-12-13T11:00:00-03:00",
       "navio": "LOG-IN PANTANAL (REB)",
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "progresso_max_pct": 0,
@@ -956,7 +956,7 @@
       "tempo_atracado_h": null,
       "terminal": "TVV",
       "visto_primeiro_em": "2026-12-09T11:33:14-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "PROAMAR SERVICOS MARITIMOS LTDA",
@@ -1016,7 +1016,7 @@
       "tempo_atracado_h": null,
       "terminal": "Vitória",
       "visto_primeiro_em": "2026-12-10T09:48:33-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA",
@@ -1038,7 +1038,7 @@
       "desatracou": null,
       "duv": "587132026",
       "espera_barra_h": null,
-      "eta": "2026-12-12T07:00:00-03:00",
+      "eta": "2026-12-15T07:00:00-03:00",
       "navio": "LOG-IN DISCOVERY (REB S/L)",
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "progresso_max_pct": 0,
@@ -1046,13 +1046,13 @@
       "tempo_atracado_h": null,
       "terminal": "TVV",
       "visto_primeiro_em": "2026-12-10T09:48:33-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
       "atracou": null,
       "bandeira": "Brasil",
-      "berco": "101",
+      "berco": "102",
       "cais": "Vitoria",
       "cargas": [
         {
@@ -1076,13 +1076,13 @@
       "tempo_atracado_h": null,
       "terminal": "Vitória",
       "visto_primeiro_em": "2026-12-10T09:48:33-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
       "atracou": null,
       "bandeira": "Brasil",
-      "berco": "101",
+      "berco": "102",
       "cais": "Vitoria",
       "cargas": [
         {
@@ -1106,7 +1106,7 @@
       "tempo_atracado_h": null,
       "terminal": "Vitória",
       "visto_primeiro_em": "2026-12-10T09:48:33-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "PROAMAR SERVICOS MARITIMOS LTDA",
@@ -1154,10 +1154,10 @@
       "cargas": [
         {
           "embalagem": "Outras",
-          "mercadoria": null,
-          "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
+          "mercadoria": "Ferro gusa",
+          "operacao": "embarque",
+          "quantidade": 35000,
+          "unidade": "t"
         }
       ],
       "chegou_barra": null,
@@ -1168,12 +1168,12 @@
       "eta": "2026-12-16T07:00:00-03:00",
       "navio": "DELOS II",
       "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
-      "progresso_max_pct": null,
+      "progresso_max_pct": 0,
       "situacao_atual": "esperado",
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-10T10:18:47-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
@@ -1202,7 +1202,7 @@
       "desatracou": null,
       "duv": "589952026",
       "espera_barra_h": null,
-      "eta": "2026-12-16T00:00:00-03:00",
+      "eta": "2026-12-16T17:00:00-03:00",
       "navio": "GREEN MUNGUBA",
       "operador": "LOG CONSULTING LTDA",
       "progresso_max_pct": 0,
@@ -1210,7 +1210,7 @@
       "tempo_atracado_h": null,
       "terminal": "TVV",
       "visto_primeiro_em": "2026-12-10T10:18:47-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
@@ -1221,10 +1221,10 @@
       "cargas": [
         {
           "embalagem": "Outras",
-          "mercadoria": null,
+          "mercadoria": "Fertilizantes não especificados",
           "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
+          "quantidade": 15750,
+          "unidade": "t"
         }
       ],
       "chegou_barra": null,
@@ -1232,15 +1232,15 @@
       "desatracou": null,
       "duv": "590182026",
       "espera_barra_h": null,
-      "eta": "2026-12-31T00:00:00-03:00",
+      "eta": "2026-12-28T00:00:00-03:00",
       "navio": "SORAL",
-      "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
-      "progresso_max_pct": null,
+      "operador": "TVV TERMINAL DE VILA VELHA S.A",
+      "progresso_max_pct": 0,
       "situacao_atual": "esperado",
       "tempo_atracado_h": null,
       "terminal": "Capuaba",
       "visto_primeiro_em": "2026-12-11T09:03:26-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     },
     {
       "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
@@ -1277,7 +1277,7 @@
       "tempo_atracado_h": null,
       "terminal": "TVV",
       "visto_primeiro_em": "2026-12-11T09:03:26-03:00",
-      "visto_ultimo_em": "2026-12-11T10:19:22-03:00"
+      "visto_ultimo_em": "2026-12-11T11:05:14-03:00"
     }
   ]
 }

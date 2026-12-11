@@ -3,50 +3,50 @@
     {
       "berco": "101",
       "descricao": "BALSA TS6",
-      "fim": "2026-12-12T17:00:00-03:00",
+      "fim": "2026-12-12T16:00:00-03:00",
       "inicio": "2026-12-09T17:35:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "101",
       "descricao": "TS DESEJADO",
-      "fim": "2026-12-12T17:00:00-03:00",
+      "fim": "2026-12-12T16:00:00-03:00",
       "inicio": "2026-12-09T17:35:00-03:00",
-      "tipo": "atracacao"
-    },
-    {
-      "berco": "101",
-      "descricao": "TS 5",
-      "fim": "2026-12-14T23:59:00-03:00",
-      "inicio": "2026-12-13T06:01:00-03:00",
-      "tipo": "atracacao"
-    },
-    {
-      "berco": "101",
-      "descricao": "TS ARROJADO",
-      "fim": "2026-12-14T23:59:00-03:00",
-      "inicio": "2026-12-13T06:01:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "102",
       "descricao": "TS 8",
-      "fim": "2026-12-12T11:00:00-03:00",
+      "fim": "2026-12-12T14:00:00-03:00",
       "inicio": "2026-12-09T16:40:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "102",
       "descricao": "TS PEREGRINO",
-      "fim": "2026-12-12T11:00:00-03:00",
+      "fim": "2026-12-12T14:00:00-03:00",
       "inicio": "2026-12-09T16:40:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "102",
       "descricao": "SKANDI OLINDA",
-      "fim": "2026-12-16T14:00:00-03:00",
+      "fim": "2026-12-12T13:00:00-03:00",
       "inicio": "2026-12-11T14:30:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "102",
+      "descricao": "TS 5",
+      "fim": "2026-12-14T23:00:00-03:00",
+      "inicio": "2026-12-13T06:01:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "102",
+      "descricao": "TS ARROJADO",
+      "fim": "2026-12-14T23:00:00-03:00",
+      "inicio": "2026-12-13T06:01:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -59,22 +59,22 @@
     {
       "berco": "201",
       "descricao": "STAITHES",
-      "fim": "2026-12-13T11:36:00-03:00",
+      "fim": "2026-12-13T04:49:00-03:00",
       "inicio": "2026-12-11T06:15:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "201",
       "descricao": "ECO AVALON",
-      "fim": "2026-12-16T06:24:00-03:00",
-      "inicio": "2026-12-14T21:00:00-03:00",
+      "fim": "2026-12-15T23:00:00-03:00",
+      "inicio": "2026-12-14T10:01:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "201",
       "descricao": "SW SUNBRIGHT",
-      "fim": "2026-12-22T09:00:00-03:00",
-      "inicio": "2026-12-17T09:00:00-03:00",
+      "fim": "2026-12-21T21:00:00-03:00",
+      "inicio": "2026-12-16T21:00:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -94,8 +94,8 @@
     {
       "berco": "201",
       "descricao": "SORAL",
-      "fim": "2027-01-04T20:00:00-03:00",
-      "inicio": "2026-12-31T00:01:00-03:00",
+      "fim": "2026-12-31T04:09:00-03:00",
+      "inicio": "2026-12-28T01:00:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -108,14 +108,14 @@
     {
       "berco": "202",
       "descricao": "SSI VIGILANT",
-      "fim": "2026-12-16T01:04:00-03:00",
-      "inicio": "2026-12-14T00:00:00-03:00",
+      "fim": "2026-12-16T12:00:00-03:00",
+      "inicio": "2026-12-14T06:15:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "202",
       "descricao": "DELOS II",
-      "fim": "2026-12-21T20:00:00-03:00",
+      "fim": "2026-12-23T07:01:00-03:00",
       "inicio": "2026-12-16T07:01:00-03:00",
       "tipo": "atracacao"
     },
@@ -129,22 +129,15 @@
     {
       "berco": "203",
       "descricao": "GREEN KOTKA",
-      "fim": "2026-12-14T11:00:00-03:00",
+      "fim": "2026-12-15T06:10:00-03:00",
       "inicio": "2026-12-10T10:50:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "203",
       "descricao": "GREEN VITORIA",
-      "fim": "2026-12-16T04:00:00-03:00",
-      "inicio": "2026-12-14T12:00:00-03:00",
-      "tipo": "atracacao"
-    },
-    {
-      "berco": "203",
-      "descricao": "GREEN MUNGUBA",
-      "fim": "2026-12-28T00:00:00-03:00",
-      "inicio": "2026-12-16T00:01:00-03:00",
+      "fim": "2026-12-19T05:08:00-03:00",
+      "inicio": "2026-12-15T13:04:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -152,6 +145,13 @@
       "descricao": "GREEN SHANGHAI",
       "fim": "2026-12-24T00:00:00-03:00",
       "inicio": "2026-12-16T00:01:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "203",
+      "descricao": "GREEN MUNGUBA",
+      "fim": "2026-12-16T19:00:00-03:00",
+      "inicio": "2026-12-16T18:00:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -163,30 +163,30 @@
     },
     {
       "berco": "204",
-      "descricao": "LOG-IN DISCOVERY (REB S/L)",
-      "fim": "2026-12-17T07:00:00-03:00",
-      "inicio": "2026-12-12T07:01:00-03:00",
+      "descricao": "LOG-IN PANTANAL (REB)",
+      "fim": "2026-12-15T00:31:00-03:00",
+      "inicio": "2026-12-13T11:01:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "204",
-      "descricao": "LOG-IN PANTANAL (REB)",
-      "fim": "2026-12-15T23:00:00-03:00",
-      "inicio": "2026-12-13T22:00:00-03:00",
+      "descricao": "LOG-IN DISCOVERY (REB S/L)",
+      "fim": "2026-12-18T09:00:00-03:00",
+      "inicio": "2026-12-15T08:00:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "207",
       "descricao": "MORNING CAROL",
-      "fim": "2026-12-11T10:04:22-03:00",
+      "fim": "2026-12-11T11:05:18-03:00",
       "inicio": "2026-12-10T11:20:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "207",
       "descricao": "DAHLIA",
-      "fim": "2026-12-17T06:57:00-03:00",
-      "inicio": "2026-12-15T08:01:00-03:00",
+      "fim": "2026-12-18T11:56:00-03:00",
+      "inicio": "2026-12-16T13:00:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -206,7 +206,7 @@
     {
       "berco": "207",
       "descricao": "ELLA",
-      "fim": "2026-12-19T08:00:00-03:00",
+      "fim": "2026-12-20T03:51:00-03:00",
       "inicio": "2026-12-19T07:00:00-03:00",
       "tipo": "atracacao"
     },
@@ -234,15 +234,15 @@
     {
       "berco": "905",
       "descricao": "VORIAS",
-      "fim": "2026-12-14T01:44:00-03:00",
+      "fim": "2026-12-13T22:42:00-03:00",
       "inicio": "2026-12-11T11:45:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "905",
       "descricao": "MAERSK KATALIN",
-      "fim": "2026-12-16T22:00:00-03:00",
-      "inicio": "2026-12-14T02:44:00-03:00",
+      "fim": "2026-12-16T05:19:00-03:00",
+      "inicio": "2026-12-13T23:42:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -543,15 +543,15 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-11T10:19:22-03:00",
-  "fonte_atualizada_em": "2026-12-11T10:04:20-03:00",
+  "coletado_em": "2026-12-11T11:05:14-03:00",
+  "fonte_atualizada_em": "2026-12-11T11:05:16-03:00",
   "fontes": {
-    "atracados": "falhou",
-    "barra": "falhou",
-    "bercos_agenda": "falhou",
-    "bercos_agora": "falhou",
-    "esperados": "falhou",
-    "lineup": "falhou"
+    "atracados": "ok",
+    "barra": "ok",
+    "bercos_agenda": "ok",
+    "bercos_agora": "ok",
+    "esperados": "ok",
+    "lineup": "ok"
   },
   "navios": [
     {
@@ -588,7 +588,7 @@
       "operador": null,
       "programacao": "2026058440",
       "progresso_pct": null,
-      "saida_prevista": "2026-12-12T11:00:00-03:00",
+      "saida_prevista": "2026-12-12T14:00:00-03:00",
       "situacao": "atracado",
       "terminal": "Vitória"
     },
@@ -635,7 +635,7 @@
       "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
       "programacao": "2026058442",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-12T11:00:00-03:00",
+      "saida_prevista": "2026-12-12T14:00:00-03:00",
       "situacao": "atracado",
       "terminal": "Vitória"
     },
@@ -673,7 +673,7 @@
       "operador": null,
       "programacao": "2026058160",
       "progresso_pct": null,
-      "saida_prevista": "2026-12-12T17:00:00-03:00",
+      "saida_prevista": "2026-12-12T16:00:00-03:00",
       "situacao": "atracado",
       "terminal": "Vitória"
     },
@@ -720,7 +720,7 @@
       "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
       "programacao": "2026058164",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-12T17:00:00-03:00",
+      "saida_prevista": "2026-12-12T16:00:00-03:00",
       "situacao": "atracado",
       "terminal": "Vitória"
     },
@@ -782,7 +782,7 @@
       "operador": "POSEIDON OPERADORA PORTUÁRIA LTDA",
       "programacao": "2026056799",
       "progresso_pct": 997.91,
-      "saida_prevista": "2026-12-11T03:40:00-03:00",
+      "saida_prevista": "2026-12-11T10:19:00-03:00",
       "situacao": "atracado",
       "terminal": "Capuaba"
     },
@@ -836,7 +836,7 @@
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026056858",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-14T11:00:00-03:00",
+      "saida_prevista": "2026-12-15T06:10:00-03:00",
       "situacao": "atracado",
       "terminal": "TVV"
     },
@@ -898,7 +898,7 @@
       "operador": "OTAMERICA TERMINAIS LTDA",
       "programacao": "2026057448",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-14T01:44:00-03:00",
+      "saida_prevista": "2026-12-13T22:42:00-03:00",
       "situacao": "na_barra",
       "terminal": "Paul"
     },
@@ -945,7 +945,7 @@
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026056475",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-13T11:36:00-03:00",
+      "saida_prevista": "2026-12-13T04:49:00-03:00",
       "situacao": "na_barra",
       "terminal": "Capuaba"
     },
@@ -976,7 +976,7 @@
       "operador": null,
       "programacao": "2026053470",
       "progresso_pct": null,
-      "saida_prevista": "2026-12-16T14:00:00-03:00",
+      "saida_prevista": "2026-12-12T13:00:00-03:00",
       "situacao": "esperado",
       "terminal": "Vitória"
     },
@@ -1030,7 +1030,7 @@
       "operador": "LOG CONSULTING LTDA",
       "programacao": "2026058559",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-16T04:00:00-03:00",
+      "saida_prevista": "2026-12-19T05:08:00-03:00",
       "situacao": "esperado",
       "terminal": "TVV"
     },
@@ -1055,7 +1055,7 @@
       "chegada_barra": null,
       "comprimento_m": 183,
       "duv": "574602026",
-      "eta": "2026-12-12T03:00:00-03:00",
+      "eta": "2026-12-12T19:00:00-03:00",
       "movimentacao": {
         "cargas": [
           {
@@ -1077,63 +1077,16 @@
       "operador": "OTAMERICA TERMINAIS LTDA",
       "programacao": "2026057460",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-16T22:00:00-03:00",
+      "saida_prevista": "2026-12-16T05:19:00-03:00",
       "situacao": "esperado",
       "terminal": "Paul"
-    },
-    {
-      "agencia": "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA",
-      "atracacao": null,
-      "atracou_em": null,
-      "bandeira": "Brasil",
-      "berco": "204",
-      "cais": "Terminal TVV",
-      "calado_chegada": "7/8",
-      "calado_saida": "9/10",
-      "cargas": [
-        {
-          "embalagem": "Conteiner 20",
-          "mercadoria": null,
-          "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
-        }
-      ],
-      "chegada_barra": null,
-      "comprimento_m": 209,
-      "duv": "587132026",
-      "eta": "2026-12-12T07:00:00-03:00",
-      "movimentacao": {
-        "cargas": [
-          {
-            "mercadoria": "Conteiner Vazio",
-            "movimentado": 0,
-            "operador": "TVV",
-            "progresso_pct": 0,
-            "restante": 5000,
-            "total": 5000
-          }
-        ],
-        "movimentado": 0,
-        "progresso_pct": 0.0,
-        "restante": 5000,
-        "total": 5000,
-        "unidade": null
-      },
-      "navio": "LOG-IN DISCOVERY (REB S/L)",
-      "operador": "TVV TERMINAL DE VILA VELHA S.A",
-      "programacao": "2026058713",
-      "progresso_pct": 0,
-      "saida_prevista": "2026-12-17T07:00:00-03:00",
-      "situacao": "esperado",
-      "terminal": "TVV"
     },
     {
       "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
       "atracacao": null,
       "atracou_em": null,
       "bandeira": "Brasil",
-      "berco": "101",
+      "berco": "102",
       "cais": "Vitoria",
       "calado_chegada": "2/2",
       "calado_saida": "2/2",
@@ -1155,7 +1108,7 @@
       "operador": null,
       "programacao": "2026059081",
       "progresso_pct": null,
-      "saida_prevista": "2026-12-14T23:59:00-03:00",
+      "saida_prevista": "2026-12-14T23:00:00-03:00",
       "situacao": "esperado",
       "terminal": "Vitória"
     },
@@ -1164,7 +1117,7 @@
       "atracacao": null,
       "atracou_em": null,
       "bandeira": "Brasil",
-      "berco": "101",
+      "berco": "102",
       "cais": "Vitoria",
       "calado_chegada": "2/2",
       "calado_saida": "2/2",
@@ -1202,7 +1155,7 @@
       "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
       "programacao": "2026059082",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-14T23:59:00-03:00",
+      "saida_prevista": "2026-12-14T23:00:00-03:00",
       "situacao": "esperado",
       "terminal": "Vitória"
     },
@@ -1227,7 +1180,7 @@
       "chegada_barra": null,
       "comprimento_m": 182,
       "duv": "587382026",
-      "eta": "2026-12-13T21:00:00-03:00",
+      "eta": "2026-12-13T11:00:00-03:00",
       "movimentacao": {
         "cargas": [
           {
@@ -1249,7 +1202,7 @@
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026058738",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-15T23:00:00-03:00",
+      "saida_prevista": "2026-12-15T00:31:00-03:00",
       "situacao": "esperado",
       "terminal": "TVV"
     },
@@ -1281,7 +1234,7 @@
       "chegada_barra": null,
       "comprimento_m": 200,
       "duv": "584672026",
-      "eta": "2026-12-13T23:00:00-03:00",
+      "eta": "2026-12-13T19:00:00-03:00",
       "movimentacao": {
         "cargas": [
           {
@@ -1311,7 +1264,7 @@
       "operador": "LOG CONSULTING LTDA",
       "programacao": "2026058467",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-16T01:04:00-03:00",
+      "saida_prevista": "2026-12-16T12:00:00-03:00",
       "situacao": "esperado",
       "terminal": "Capuaba"
     },
@@ -1336,7 +1289,7 @@
       "chegada_barra": null,
       "comprimento_m": 180,
       "duv": "562022026",
-      "eta": "2026-12-14T20:00:00-03:00",
+      "eta": "2026-12-14T10:00:00-03:00",
       "movimentacao": {
         "cargas": [
           {
@@ -1358,74 +1311,20 @@
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026056202",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-16T06:24:00-03:00",
+      "saida_prevista": "2026-12-15T23:00:00-03:00",
       "situacao": "esperado",
       "terminal": "Capuaba"
     },
     {
-      "agencia": "HMS BRASIL AGENCIAMENTOS MARITIMOS LTDA",
+      "agencia": "MSC MEDITERRANEAN SHIPPING DO BRASIL LTDA",
       "atracacao": null,
       "atracou_em": null,
-      "bandeira": "Panamá",
-      "berco": "207",
-      "cais": "Capuaba",
-      "calado_chegada": "8/9",
-      "calado_saida": "4/5",
-      "cargas": [
-        {
-          "embalagem": "Granel Sólido",
-          "mercadoria": "Malte",
-          "operacao": "desembarque",
-          "quantidade": 8100,
-          "unidade": "t"
-        }
-      ],
-      "chegada_barra": null,
-      "comprimento_m": 145,
-      "duv": "574562026",
-      "eta": "2026-12-15T08:00:00-03:00",
-      "movimentacao": {
-        "cargas": [
-          {
-            "mercadoria": "Malte",
-            "movimentado": 0,
-            "operador": "BUAIZ S/A INDÚSTRIA",
-            "progresso_pct": 0,
-            "restante": 8100,
-            "total": 8100
-          }
-        ],
-        "movimentado": 0,
-        "progresso_pct": 0.0,
-        "restante": 8100,
-        "total": 8100,
-        "unidade": "t"
-      },
-      "navio": "DAHLIA",
-      "operador": "BUAIZ SA INDÚSTRIA E COMÉRCIO",
-      "programacao": "2026057456",
-      "progresso_pct": 0,
-      "saida_prevista": "2026-12-17T06:57:00-03:00",
-      "situacao": "esperado",
-      "terminal": "Capuaba"
-    },
-    {
-      "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
-      "atracacao": null,
-      "atracou_em": null,
-      "bandeira": "Libéria",
-      "berco": "203",
+      "bandeira": "Brasil",
+      "berco": "204",
       "cais": "Terminal TVV",
       "calado_chegada": "7/8",
-      "calado_saida": "6/7",
+      "calado_saida": "9/10",
       "cargas": [
-        {
-          "embalagem": "DIVERSOS",
-          "mercadoria": null,
-          "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
-        },
         {
           "embalagem": "Conteiner 20",
           "mercadoria": null,
@@ -1435,9 +1334,9 @@
         }
       ],
       "chegada_barra": null,
-      "comprimento_m": 225,
-      "duv": "589952026",
-      "eta": "2026-12-16T00:00:00-03:00",
+      "comprimento_m": 209,
+      "duv": "587132026",
+      "eta": "2026-12-15T07:00:00-03:00",
       "movimentacao": {
         "cargas": [
           {
@@ -1445,21 +1344,21 @@
             "movimentado": 0,
             "operador": "TVV",
             "progresso_pct": 0,
-            "restante": 4560,
-            "total": 4560
+            "restante": 5000,
+            "total": 5000
           }
         ],
         "movimentado": 0,
         "progresso_pct": 0.0,
-        "restante": 4560,
-        "total": 4560,
+        "restante": 5000,
+        "total": 5000,
         "unidade": null
       },
-      "navio": "GREEN MUNGUBA",
-      "operador": "LOG CONSULTING LTDA",
-      "programacao": "2026058995",
+      "navio": "LOG-IN DISCOVERY (REB S/L)",
+      "operador": "TVV TERMINAL DE VILA VELHA S.A",
+      "programacao": "2026058713",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-28T00:00:00-03:00",
+      "saida_prevista": "2026-12-18T09:00:00-03:00",
       "situacao": "esperado",
       "terminal": "TVV"
     },
@@ -1576,6 +1475,107 @@
       "cargas": [
         {
           "embalagem": "Outras",
+          "mercadoria": "Ferro gusa",
+          "operacao": "embarque",
+          "quantidade": 35000,
+          "unidade": "t"
+        }
+      ],
+      "chegada_barra": null,
+      "comprimento_m": 181,
+      "duv": "589182026",
+      "eta": "2026-12-16T07:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Ferro gusa",
+            "movimentado": 0,
+            "operador": "MULTILIFT",
+            "progresso_pct": 0,
+            "restante": 35000,
+            "total": 35000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 35000,
+        "total": 35000,
+        "unidade": "t"
+      },
+      "navio": "DELOS II",
+      "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
+      "programacao": "2026058918",
+      "progresso_pct": 0,
+      "saida_prevista": "2026-12-23T07:01:00-03:00",
+      "situacao": "esperado",
+      "terminal": "Capuaba"
+    },
+    {
+      "agencia": "HMS BRASIL AGENCIAMENTOS MARITIMOS LTDA",
+      "atracacao": null,
+      "atracou_em": null,
+      "bandeira": "Panamá",
+      "berco": "207",
+      "cais": "Capuaba",
+      "calado_chegada": "8/9",
+      "calado_saida": "4/5",
+      "cargas": [
+        {
+          "embalagem": "Granel Sólido",
+          "mercadoria": "Malte",
+          "operacao": "desembarque",
+          "quantidade": 8100,
+          "unidade": "t"
+        }
+      ],
+      "chegada_barra": null,
+      "comprimento_m": 145,
+      "duv": "574562026",
+      "eta": "2026-12-16T12:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Malte",
+            "movimentado": 0,
+            "operador": "BUAIZ S/A INDÚSTRIA",
+            "progresso_pct": 0,
+            "restante": 8100,
+            "total": 8100
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 8100,
+        "total": 8100,
+        "unidade": "t"
+      },
+      "navio": "DAHLIA",
+      "operador": "BUAIZ SA INDÚSTRIA E COMÉRCIO",
+      "programacao": "2026057456",
+      "progresso_pct": 0,
+      "saida_prevista": "2026-12-18T11:56:00-03:00",
+      "situacao": "esperado",
+      "terminal": "Capuaba"
+    },
+    {
+      "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
+      "atracacao": null,
+      "atracou_em": null,
+      "bandeira": "Libéria",
+      "berco": "203",
+      "cais": "Terminal TVV",
+      "calado_chegada": "7/8",
+      "calado_saida": "6/7",
+      "cargas": [
+        {
+          "embalagem": "DIVERSOS",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        },
+        {
+          "embalagem": "Conteiner 20",
           "mercadoria": null,
           "operacao": "desembarque",
           "quantidade": null,
@@ -1583,17 +1583,33 @@
         }
       ],
       "chegada_barra": null,
-      "comprimento_m": 181,
-      "duv": "589182026",
-      "eta": "2026-12-16T07:00:00-03:00",
-      "movimentacao": null,
-      "navio": "DELOS II",
-      "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
-      "programacao": "2026058918",
-      "progresso_pct": null,
-      "saida_prevista": "2026-12-21T20:00:00-03:00",
+      "comprimento_m": 225,
+      "duv": "589952026",
+      "eta": "2026-12-16T17:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Conteiner Vazio",
+            "movimentado": 0,
+            "operador": "TVV",
+            "progresso_pct": 0,
+            "restante": 4560,
+            "total": 4560
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 4560,
+        "total": 4560,
+        "unidade": null
+      },
+      "navio": "GREEN MUNGUBA",
+      "operador": "LOG CONSULTING LTDA",
+      "programacao": "2026058995",
+      "progresso_pct": 0,
+      "saida_prevista": "2026-12-16T19:00:00-03:00",
       "situacao": "esperado",
-      "terminal": "Capuaba"
+      "terminal": "TVV"
     },
     {
       "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
@@ -1616,7 +1632,7 @@
       "chegada_barra": null,
       "comprimento_m": 200,
       "duv": "567252026",
-      "eta": "2026-12-17T08:00:00-03:00",
+      "eta": "2026-12-16T20:00:00-03:00",
       "movimentacao": {
         "cargas": [
           {
@@ -1638,7 +1654,7 @@
       "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
       "programacao": "2026056725",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-22T09:00:00-03:00",
+      "saida_prevista": "2026-12-21T21:00:00-03:00",
       "situacao": "esperado",
       "terminal": "Capuaba"
     },
@@ -1748,22 +1764,38 @@
       "cargas": [
         {
           "embalagem": "Outras",
-          "mercadoria": null,
-          "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
+          "mercadoria": "Ferro Niquel",
+          "operacao": "embarque",
+          "quantidade": 4300,
+          "unidade": "t"
         }
       ],
       "chegada_barra": null,
       "comprimento_m": 139,
       "duv": "583532026",
       "eta": "2026-12-19T06:00:00-03:00",
-      "movimentacao": null,
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Ferro Niquel",
+            "movimentado": 0,
+            "operador": "MULTILIFT",
+            "progresso_pct": 0,
+            "restante": 4300,
+            "total": 4300
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 4300,
+        "total": 4300,
+        "unidade": "t"
+      },
       "navio": "ELLA",
       "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
       "programacao": "2026058353",
-      "progresso_pct": null,
-      "saida_prevista": "2026-12-19T08:00:00-03:00",
+      "progresso_pct": 0,
+      "saida_prevista": "2026-12-20T03:51:00-03:00",
       "situacao": "esperado",
       "terminal": "Capuaba"
     },
@@ -1956,6 +1988,53 @@
       "terminal": "Capuaba"
     },
     {
+      "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
+      "atracacao": null,
+      "atracou_em": null,
+      "bandeira": "Cingapura",
+      "berco": "201",
+      "cais": "Capuaba",
+      "calado_chegada": "10/10",
+      "calado_saida": "6/6",
+      "cargas": [
+        {
+          "embalagem": "Outras",
+          "mercadoria": "Fertilizantes não especificados",
+          "operacao": "desembarque",
+          "quantidade": 15750,
+          "unidade": "t"
+        }
+      ],
+      "chegada_barra": null,
+      "comprimento_m": 200,
+      "duv": "590182026",
+      "eta": "2026-12-28T00:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Fertilizantes não especificados",
+            "movimentado": 0,
+            "operador": "TVV",
+            "progresso_pct": 0,
+            "restante": 15750,
+            "total": 15750
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 15750,
+        "total": 15750,
+        "unidade": "t"
+      },
+      "navio": "SORAL",
+      "operador": "TVV TERMINAL DE VILA VELHA S.A",
+      "programacao": "2026059018",
+      "progresso_pct": 0,
+      "saida_prevista": "2026-12-31T04:09:00-03:00",
+      "situacao": "esperado",
+      "terminal": "Capuaba"
+    },
+    {
       "agencia": "LACHMANN AGENCIA MARITIMA LTDA",
       "atracacao": null,
       "atracou_em": null,
@@ -2001,37 +2080,6 @@
       "saida_prevista": "2026-12-29T22:00:00-03:00",
       "situacao": "esperado",
       "terminal": "Capuaba"
-    },
-    {
-      "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
-      "atracacao": null,
-      "atracou_em": null,
-      "bandeira": "Cingapura",
-      "berco": "201",
-      "cais": "Capuaba",
-      "calado_chegada": "10/10",
-      "calado_saida": "6/6",
-      "cargas": [
-        {
-          "embalagem": "Outras",
-          "mercadoria": null,
-          "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
-        }
-      ],
-      "chegada_barra": null,
-      "comprimento_m": 200,
-      "duv": "590182026",
-      "eta": "2026-12-31T00:00:00-03:00",
-      "movimentacao": null,
-      "navio": "SORAL",
-      "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
-      "programacao": "2026059018",
-      "progresso_pct": null,
-      "saida_prevista": "2027-01-04T20:00:00-03:00",
-      "situacao": "esperado",
-      "terminal": "Capuaba"
     }
   ],
   "resumo": {
@@ -2042,6 +2090,6 @@
     "esperados": 24,
     "na_barra": 2
   },
-  "verificado_em": "2026-12-11T10:04:18-03:00",
+  "verificado_em": "2026-12-11T11:05:14-03:00",
   "versao": 1
 }
