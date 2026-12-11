@@ -11,7 +11,7 @@ export function formularioComToken(token: string): string {
   return `<html><body><form><input type="hidden" name="csrf_token" value="${token}"><input type="hidden" name="script_case_init" value="5555"><input type="hidden" name="nmgp_num_form" value="3"></form></body></html>`;
 }
 
-export const FORMULARIO = formularioComToken("tokenCSRF-1");
+export const FORMULARIO = formularioComToken("tokenCSRF-1234567");
 
 export interface Registro {
   url: string;
@@ -29,6 +29,7 @@ export interface Cenario {
   respostaDoPost: (() => Response) | null;
   respostaDe: ((registro: Registro) => Response | null) | null;
   nuncaResponde: ((registro: Registro) => boolean) | null;
+  atrasoDaResposta: ((registro: Registro) => number) | null;
   viagensConteiner: Set<string>;
   cookieDaSessao: string;
   tokenDoFormulario: string;
@@ -46,9 +47,10 @@ export function cenarioPadrao(): Cenario {
     respostaDoPost: null,
     respostaDe: null,
     nuncaResponde: null,
+    atrasoDaResposta: null,
     viagensConteiner: new Set(["8295"]),
     cookieDaSessao: "autenticada-1",
-    tokenDoFormulario: "tokenCSRF-1",
+    tokenDoFormulario: "tokenCSRF-1234567",
     corpoDoLogin: '{"redirInfo":{"url":"menu"}}',
     semSessaoComo: "login",
     loginNaoCriaSessao: false,
@@ -62,6 +64,7 @@ export interface Simulador {
   avancar: (milissegundos: number) => void;
   agora: () => number;
   esperas: number[];
+  limitesDeSinal: number[];
   zerar: () => void;
 }
 
@@ -74,6 +77,8 @@ export function criarSimulador(inicio: number, cenario: Cenario = cenarioPadrao(
   let ultimaViagem = "";
   const registros: Registro[] = [];
   const esperas: number[] = [];
+  const limitesDeSinal: number[] = [];
+  const sinais = new Map<AbortSignal, { ms: number; controlador: AbortController }>();
   const deps: DependenciasDeRede = {
     buscar: (url, init) => {
       const alvo = new URL(url);
@@ -90,8 +95,22 @@ export function criarSimulador(inicio: number, cenario: Cenario = cenarioPadrao(
       if (encontrada?.[1] !== undefined) {
         ultimaViagem = encontrada[1];
       }
+      const sinal = init.signal === null || init.signal === undefined ? undefined : sinais.get(init.signal);
       if (cenario.nuncaResponde?.(registro) === true) {
+        if (sinal !== undefined) {
+          agora += sinal.ms;
+          sinal.controlador.abort();
+        }
         return new Promise<Response>(() => undefined);
+      }
+      const atraso = cenario.atrasoDaResposta?.(registro) ?? 0;
+      if (atraso > 0 && sinal !== undefined) {
+        if (atraso >= sinal.ms) {
+          agora += sinal.ms;
+          sinal.controlador.abort();
+          return new Promise<Response>(() => undefined);
+        }
+        agora += atraso;
       }
       return Promise.resolve(responder(cenario, registro, ultimaViagem));
     },
@@ -102,6 +121,12 @@ export function criarSimulador(inicio: number, cenario: Cenario = cenarioPadrao(
     },
     relogio: () => agora,
     timeoutMs: 5000,
+    criarSinal: (milissegundos) => {
+      const controlador = new AbortController();
+      limitesDeSinal.push(milissegundos);
+      sinais.set(controlador.signal, { ms: milissegundos, controlador });
+      return controlador.signal;
+    },
   };
   return {
     deps,
@@ -112,9 +137,11 @@ export function criarSimulador(inicio: number, cenario: Cenario = cenarioPadrao(
     },
     agora: () => agora,
     esperas,
+    limitesDeSinal,
     zerar: () => {
       registros.length = 0;
       esperas.length = 0;
+      limitesDeSinal.length = 0;
     },
   };
 }

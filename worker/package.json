@@ -9,7 +9,8 @@
     "test": "vitest run",
     "usuario": "node scripts/usuario.ts",
     "medir-cpu": "node scripts/medir-cpu.ts",
-    "medir-cpu-prod": "node scripts/medir-cpu-prod.ts"
+    "medir-cpu-prod": "node scripts/medir-cpu-prod.ts",
+    "logs": "node scripts/logs.ts"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.11.2",

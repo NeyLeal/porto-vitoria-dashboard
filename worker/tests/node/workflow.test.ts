@@ -144,8 +144,17 @@ describe("wrangler.jsonc", () => {
     expect(producao.migrations).toEqual([{ tag: "v1", new_sqlite_classes: ["Armazenamento"] }]);
   });
 
-  it("agenda a coleta a cada dois minutos", () => {
-    expect(producao.triggers).toEqual({ crons: ["*/2 * * * *"] });
+  it("agenda a coleta a cada minuto", () => {
+    expect(producao.triggers).toEqual({ crons: ["* * * * *"] });
+  });
+
+  it("liga a observabilidade sem o log automatico de invocacao", () => {
+    expect(producao.observability).toEqual({
+      enabled: true,
+      head_sampling_rate: 1,
+      logs: { invocation_logs: false },
+    });
+    expect(teste.observability).toEqual(producao.observability);
   });
 
   it("mantem a configuracao de teste igual a de producao fora do diretorio e da conta", () => {

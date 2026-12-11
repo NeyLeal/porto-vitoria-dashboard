@@ -1,8 +1,8 @@
-import { registrarCiclo, registrarFalha, registrarLogin } from "../registro.ts";
+import { Registro, novoIdDeExecucao, nomeDaClasse } from "../registro.ts";
 import type { DiagnosticoLogin } from "../registro.ts";
 import { cargaPredominante, analisarPlanejamento } from "./parserPlanejamento.ts";
 import { poroesEmJson, producaoEmJson } from "./consolidacao.ts";
-import { BLOQUEIO_LOGIN_MS } from "./estado.ts";
+import { BLOQUEIO_LOGIN_MS, INTERVALO_LOGIN_MS } from "./estado.ts";
 import type { DestinoDaColeta, InicioDoCiclo } from "./estado.ts";
 import { decodificarLatin1 } from "./html.ts";
 import { credenciaisCodificaveis, diagnosticoVazio, entrar } from "./login.ts";
@@ -20,7 +20,10 @@ import {
 } from "./sce.ts";
 import { paginaSemSessao } from "./sessao.ts";
 import { FalhaSce } from "./tipos.ts";
-import type { Etapa, StatusFonte } from "./tipos.ts";
+import type { Etapa, MotivoFalha, ResultadoExecucao, StatusFonte } from "./tipos.ts";
+
+export const MAXIMO_VIAGENS_POR_EXECUCAO = 4;
+export const LIMITE_PARA_NOVOS_DETALHES_MS = 40000;
 
 export interface EntradaDeCredenciais {
   usuario: string | undefined;
@@ -52,7 +55,14 @@ function credenciaisDe(entrada: EntradaDeCredenciais): Credenciais | null {
 }
 
 function comoFalha(erro: unknown, etapa: Etapa): FalhaSce {
-  return erro instanceof FalhaSce ? erro : new FalhaSce("erro_interno", etapa);
+  return erro instanceof FalhaSce ? erro : new FalhaSce("erro_interno", etapa, 0, { classe: nomeDaClasse(erro) });
+}
+
+function exigir<T>(valor: T | null): T {
+  if (valor === null) {
+    throw new FalhaSce("erro_interno", "armazenamento", 0, { classe: "TravaPerdida" });
+  }
+  return valor;
 }
 
 async function resumo(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
@@ -67,10 +77,38 @@ async function resumo(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
 const MARCADOR_MENU_ABERTO = "menuEmAnd";
 const MARCADOR_MENU_ENCERRADO = "menuEncerrado";
 const VERSAO_ANALISE = "v2";
+const MOTIVOS_SEM_LINHA_DE_FALHA: readonly MotivoFalha[] = ["sem_credencial", "login_em_espera"];
 
-interface Resultado {
+interface Rastro {
+  requisicoes: number;
+  login: boolean;
+  painelMudou: boolean;
+  leuEncerradas: boolean;
+  cartoes: number | null;
+  viagensDetalhe: string[];
+  mudancas: number;
+}
+
+interface Desfecho {
+  fonte: StatusFonte;
+  resultado: ResultadoExecucao;
+  motivo: MotivoFalha | null;
+  etapa: Etapa | null;
+  status: number;
   painelOk: boolean;
-  layoutNoDetalhe: boolean;
+}
+
+interface ResultadoDoCiclo {
+  falhaNoDetalhe: FalhaSce | null;
+}
+
+interface Contexto {
+  destino: DestinoDaColeta;
+  deps: DependenciasDeRede;
+  dono: string;
+  registro: Registro;
+  rastro: Rastro;
+  comeco: number;
 }
 
 interface Sessao {
@@ -78,68 +116,93 @@ interface Sessao {
   logins: () => number;
   entrar: (pagina?: Pagina) => Promise<void>;
   registrarDiagnostico: (menu: boolean | null) => void;
-  verificar: (pagina: Pagina, marcadorMenu: string | null, etapa: Etapa, htmlDecodificado?: string) => Promise<string>;
+  verificar: (pagina: Pagina, marcadorMenu: string | null, etapa: Etapa, htmlDecodificado?: string) => string;
+  tratar: (falha: FalhaSce) => Promise<void>;
 }
 
-async function ciclo(
-  destino: DestinoDaColeta,
-  credenciais: Credenciais,
-  inicio: InicioDoCiclo,
-  deps: DependenciasDeRede,
-): Promise<Resultado> {
-  const cliente = new ClienteSce(deps, inicio.cookie);
+function registrarFalha(registro: Registro, falha: FalhaSce): void {
+  if (MOTIVOS_SEM_LINHA_DE_FALHA.includes(falha.motivo)) {
+    return;
+  }
+  registro.falha({
+    motivo: falha.motivo,
+    etapa: falha.etapa,
+    status: falha.status,
+    classe: falha.classe,
+    campo: falha.campo,
+  });
+}
+
+function bloqueiaLogin(falha: FalhaSce): boolean {
+  return (
+    falha.etapa === "login_envio" ||
+    falha.motivo === "sem_sessao" ||
+    falha.motivo === "login_recusado" ||
+    (falha.motivo === "layout_mudou" && falha.etapa === "painel")
+  );
+}
+
+async function ciclo(contexto: Contexto, credenciais: Credenciais, inicio: InicioDoCiclo): Promise<ResultadoDoCiclo> {
+  const { destino, deps, dono, registro, rastro, comeco } = contexto;
+  const cliente = new ClienteSce(deps, inicio.cookie, comeco);
   let logins = 0;
   let diagnostico: DiagnosticoLogin | null = null;
   const registrarDiagnostico = (menu: boolean | null): void => {
     if (diagnostico !== null) {
-      registrarLogin(diagnostico, menu);
+      registro.login(diagnostico, menu);
       diagnostico = null;
     }
   };
-  const bloquear = async (): Promise<void> => {
-    await destino.bloquearLogin(deps.relogio() + BLOQUEIO_LOGIN_MS);
+  const tratar = async (falha: FalhaSce): Promise<void> => {
+    if (logins > 0 && bloqueiaLogin(falha)) {
+      await destino.bloquearLogin(dono, deps.relogio() + BLOQUEIO_LOGIN_MS);
+    }
   };
   const entrarNoSce = async (pagina?: Pagina): Promise<void> => {
     const agora = deps.relogio();
-    if (logins >= 1 || agora < inicio.loginBloqueadoAte) {
+    const liberadoEm = Math.max(inicio.loginBloqueadoAte, inicio.loginEnviadoEm + INTERVALO_LOGIN_MS);
+    if (logins >= 1 || agora < liberadoEm) {
+      registro.aviso("login_em_espera", Math.max(liberadoEm, agora));
       throw new FalhaSce("login_em_espera", "login_formulario");
     }
     logins += 1;
+    rastro.login = true;
     const atual = diagnosticoVazio();
     diagnostico = atual;
     try {
-      await entrar(cliente, credenciais, agora, pagina, atual);
+      await entrar(cliente, credenciais, agora, pagina, atual, async () => {
+        if (!(await destino.registrarEnvioDeLogin(dono, deps.relogio()))) {
+          throw new FalhaSce("erro_interno", "armazenamento", 0, { classe: "TravaPerdida" });
+        }
+      });
     } catch (erro) {
       if (erro instanceof FalhaSce && erro.etapa === "login_formulario" && erro.status > 0 && atual.getStatus === null) {
         atual.getStatus = erro.status;
       }
       registrarDiagnostico(null);
       cliente.limparCookie();
-      if (erro instanceof FalhaSce && (erro.motivo === "login_recusado" || erro.etapa === "login_envio")) {
-        await bloquear();
-      }
       throw erro;
     }
-    await destino.salvarSessao(cliente.cookie);
+    await destino.salvarSessao(dono, cliente.cookie);
   };
-  const verificar = async (pagina: Pagina, marcadorMenu: string | null, etapa: Etapa, htmlDecodificado?: string): Promise<string> => {
+  const verificar = (pagina: Pagina, marcadorMenu: string | null, etapa: Etapa, htmlDecodificado?: string): string => {
     const html = htmlDecodificado ?? decodificarLatin1(pagina.bytes);
     if (!eCaminhoDeLogin(pagina.caminho) && !paginaSemSessao(html, marcadorMenu)) {
       return html;
     }
     cliente.limparCookie();
-    if (logins > 0) {
-      await bloquear();
-    }
     throw new FalhaSce("sem_sessao", etapa);
   };
-  const sessao: Sessao = { cliente, logins: () => logins, entrar: entrarNoSce, registrarDiagnostico, verificar };
+  const sessao: Sessao = { cliente, logins: () => logins, entrar: entrarNoSce, registrarDiagnostico, verificar, tratar };
   try {
-    return await executar(destino, inicio, deps, sessao);
+    return await executar(contexto, inicio, sessao);
+  } catch (erro) {
+    await tratar(comoFalha(erro, "ciclo"));
+    throw erro;
   } finally {
     registrarDiagnostico(null);
     if (cliente.cookieMudou) {
-      await destino.salvarSessao(cliente.cookie);
+      await destino.salvarSessao(dono, cliente.cookie);
     }
   }
 }
@@ -176,84 +239,157 @@ async function lerPainelAberto(sessao: Sessao): Promise<{ pagina: Pagina; html: 
     html = decodificarLatin1(pagina.bytes);
     sessao.registrarDiagnostico(html.includes(MARCADOR_MENU_ABERTO));
   }
-  await sessao.verificar(pagina, MARCADOR_MENU_ABERTO, "painel", html);
+  sessao.verificar(pagina, MARCADOR_MENU_ABERTO, "painel", html);
   return { pagina, html };
 }
 
-async function executar(
-  destino: DestinoDaColeta,
-  inicio: InicioDoCiclo,
-  deps: DependenciasDeRede,
-  sessao: Sessao,
-): Promise<Resultado> {
+async function executar(contexto: Contexto, inicio: InicioDoCiclo, sessao: Sessao): Promise<ResultadoDoCiclo> {
+  const { destino, dono, rastro } = contexto;
   const { pagina, html } = await lerPainelAberto(sessao);
   const hash = `${VERSAO_ANALISE}:${await resumo(pagina.bytes)}`;
   if (hash === inicio.hashPainel && inicio.resultadoPainel === "layout_mudou") {
     throw new FalhaSce("layout_mudou", "painel");
   }
   if (hash !== inicio.hashPainel || inicio.resultadoPainel !== "ok") {
+    rastro.painelMudou = true;
     try {
       const cartoes = analisarPainel(html, MARCADOR_MENU_ABERTO, "painel");
-      await destino.aplicarPainel(cartoes, hash);
+      rastro.cartoes = cartoes.length;
+      rastro.mudancas = exigir(await destino.aplicarPainel(dono, cartoes, hash));
     } catch (erro) {
       if (erro instanceof FalhaSce && erro.motivo === "layout_mudou") {
-        await destino.marcarPainel("layout_mudou", hash);
+        await destino.marcarPainel(dono, "layout_mudou", hash);
       }
       throw erro;
     }
   }
-  const resultado: Resultado = { painelOk: true, layoutNoDetalhe: false };
-  const leuEncerradas = await lerEncerradas(destino, deps, sessao);
-  if (!leuEncerradas && sessao.cliente.restante() >= 2) {
-    resultado.layoutNoDetalhe = await lerDetalhe(destino, deps, sessao);
-  }
-  return resultado;
+  rastro.leuEncerradas = await lerEncerradas(contexto, sessao);
+  return { falhaNoDetalhe: await lerDetalhes(contexto, sessao) };
 }
 
-async function lerEncerradas(destino: DestinoDaColeta, deps: DependenciasDeRede, sessao: Sessao): Promise<boolean> {
+async function lerEncerradas(contexto: Contexto, sessao: Sessao): Promise<boolean> {
+  const { destino, deps, dono, registro } = contexto;
   const saidas = await destino.viagensSaidas();
   if (saidas.length === 0 || sessao.cliente.restante() < 1) {
     return false;
   }
   try {
     const pagina = await sessao.cliente.obter(CAMINHO_PAINEL_ENCERRADO, "painel_encerrado");
-    const html = await sessao.verificar(pagina, MARCADOR_MENU_ENCERRADO, "painel_encerrado");
+    const html = sessao.verificar(pagina, MARCADOR_MENU_ENCERRADO, "painel_encerrado");
     const cartoes = analisarPainel(html, MARCADOR_MENU_ENCERRADO, "painel_encerrado");
-    await destino.aplicarEncerradas(deps.relogio(), cartoes);
+    await destino.aplicarEncerradas(dono, deps.relogio(), cartoes);
   } catch (erro) {
-    registrarFalha(comoFalha(erro, "painel_encerrado"));
+    const falha = comoFalha(erro, "painel_encerrado");
+    await sessao.tratar(falha);
+    registrarFalha(registro, falha);
   }
   return true;
 }
 
-async function lerDetalhe(destino: DestinoDaColeta, deps: DependenciasDeRede, sessao: Sessao): Promise<boolean> {
+async function lerDetalhes(contexto: Contexto, sessao: Sessao): Promise<FalhaSce | null> {
+  const { destino, deps, dono, registro, rastro, comeco } = contexto;
   const { cliente } = sessao;
-  const agora = deps.relogio();
-  const escolhida = await destino.proximoDetalhe(agora, cliente.restante() >= 3);
-  if (escolhida === null) {
-    return false;
+  while (rastro.viagensDetalhe.length < MAXIMO_VIAGENS_POR_EXECUCAO) {
+    if (deps.relogio() - comeco >= LIMITE_PARA_NOVOS_DETALHES_MS) {
+      registro.aviso("tempo_parede");
+      return null;
+    }
+    if (cliente.restante() < 2) {
+      registro.aviso("limite_requisicoes");
+      return null;
+    }
+    const escolhida = await destino.proximoDetalhe(dono, deps.relogio(), cliente.restante() >= 3, rastro.viagensDetalhe);
+    if (escolhida === null) {
+      return null;
+    }
+    rastro.viagensDetalhe.push(escolhida.viagem);
+    cliente.viagemEmLeitura = escolhida.viagem;
+    try {
+      sessao.verificar(await cliente.obter(caminhoDaViagem(escolhida.viagem, "viagem"), "viagem"), null, "viagem");
+      let poroes: ReturnType<typeof analisarPlanejamento> = [];
+      if (escolhida.tipo === "volume") {
+        const planejamento = await cliente.obter(CAMINHO_PLANEJAMENTO, "planejamento");
+        poroes = analisarPlanejamento(sessao.verificar(planejamento, null, "planejamento"));
+      }
+      const ternos = await cliente.obter(CAMINHO_TERNOS, "ternos");
+      const producao = analisarTernos(sessao.verificar(ternos, null, "ternos"), new Date(deps.relogio()));
+      await destino.gravarDetalhe(
+        dono,
+        deps.relogio(),
+        escolhida.viagem,
+        poroesEmJson(poroes),
+        producaoEmJson(producao),
+        cargaPredominante(poroes),
+      );
+    } catch (erro) {
+      const falha = comoFalha(erro, "viagem");
+      await sessao.tratar(falha);
+      registrarFalha(registro, falha);
+      return falha;
+    } finally {
+      cliente.viagemEmLeitura = null;
+    }
+  }
+  return null;
+}
+
+function desfechoDeFalha(falha: FalhaSce): Desfecho {
+  const layout = falha.motivo === "layout_mudou";
+  return {
+    fonte: layout ? "layout_mudou" : "falhou",
+    resultado: layout ? "layout_mudou" : "falhou",
+    motivo: falha.motivo,
+    etapa: falha.etapa,
+    status: falha.status,
+    painelOk: false,
+  };
+}
+
+async function rodar(contexto: Contexto, entrada: EntradaDeCredenciais, inicio: InicioDoCiclo): Promise<Desfecho> {
+  const credenciais = credenciaisDe(entrada);
+  if (credenciais === null) {
+    return {
+      fonte: "sem_credencial",
+      resultado: "sem_credencial",
+      motivo: "sem_credencial",
+      etapa: "credencial",
+      status: 0,
+      painelOk: false,
+    };
+  }
+  if (!credenciaisCodificaveis(credenciais)) {
+    const falha = new FalhaSce("credencial_invalida", "credencial");
+    registrarFalha(contexto.registro, falha);
+    return desfechoDeFalha(falha);
   }
   try {
-    await sessao.verificar(await cliente.obter(caminhoDaViagem(escolhida.viagem, "viagem"), "viagem"), null, "viagem");
-    let poroes: ReturnType<typeof analisarPlanejamento> = [];
-    if (escolhida.tipo === "volume") {
-      const planejamento = await cliente.obter(CAMINHO_PLANEJAMENTO, "planejamento");
-      poroes = analisarPlanejamento(await sessao.verificar(planejamento, null, "planejamento"));
+    const resultado = await ciclo(contexto, credenciais, inicio);
+    const falha = resultado.falhaNoDetalhe;
+    if (falha !== null) {
+      const layout = falha.motivo === "layout_mudou";
+      return {
+        fonte: layout ? "layout_mudou" : "ok",
+        resultado: layout ? "layout_mudou" : "falhou",
+        motivo: falha.motivo,
+        etapa: falha.etapa,
+        status: falha.status,
+        painelOk: true,
+      };
     }
-    const ternos = await cliente.obter(CAMINHO_TERNOS, "ternos");
-    const producao = analisarTernos(await sessao.verificar(ternos, null, "ternos"), new Date(deps.relogio()));
-    await destino.gravarDetalhe(
-      deps.relogio(),
-      escolhida.viagem,
-      poroesEmJson(poroes),
-      producaoEmJson(producao),
-      cargaPredominante(poroes),
-    );
-    return false;
+    const rastro = contexto.rastro;
+    const semTrabalho = !rastro.painelMudou && !rastro.leuEncerradas && rastro.viagensDetalhe.length === 0;
+    return {
+      fonte: "ok",
+      resultado: semTrabalho ? "sem_mudanca" : "ok",
+      motivo: null,
+      etapa: null,
+      status: 0,
+      painelOk: true,
+    };
   } catch (erro) {
-    const falha = comoFalha(erro, "viagem");
-    registrarFalha(falha);
-    return falha.motivo === "layout_mudou";
+    const falha = comoFalha(erro, "ciclo");
+    registrarFalha(contexto.registro, falha);
+    return desfechoDeFalha(falha);
   }
 }
 
@@ -261,33 +397,114 @@ export async function executarColeta(
   destino: DestinoDaColeta,
   entrada: EntradaDeCredenciais,
   deps: DependenciasDeRede = dependenciasPadrao(),
-): Promise<StatusFonte> {
+): Promise<StatusFonte | "ignorada"> {
+  const execucao = novoIdDeExecucao();
+  const registro = new Registro(execucao);
   const comeco = deps.relogio();
-  const inicio = await destino.iniciarCiclo(comeco);
-  const credenciais = credenciaisDe(entrada);
-  let fonte: StatusFonte = "ok";
-  let painelOk = false;
-  if (credenciais === null) {
-    fonte = "sem_credencial";
-  } else if (!credenciaisCodificaveis(credenciais)) {
-    registrarFalha(new FalhaSce("credencial_invalida", "credencial"));
-    fonte = "falhou";
-  } else {
+  const rastro: Rastro = {
+    requisicoes: 0,
+    login: false,
+    painelMudou: false,
+    leuEncerradas: false,
+    cartoes: null,
+    viagensDetalhe: [],
+    mudancas: 0,
+  };
+  const observadas: DependenciasDeRede = {
+    ...deps,
+    observador: {
+      requisicao: (info) => {
+        rastro.requisicoes += 1;
+        registro.requisicao(info);
+      },
+    },
+  };
+  const contexto: Contexto = { destino, deps: observadas, dono: execucao, registro, rastro, comeco };
+  let desfecho: Desfecho = {
+    fonte: "falhou",
+    resultado: "falhou",
+    motivo: "erro_interno",
+    etapa: "ciclo",
+    status: 0,
+    painelOk: false,
+  };
+  let ignorada = false;
+  let travaTomada = false;
+  let falhasSeguidas: number | null = null;
+  try {
+    const inicio = await destino.iniciarCiclo(comeco, execucao);
+    if (inicio.ignorada) {
+      ignorada = true;
+      registro.aviso("trava_ativa");
+      desfecho = { fonte: "ok", resultado: "ignorada", motivo: null, etapa: null, status: 0, painelOk: false };
+    } else {
+      travaTomada = true;
+      rastro.cartoes = inicio.cartoes;
+      desfecho = await rodar(contexto, entrada, inicio);
+      const fechamento = await destino.fecharCiclo(
+        execucao,
+        deps.relogio(),
+        desfecho.fonte,
+        desfecho.painelOk,
+        desfecho.motivo,
+        rastro.cartoes,
+      );
+      falhasSeguidas = desfecho.painelOk && fechamento === "fechado" ? 0 : inicio.falhasSeguidas + 1;
+      if (fechamento === "corpo_grande") {
+        const falha = new FalhaSce("layout_mudou", "armazenamento");
+        registrarFalha(registro, falha);
+        desfecho = desfechoDeFalha(falha);
+      } else if (fechamento === "sem_trava") {
+        const falha = new FalhaSce("erro_interno", "armazenamento", 0, { classe: "TravaPerdida" });
+        registrarFalha(registro, falha);
+        desfecho = desfechoDeFalha(falha);
+      }
+    }
+  } catch (erro) {
+    const falha = comoFalha(erro, "ciclo");
+    registrarFalha(registro, falha);
+    desfecho = desfechoDeFalha(falha);
+  }
+  const ms = Math.max(0, deps.relogio() - comeco);
+  try {
+    await destino.registrarExecucao({
+      execucao,
+      inicio: comeco,
+      ms,
+      resultado: desfecho.resultado,
+      motivo: desfecho.motivo,
+      etapa: desfecho.etapa,
+      statusHttp: desfecho.status > 0 ? desfecho.status : null,
+      requisicoes: rastro.requisicoes,
+      login: rastro.login,
+      painelMudou: rastro.painelMudou,
+      cartoes: rastro.cartoes,
+      viagensDetalhe: rastro.viagensDetalhe,
+      mudancas: rastro.mudancas,
+    });
+  } catch (erro) {
+    registrarFalha(registro, comoFalha(erro, "armazenamento"));
+  }
+  if (travaTomada) {
     try {
-      const resultado = await ciclo(destino, credenciais, inicio, deps);
-      painelOk = resultado.painelOk;
-      fonte = resultado.layoutNoDetalhe ? "layout_mudou" : "ok";
+      await destino.liberarTrava(execucao);
     } catch (erro) {
-      const falha = comoFalha(erro, "ciclo");
-      registrarFalha(falha);
-      fonte = falha.motivo === "layout_mudou" ? "layout_mudou" : "falhou";
+      registrarFalha(registro, comoFalha(erro, "armazenamento"));
     }
   }
-  const fechado = await destino.fecharCiclo(deps.relogio(), fonte, painelOk);
-  if (!fechado) {
-    fonte = "layout_mudou";
-    registrarFalha(new FalhaSce("layout_mudou", "armazenamento"));
-  }
-  registrarCiclo(fonte, deps.relogio() - comeco);
-  return fonte;
+  registro.ciclo({
+    resultado: desfecho.resultado,
+    motivo: desfecho.motivo,
+    etapa: desfecho.etapa,
+    statusHttp: desfecho.status > 0 ? desfecho.status : null,
+    ms,
+    requisicoes: rastro.requisicoes,
+    login: rastro.login,
+    painelMudou: rastro.painelMudou,
+    cartoes: rastro.cartoes,
+    viagensDetalhe: rastro.viagensDetalhe,
+    mudancas: rastro.mudancas,
+    falhasSeguidas: ignorada ? null : falhasSeguidas,
+  });
+  return ignorada ? "ignorada" : desfecho.fonte;
 }

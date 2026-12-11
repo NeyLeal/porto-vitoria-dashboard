@@ -2,7 +2,7 @@ import { decodificarLatin1 } from "./html.ts";
 import { eCaminhoDeLogin } from "./rede.ts";
 import type { ClienteSce, Pagina, RespostaDeEnvio } from "./rede.ts";
 import type { DiagnosticoLogin } from "../registro.ts";
-import { CAMINHO_LOGIN, tokenValido } from "./sce.ts";
+import { CAMINHO_LOGIN, csrfValido, inicioScriptValido } from "./sce.ts";
 import { FalhaSce } from "./tipos.ts";
 
 const ASCII_IMPRIMIVEL = /^[\x20-\x7e]{0,256}$/;
@@ -82,8 +82,11 @@ export function analisarFormulario(html: string): FormularioLogin {
   }
   const csrf = campos.get("csrf_token") ?? "";
   const inicioScript = campos.get("script_case_init") ?? "";
-  if (!tokenValido(csrf) || !tokenValido(inicioScript)) {
-    throw new FalhaSce("layout_mudou", "login_formulario");
+  if (!csrfValido(csrf)) {
+    throw new FalhaSce("layout_mudou", "login_formulario", 0, { campo: "csrf_token" });
+  }
+  if (!inicioScriptValido(inicioScript)) {
+    throw new FalhaSce("layout_mudou", "login_formulario", 0, { campo: "script_case_init" });
   }
   const opcionais = { nmgp_url_saida: "", nmgp_ancora: "", nmgp_num_form: "", nmgp_parms: "" };
   for (const chave of CAMPOS_OPCIONAIS) {
@@ -159,6 +162,7 @@ export async function entrar(
   momento: number,
   paginaDoFormulario?: Pagina,
   diagnostico: DiagnosticoLogin = diagnosticoVazio(),
+  antesDoEnvio?: () => Promise<void>,
 ): Promise<void> {
   const pagina = paginaDoFormulario ?? (await cliente.obter(CAMINHO_LOGIN, "login_formulario"));
   diagnostico.getStatus = 200;
@@ -167,6 +171,7 @@ export async function entrar(
   }
   const formulario = analisarFormulario(decodificarLatin1(pagina.bytes));
   let resposta: RespostaDeEnvio;
+  await antesDoEnvio?.();
   try {
     resposta = await cliente.enviar(CAMINHO_LOGIN, corpoDoLogin(credenciais, formulario, momento), "login_envio");
   } catch (erro) {

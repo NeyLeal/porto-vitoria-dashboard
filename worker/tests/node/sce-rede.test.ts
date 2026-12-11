@@ -10,11 +10,11 @@ import {
 } from "../../src/coleta/login.ts";
 import { ClienteSce, MAXIMO_REQUISICOES, sessaoDosCabecalhos } from "../../src/coleta/rede.ts";
 import type { DependenciasDeRede } from "../../src/coleta/rede.ts";
-import { caminhoDaViagem, origemConfere, tokenValido, viagemValida } from "../../src/coleta/sce.ts";
+import { caminhoDaViagem, origemConfere, csrfValido, inicioScriptValido, viagemValida } from "../../src/coleta/sce.ts";
 import { FalhaSce } from "../../src/coleta/tipos.ts";
 
 const FORMULARIO =
-  '<form><input type="hidden" name="csrf_token" value="tok_ABC-123"><input type="hidden" name="script_case_init" value="4321"><input type="hidden" name="nmgp_url_saida" value=""><input type="hidden" name="nmgp_num_form" value="7"></form>';
+  '<form><input type="hidden" name="csrf_token" value="tok_ABC-1234567890"><input type="hidden" name="script_case_init" value="4321"><input type="hidden" name="nmgp_url_saida" value=""><input type="hidden" name="nmgp_num_form" value="7"></form>';
 
 interface Chamada {
   url: string;
@@ -81,24 +81,61 @@ describe("codificacao do corpo de login", () => {
     const formulario = analisarFormulario(FORMULARIO);
     const corpo = corpoDoLogin({ usuario: "u&rsargs[]=x", senha: "a&b=c+d%e f" }, formulario, 1234);
     expect(corpo).toBe(
-      "rs=ajax_Login_submit_form&rst=&rsrnd=1234&rsargs[]=u%26rsargs%5B%5D%3Dx&rsargs[]=a%26b%3Dc%2Bd%25e%20f&rsargs[]=&rsargs[]=1&rsargs[]=&rsargs[]=alterar&rsargs[]=&rsargs[]=7&rsargs[]=&rsargs[]=4321&rsargs[]=tok_ABC-123",
+      "rs=ajax_Login_submit_form&rst=&rsrnd=1234&rsargs[]=u%26rsargs%5B%5D%3Dx&rsargs[]=a%26b%3Dc%2Bd%25e%20f&rsargs[]=&rsargs[]=1&rsargs[]=&rsargs[]=alterar&rsargs[]=&rsargs[]=7&rsargs[]=&rsargs[]=4321&rsargs[]=tok_ABC-1234567890",
     );
     expect(corpo.split("&rsargs[]=")).toHaveLength(12);
+  });
+
+  it("codifica o csrf no corpo sem deixar separadores ou quebras de linha escaparem", () => {
+    const html = `<input name="csrf_token" value="abcdefghijkl&usuario=x&%0d%0a"><input name="script_case_init" value="4321">`;
+    const corpo = corpoDoLogin({ usuario: "u", senha: "s" }, analisarFormulario(html), 1);
+    expect(corpo.endsWith("&rsargs[]=abcdefghijkl%26usuario%3Dx%26%250d%250a")).toBe(true);
+    expect(corpo.split("&rsargs[]=")).toHaveLength(12);
+    expect(corpo).not.toMatch(/[\r\n ]/);
   });
 });
 
 describe("formulario de login", () => {
   it("le csrf_token e script_case_init", () => {
-    expect(analisarFormulario(FORMULARIO)).toMatchObject({ csrf: "tok_ABC-123", inicioScript: "4321" });
+    expect(analisarFormulario(FORMULARIO)).toMatchObject({ csrf: "tok_ABC-1234567890", inicioScript: "4321" });
   });
 
-  it("recusa token com aspas, espaco ou mais de 128 caracteres", () => {
-    for (const ruim of ['a"b', "a b", "x".repeat(129), "", "a&b", "a<b"]) {
+  it("recusa csrf com aspas, espaco, separadores de corpo, controle ou fora de 16 a 256 caracteres", () => {
+    const base = "abcdefghijklmnop";
+    const ruins = [
+      `${base}"x`,
+      `${base} x`,
+      `${base}\u0001`,
+      `${base}\u007f`,
+      `${base}é`,
+      "x".repeat(15),
+      "x".repeat(257),
+      "",
+    ];
+    for (const ruim of ruins) {
       const html = `<input name="csrf_token" value='${ruim}'><input name="script_case_init" value="1">`;
       expect(() => analisarFormulario(html)).toThrow(FalhaSce);
     }
     expect(() => analisarFormulario(FORMULARIO.replace("script_case_init", "outro"))).toThrow(FalhaSce);
-    expect(tokenValido("x".repeat(128))).toBe(true);
+    expect(csrfValido("x".repeat(16))).toBe(true);
+    expect(csrfValido("x".repeat(256))).toBe(true);
+    expect(csrfValido("a_b-c.d/e+f=g~hijk")).toBe(true);
+  });
+
+  it("indica o campo que mudou quando o formulario falha", () => {
+    const semCsrf = '<input name="csrf_token" value="curto"><input name="script_case_init" value="1">';
+    expect(() => analisarFormulario(semCsrf)).toThrow(
+      expect.objectContaining({ motivo: "layout_mudou", etapa: "login_formulario", campo: "csrf_token" }) as Error,
+    );
+    const semInicio = `<input name="csrf_token" value="${"a".repeat(20)}"><input name="script_case_init" value="12a">`;
+    expect(() => analisarFormulario(semInicio)).toThrow(expect.objectContaining({ campo: "script_case_init" }) as Error);
+  });
+
+  it("aceita script_case_init so com 1 a 10 digitos", () => {
+    for (const ruim of ["", "12a", "12345678901", "1 2", "-1"]) {
+      expect(inicioScriptValido(ruim)).toBe(false);
+    }
+    expect(inicioScriptValido("1234567890")).toBe(true);
   });
 
   it("descarta campos ocultos opcionais com caracteres fora da lista", () => {
@@ -207,15 +244,15 @@ describe("cliente do SCE", () => {
     expect(chamadas.every((chamada) => chamada.url.startsWith("https://sce-es.containersol.com.br/"))).toBe(true);
   });
 
-  it("espera um segundo entre requisicoes e para na quinta", async () => {
+  it("espera meio segundo entre requisicoes e para na dezessete", async () => {
     const { deps, chamadas, esperas } = ambiente(() => ok("x"));
     const cliente = new ClienteSce(deps, null);
     for (let indice = 0; indice < MAXIMO_REQUISICOES; indice += 1) {
       await cliente.obter("/x", "painel");
     }
-    expect(esperas).toEqual([1000, 1000, 1000]);
+    expect(esperas).toEqual(Array.from({ length: MAXIMO_REQUISICOES - 1 }, () => 500));
     await expect(cliente.obter("/x", "painel")).rejects.toMatchObject({ motivo: "limite_requisicoes" });
-    expect(chamadas).toHaveLength(4);
+    expect(chamadas).toHaveLength(MAXIMO_REQUISICOES);
     expect(cliente.restante()).toBe(0);
   });
 

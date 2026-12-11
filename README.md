@@ -118,14 +118,44 @@ Todos os arquivos têm `"versao": 1`, datas ISO com `-03:00` e `null` para valor
 
 ## Worker (login e API)
 
-O painel passa a ser servido por um Cloudflare Worker chamado `porto`, com acesso só por usuário e senha. O código fica em `worker/` (TypeScript, Node 22 ou mais novo) e segue o contrato `api-v3` (rotas `POST /api/login`, `POST /api/logout`, `GET /api/sessao`, `GET /api/acessos` e `GET /api/agora`). `GET /api/agora` entrega o `agora.json` v3 montado pela coleta do próprio Worker e responde `503 sem_dados` até a primeira coleta gravar dados.
+O painel passa a ser servido por um Cloudflare Worker chamado `porto`, com acesso só por usuário e senha. O código fica em `worker/` (TypeScript, Node 22 ou mais novo) e segue o contrato `api-v3` (rotas `POST /api/login`, `POST /api/logout`, `GET /api/sessao`, `GET /api/acessos`, `GET /api/saude` e `GET /api/agora`). `GET /api/agora` entrega o `agora.json` v3 montado pela coleta do próprio Worker e responde `503 sem_dados` até a primeira coleta gravar dados.
 
 - **Login:** usuário e senha, sessão de 12 horas em cookie `sessao` (HttpOnly, Secure, SameSite=Strict), bloqueio de 15 minutos após 5 falhas seguidas por nome de usuário.
 - **Senhas:** PBKDF2-SHA256 com sal aleatório de 16 bytes e 10.000 iterações (o plano gratuito limita a CPU a 10 ms por execução; as contas aceitam de 10.000 a 100.000 iterações). Não existe tela de cadastro nem "esqueci a senha".
 - **Log de acesso:** cada tentativa grava data e hora, usuário digitado, resultado, IP (`CF-Connecting-IP`) e navegador, por 90 dias. Só administradores leem, em `GET /api/acessos?dias=7` (1 a 90).
 - **Armazenamento:** um Durable Object com SQLite (tentativas, sessões encerradas, log e dados da coleta), sem rota pública.
-- **Coleta:** um gatilho agendado (`*/2 * * * *`, em `wrangler.jsonc`) entra no SCE (`https://sce-es.containersol.com.br`) com usuário e senha próprios e lê o painel de viagens em aberto. No máximo 4 requisições por execução, com pelo menos 1 segundo entre elas. Se o painel for igual ao da leitura anterior (hash SHA-256), não é interpretado de novo; a cada execução também lê o detalhe de uma viagem (planejamento por porão e produção por terno), em fila, e as viagens que saem do painel passam pelo painel de encerradas e ficam 48 horas. Redirecionamentos para fora do SCE são recusados, com limite de 2 MB e 20 s por página. O SCE real usa aspas simples nos atributos do HTML; os leitores aceitam aspas simples e duplas. Sem sessão, o SCE responde 200 com "Usuário não autorizado" (formulário `Fseg` ou `F1`) em vez de redirecionar: o Worker limpa o cookie, entra uma vez e repete a leitura; se ainda assim não houver sessão, a fonte aparece como `falhou` com motivo `sem_sessao`. No máximo 1 login por execução; depois de uma recusa de login, de uma falha no envio do login ou de `sem_sessao` após login, não há novo login por 30 minutos. Cada login grava uma linha de diagnóstico só com campos fixos (status, tamanho, presença de cookie e de `redirInfo`), nunca valores.
+- **Coleta:** um gatilho agendado (`* * * * *`, a cada minuto, em `wrangler.jsonc`) entra no SCE (`https://sce-es.containersol.com.br`) com usuário e senha próprios e lê o painel de viagens em aberto. No máximo 16 requisições por execução, com pelo menos 0,5 segundo entre elas, no máximo 45 segundos por execução e nenhum detalhe novo depois de 40 segundos. Uma trava no armazenamento impede duas coletas ao mesmo tempo: a segunda é registrada como `ignorada` e não faz requisição. Se o painel for igual ao da leitura anterior (hash SHA-256), não é interpretado de novo. A cada execução lê até 4 detalhes de viagem (planejamento por porão e produção por terno), por prioridade: viagem nova, viagem com Realizado ou Últ. Req. diferente, e depois a lida há mais tempo; cada viagem só é relida depois de 10 minutos. As viagens que saem do painel passam pelo painel de encerradas e ficam 48 horas. Redirecionamentos para fora do SCE são recusados, com limite de 2 MB por página. O SCE real usa aspas simples nos atributos do HTML; os leitores aceitam aspas simples e duplas. Sem sessão, o SCE responde 200 com "Usuário não autorizado" (formulário `Fseg` ou `F1`) em vez de redirecionar: o Worker limpa o cookie, entra uma vez e repete a leitura; se ainda assim não houver sessão, a fonte aparece como `falhou` com motivo `sem_sessao`. O Worker envia a senha no máximo 1 vez a cada 10 minutos e, depois de uma recusa de login, de uma falha no envio do login ou de `sem_sessao`, `login_recusado` ou `layout_mudou` logo após um login, espera 30 minutos antes de tentar de novo (`login_em_espera`, sem nenhuma requisição a `/Login/`). Cada login grava uma linha de diagnóstico só com campos fixos (status, tamanho, presença de cookie e de `redirInfo`), nunca valores.
 - **Dados parciais:** falha ou layout novo mantém o último dado bom; `fonte` em `/api/agora` mostra `ok`, `falhou`, `layout_mudou` ou `sem_credencial`, e `verificado_em` avança mesmo na falha enquanto `lido_em` só avança com leitura bem-sucedida. A resposta segue o contrato `api-v3`.
+- **Saúde da coleta:** `GET /api/saude`, só para administradores (401 sem sessão, 403 para usuário comum, `Cache-Control: no-store`), mostra a última execução, a última leitura boa, as falhas seguidas, o bloqueio de login, a contagem das últimas 24 horas por resultado e por motivo e as 200 execuções mais recentes. O histórico fica 7 dias em `coleta_execucoes`. `/api/agora` ganhou `motivo` (null quando a fonte é `ok`), `falhas_seguidas` e `intervalo_coleta_s`.
+
+### Logs e motivos da coleta
+
+Cada execução escreve uma linha `ciclo` (resultado, motivo, etapa, tempo, requisições, login, mudanças) e, no máximo, 22 linhas de detalhe (`requisicao`, `login`, `falha`, `aviso`), todas em JSON com campos fixos e com o mesmo `execucao`. Nunca saem usuário, senha, cookie, token, corpo de página, IP, nome de pessoa nem mensagem de erro; de uma exceção só o nome da classe. O log de invocação do Cloudflare fica desligado, e os logs ficam em Workers & Pages, `porto`, Observability (amostragem de 100%).
+
+```powershell
+cd worker
+npx wrangler login
+npm run logs
+```
+
+`npm run logs` abre o `wrangler tail --format json` com o login local do wrangler e imprime uma linha por execução agendada (`HH:MM:SS resultado motivo=... etapa=... ms=... req=... cpu=...ms`), com os avisos e as falhas logo abaixo. Eventos `fetch` são descartados na hora, porque trazem IP e navegador dos usuários. Não cole nem grave a saída bruta do `wrangler tail` em arquivo do repositório, em tarefa ou em conversa; use só a saída do `npm run logs`.
+
+| Motivo | O que significa | O que fazer |
+| --- | --- | --- |
+| `sem_credencial` | Faltam os secrets `USUARIO_PORTO` ou `SENHA_PORTO` | Publicar os secrets no Worker |
+| `credencial_invalida` | Usuário ou senha com caracteres que o SCE não aceita | Conferir os secrets |
+| `login_recusado` | O SCE recusou o login | Conferir a senha no SCE; há espera de 30 minutos |
+| `login_em_espera` | Aguardando o intervalo entre logins; nenhuma requisição foi feita | Nada, é proposital |
+| `sem_sessao` | Mesmo depois do login o SCE não deu sessão | Conferir o usuário no SCE; há espera de 30 minutos |
+| `http_status` | O SCE respondeu com erro HTTP | Ver `status_http`; costuma ser instabilidade do SCE |
+| `redirecionamento_recusado` | O SCE tentou mandar para outro endereço | Investigar antes de continuar |
+| `tempo_esgotado` | O SCE demorou além do limite | Esperar; se persistir, o SCE está lento ou fora |
+| `grande_demais` | Página acima de 2 MB | Avisar o desenvolvedor |
+| `vazio` | Resposta sem conteúdo | Esperar a próxima execução |
+| `rede` | Falha de conexão com o SCE | Esperar a próxima execução |
+| `layout_mudou` | A página do SCE mudou de formato (em `login_formulario` o campo que mudou aparece em `campo`) | Avisar o desenvolvedor; o último dado bom é mantido |
+| `limite_requisicoes` | Chegou ao máximo de 16 requisições | Avisar o desenvolvedor se repetir |
+| `erro_interno` | Erro inesperado do Worker, com o nome da classe em `erro` | Avisar o desenvolvedor |
 
 ### Segredos do Worker
 
@@ -187,7 +217,7 @@ npx wrangler login
 npm run medir-cpu-prod
 ```
 
-Abre o `wrangler tail --format json` com o login local do wrangler (sem token em arquivo ou variável do repositório) e mostra só `cpuTime`, `wallTime` e `outcome` dos eventos `scheduled`, que acontecem a cada 2 minutos. Por padrão espera 12 execuções (24 minutos), ou o número passado depois do comando (`npm run medir-cpu-prod -- 6`). Eventos `fetch` são descartados na hora, porque trazem IP e navegador dos usuários. Não grave a saída bruta do `tail` em arquivo do repositório. O motivo de cada falha aparece no mesmo `tail`, em linhas com `fonte`, `motivo`, `status` e `etapa`.
+Abre o `wrangler tail --format json` com o login local do wrangler (sem token em arquivo ou variável do repositório) e mostra só `cpuTime`, `wallTime` e `outcome` dos eventos `scheduled`, que acontecem a cada minuto. Por padrão espera 12 execuções (12 minutos), ou o número passado depois do comando (`npm run medir-cpu-prod -- 6`). Eventos `fetch` são descartados na hora, porque trazem IP e navegador dos usuários. Não grave a saída bruta do `tail` em arquivo do repositório. O motivo de cada falha aparece em `npm run logs` e em `GET /api/saude`.
 
 ### Deploy
 
