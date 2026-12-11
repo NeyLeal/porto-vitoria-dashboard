@@ -543,15 +543,15 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-11T10:04:18-03:00",
+  "coletado_em": "2026-12-11T10:19:22-03:00",
   "fonte_atualizada_em": "2026-12-11T10:04:20-03:00",
   "fontes": {
-    "atracados": "ok",
-    "barra": "ok",
-    "bercos_agenda": "ok",
-    "bercos_agora": "ok",
-    "esperados": "ok",
-    "lineup": "ok"
+    "atracados": "falhou",
+    "barra": "falhou",
+    "bercos_agenda": "falhou",
+    "bercos_agora": "falhou",
+    "esperados": "falhou",
+    "lineup": "falhou"
   },
   "navios": [
     {
