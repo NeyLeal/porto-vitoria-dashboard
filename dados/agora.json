@@ -73,8 +73,8 @@
     {
       "berco": "201",
       "descricao": "SW SUNBRIGHT",
-      "fim": "2026-12-21T21:00:00-03:00",
-      "inicio": "2026-12-16T21:00:00-03:00",
+      "fim": "2026-12-22T09:00:00-03:00",
+      "inicio": "2026-12-17T09:00:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -89,6 +89,13 @@
       "descricao": "SAKAR",
       "fim": "2026-12-27T22:59:00-03:00",
       "inicio": "2026-12-22T22:57:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "201",
+      "descricao": "SORAL",
+      "fim": "2027-01-04T20:00:00-03:00",
+      "inicio": "2026-12-31T00:01:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -115,8 +122,8 @@
     {
       "berco": "202",
       "descricao": "ALLIANCE DIVA",
-      "fim": "2026-12-27T12:34:00-03:00",
-      "inicio": "2026-12-18T23:00:00-03:00",
+      "fim": "2026-12-27T15:34:00-03:00",
+      "inicio": "2026-12-19T02:00:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -137,6 +144,13 @@
       "berco": "203",
       "descricao": "GREEN MUNGUBA",
       "fim": "2026-12-28T00:00:00-03:00",
+      "inicio": "2026-12-16T00:01:00-03:00",
+      "tipo": "atracacao"
+    },
+    {
+      "berco": "203",
+      "descricao": "GREEN SHANGHAI",
+      "fim": "2026-12-24T00:00:00-03:00",
       "inicio": "2026-12-16T00:01:00-03:00",
       "tipo": "atracacao"
     },
@@ -164,7 +178,7 @@
     {
       "berco": "207",
       "descricao": "MORNING CAROL",
-      "fim": "2026-12-11T08:48:26-03:00",
+      "fim": "2026-12-11T09:03:30-03:00",
       "inicio": "2026-12-10T11:20:00-03:00",
       "tipo": "atracacao"
     },
@@ -192,8 +206,8 @@
     {
       "berco": "207",
       "descricao": "ELLA",
-      "fim": "2026-12-21T02:00:00-03:00",
-      "inicio": "2026-12-20T07:00:00-03:00",
+      "fim": "2026-12-19T08:00:00-03:00",
+      "inicio": "2026-12-19T07:00:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -220,21 +234,21 @@
     {
       "berco": "905",
       "descricao": "VORIAS",
-      "fim": "2026-12-14T01:18:00-03:00",
-      "inicio": "2026-12-11T11:19:00-03:00",
+      "fim": "2026-12-14T01:44:00-03:00",
+      "inicio": "2026-12-11T11:45:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "905",
       "descricao": "MAERSK KATALIN",
-      "fim": "2026-12-15T05:00:00-03:00",
-      "inicio": "2026-12-13T17:00:00-03:00",
+      "fim": "2026-12-16T22:00:00-03:00",
+      "inicio": "2026-12-14T02:44:00-03:00",
       "tipo": "atracacao"
     },
     {
       "berco": "909",
       "descricao": "WILDEBEEST",
-      "fim": "2026-12-13T00:00:00-03:00",
+      "fim": "2026-12-11T00:53:00-03:00",
       "inicio": "2026-12-10T07:07:00-03:00",
       "tipo": "atracacao"
     }
@@ -513,24 +527,24 @@
       "y": -20.324168
     },
     {
-      "atracacao": "2176-0/2026",
+      "atracacao": null,
       "carga_sentido": null,
       "codigo": "909",
       "fim": null,
-      "inicio": "2026-12-10T07:07:00-03:00",
+      "inicio": null,
       "motivo": null,
-      "navio": "WILDEBEEST",
+      "navio": null,
       "nome": "909 - Terminal de Bento Ferreira",
       "observacao": null,
       "porto": "1326",
-      "status": "atracado",
+      "status": "disponivel",
       "terminal": "Outros",
       "x": -40.305365,
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-11T08:48:23-03:00",
-  "fonte_atualizada_em": "2026-12-11T08:48:24-03:00",
+  "coletado_em": "2026-12-11T09:03:26-03:00",
+  "fonte_atualizada_em": "2026-12-11T09:03:28-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -711,44 +725,6 @@
       "terminal": "Vitória"
     },
     {
-      "agencia": "PROAMAR SERVICOS MARITIMOS LTDA",
-      "atracacao": "2176-0/2026",
-      "atracou_em": "2026-12-10T07:31:00-03:00",
-      "bandeira": "Brasil",
-      "berco": "909",
-      "cais": "Terminal de Bento Ferreira (Zemax)",
-      "calado_chegada": "5/5",
-      "calado_saida": "5/5",
-      "cargas": [
-        {
-          "embalagem": null,
-          "mercadoria": null,
-          "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
-        },
-        {
-          "embalagem": null,
-          "mercadoria": null,
-          "operacao": "desembarque",
-          "quantidade": null,
-          "unidade": null
-        }
-      ],
-      "chegada_barra": "2026-12-10T06:00:00-03:00",
-      "comprimento_m": 93,
-      "duv": "2176-0/2026",
-      "eta": null,
-      "movimentacao": null,
-      "navio": "WILDEBEEST",
-      "operador": null,
-      "programacao": null,
-      "progresso_pct": null,
-      "saida_prevista": "2026-12-13T00:00:00-03:00",
-      "situacao": "atracado",
-      "terminal": "Outros"
-    },
-    {
       "agencia": "WILHELMSEN PORT SERVICES BRASIL LTDA",
       "atracacao": "2177-0/2026",
       "atracou_em": "2026-12-10T11:30:00-03:00",
@@ -922,7 +898,7 @@
       "operador": "OTAMERICA TERMINAIS LTDA",
       "programacao": "2026057448",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-14T01:18:00-03:00",
+      "saida_prevista": "2026-12-14T01:44:00-03:00",
       "situacao": "na_barra",
       "terminal": "Paul"
     },
@@ -1101,7 +1077,7 @@
       "operador": "OTAMERICA TERMINAIS LTDA",
       "programacao": "2026057460",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-15T05:00:00-03:00",
+      "saida_prevista": "2026-12-16T22:00:00-03:00",
       "situacao": "esperado",
       "terminal": "Paul"
     },
@@ -1488,6 +1464,60 @@
       "terminal": "TVV"
     },
     {
+      "agencia": "TRANSHIPPING AGENCIAMENTO MARITIMO LTDA",
+      "atracacao": null,
+      "atracou_em": null,
+      "bandeira": "China",
+      "berco": "203",
+      "cais": "Terminal TVV",
+      "calado_chegada": "6/9",
+      "calado_saida": "5/8",
+      "cargas": [
+        {
+          "embalagem": "DIVERSOS",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        },
+        {
+          "embalagem": "Conteiner 20",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegada_barra": null,
+      "comprimento_m": 225,
+      "duv": "592172026",
+      "eta": "2026-12-16T00:00:00-03:00",
+      "movimentacao": {
+        "cargas": [
+          {
+            "mercadoria": "Conteiner Vazio",
+            "movimentado": 0,
+            "operador": "TVV",
+            "progresso_pct": 0,
+            "restante": 3000,
+            "total": 3000
+          }
+        ],
+        "movimentado": 0,
+        "progresso_pct": 0.0,
+        "restante": 3000,
+        "total": 3000,
+        "unidade": null
+      },
+      "navio": "GREEN SHANGHAI",
+      "operador": "LOG CONSULTING LTDA",
+      "programacao": "2026059217",
+      "progresso_pct": 0,
+      "saida_prevista": "2026-12-24T00:00:00-03:00",
+      "situacao": "esperado",
+      "terminal": "TVV"
+    },
+    {
       "agencia": "UNIPORT AGÊNCIA MARÍTIMA LTDA EPP",
       "atracacao": null,
       "atracou_em": null,
@@ -1586,7 +1616,7 @@
       "chegada_barra": null,
       "comprimento_m": 200,
       "duv": "567252026",
-      "eta": "2026-12-16T20:00:00-03:00",
+      "eta": "2026-12-17T08:00:00-03:00",
       "movimentacao": {
         "cargas": [
           {
@@ -1608,7 +1638,7 @@
       "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
       "programacao": "2026056725",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-21T21:00:00-03:00",
+      "saida_prevista": "2026-12-22T09:00:00-03:00",
       "situacao": "esperado",
       "terminal": "Capuaba"
     },
@@ -1633,7 +1663,7 @@
       "chegada_barra": null,
       "comprimento_m": 229,
       "duv": "546392026",
-      "eta": "2026-12-18T22:00:00-03:00",
+      "eta": "2026-12-19T01:00:00-03:00",
       "movimentacao": {
         "cargas": [
           {
@@ -1655,7 +1685,7 @@
       "operador": "TVV TERMINAL DE VILA VELHA S.A",
       "programacao": "2026054639",
       "progresso_pct": 0,
-      "saida_prevista": "2026-12-27T12:34:00-03:00",
+      "saida_prevista": "2026-12-27T15:34:00-03:00",
       "situacao": "esperado",
       "terminal": "Capuaba"
     },
@@ -1727,13 +1757,13 @@
       "chegada_barra": null,
       "comprimento_m": 139,
       "duv": "583532026",
-      "eta": "2026-12-20T00:00:00-03:00",
+      "eta": "2026-12-19T06:00:00-03:00",
       "movimentacao": null,
       "navio": "ELLA",
       "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
       "programacao": "2026058353",
       "progresso_pct": null,
-      "saida_prevista": "2026-12-21T02:00:00-03:00",
+      "saida_prevista": "2026-12-19T08:00:00-03:00",
       "situacao": "esperado",
       "terminal": "Capuaba"
     },
@@ -1971,16 +2001,47 @@
       "saida_prevista": "2026-12-29T22:00:00-03:00",
       "situacao": "esperado",
       "terminal": "Capuaba"
+    },
+    {
+      "agencia": "ORION RODOS MARITIMA E PORTUÁRIA LTDA",
+      "atracacao": null,
+      "atracou_em": null,
+      "bandeira": "Cingapura",
+      "berco": "201",
+      "cais": "Capuaba",
+      "calado_chegada": "10/10",
+      "calado_saida": "6/6",
+      "cargas": [
+        {
+          "embalagem": "Outras",
+          "mercadoria": null,
+          "operacao": "desembarque",
+          "quantidade": null,
+          "unidade": null
+        }
+      ],
+      "chegada_barra": null,
+      "comprimento_m": 200,
+      "duv": "590182026",
+      "eta": "2026-12-31T00:00:00-03:00",
+      "movimentacao": null,
+      "navio": "SORAL",
+      "operador": "MULTILIFT OPERADOR PORTUÁRIO LTDA",
+      "programacao": "2026059018",
+      "progresso_pct": null,
+      "saida_prevista": "2027-01-04T20:00:00-03:00",
+      "situacao": "esperado",
+      "terminal": "Capuaba"
     }
   ],
   "resumo": {
-    "atracados": 7,
-    "bercos_disponiveis": 12,
+    "atracados": 6,
+    "bercos_disponiveis": 13,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
-    "esperados": 22,
+    "esperados": 24,
     "na_barra": 2
   },
-  "verificado_em": "2026-12-11T08:48:23-03:00",
+  "verificado_em": "2026-12-11T09:03:26-03:00",
   "versao": 1
 }
