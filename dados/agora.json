@@ -16,13 +16,6 @@
     },
     {
       "berco": "102",
-      "descricao": "MACAÉ",
-      "fim": "2026-12-10T05:10:00-03:00",
-      "inicio": "2026-12-09T07:00:00-03:00",
-      "tipo": "atracacao"
-    },
-    {
-      "berco": "102",
       "descricao": "TS 8",
       "fim": "2026-12-12T11:00:00-03:00",
       "inicio": "2026-12-09T16:40:00-03:00",
@@ -124,13 +117,6 @@
       "descricao": "ALLIANCE DIVA",
       "fim": "2026-12-27T12:34:00-03:00",
       "inicio": "2026-12-18T23:00:00-03:00",
-      "tipo": "atracacao"
-    },
-    {
-      "berco": "203",
-      "descricao": "UAL COLOGNE",
-      "fim": "2026-12-10T00:36:00-03:00",
-      "inicio": "2026-12-08T03:20:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -243,13 +229,6 @@
       "descricao": "MAERSK KATALIN",
       "fim": "2026-12-15T05:00:00-03:00",
       "inicio": "2026-12-13T17:00:00-03:00",
-      "tipo": "atracacao"
-    },
-    {
-      "berco": "906",
-      "descricao": "SAPURA JADE",
-      "fim": "2026-12-10T05:20:00-03:00",
-      "inicio": "2026-12-08T09:05:00-03:00",
       "tipo": "atracacao"
     },
     {
@@ -550,8 +529,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-10T23:12:36-03:00",
-  "fonte_atualizada_em": "2026-12-10T23:12:37-03:00",
+  "coletado_em": "2026-12-11T00:13:12-03:00",
+  "fonte_atualizada_em": "2026-12-11T00:13:14-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -2143,6 +2122,6 @@
     "esperados": 24,
     "na_barra": 0
   },
-  "verificado_em": "2026-12-10T23:58:00-03:00",
+  "verificado_em": "2026-12-11T00:13:12-03:00",
   "versao": 1
 }

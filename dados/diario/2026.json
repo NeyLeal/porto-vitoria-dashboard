@@ -38,6 +38,19 @@
       "toneladas_por_terminal": {
         "Capuaba": 257
       }
+    },
+    {
+      "atracacoes": 0,
+      "atracados_max": 10,
+      "desatracacoes": 0,
+      "dia": "2026-12-11",
+      "espera_media_barra_h": null,
+      "esperados_max": 24,
+      "na_barra_max": 0,
+      "ocupacao_bercos_pct": 50,
+      "por_sentido": {},
+      "toneladas_por_mercadoria": {},
+      "toneladas_por_terminal": {}
     }
   ],
   "versao": 1
