@@ -81,6 +81,60 @@ describe('cliente da API', () => {
     expect(erro).toMatchObject({ tipo: 'http', status: 429, mensagemApi: 'Muitas tentativas.', codigo: 'muitas_tentativas' });
   });
 
+  it('guarda motivo, falhas seguidas e última execução do 503', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          resposta(
+            {
+              erro: 'sem_dados',
+              mensagem: 'Ainda não há dados.',
+              motivo: 'login_recusado',
+              falhas_seguidas: 12,
+              ultima_execucao: '2026-12-11T10:05:00-03:00',
+            },
+            503,
+          ),
+        ),
+      ),
+    );
+    const erro = await erroDe(criarClienteApi(() => undefined).agora(sinal()));
+    expect(erro).toMatchObject({
+      status: 503,
+      motivo: 'login_recusado',
+      falhas_seguidas: 12,
+      ultima_execucao: '2026-12-11T10:05:00-03:00',
+    });
+  });
+
+  it('503 sem os campos novos deixa motivo, falhas e última execução nulos', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(erroApi(503, 'sem_dados', 'Ainda não há dados.'))));
+    const erro = await erroDe(criarClienteApi(() => undefined).agora(sinal()));
+    expect(erro).toMatchObject({ status: 503, motivo: null, falhas_seguidas: null, ultima_execucao: null });
+  });
+
+  it('503 com motivo fora da lista vira erro_interno e com tipos errados ignora os campos', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(resposta({ erro: 'sem_dados', mensagem: 'x', motivo: 'inventado' }, 503))),
+    );
+    expect((await erroDe(criarClienteApi(() => undefined).agora(sinal()))).motivo).toBe('erro_interno');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          resposta({ erro: 'sem_dados', mensagem: 'x', motivo: 4, falhas_seguidas: -2, ultima_execucao: 'ontem' }, 503),
+        ),
+      ),
+    );
+    expect(await erroDe(criarClienteApi(() => undefined).agora(sinal()))).toMatchObject({
+      motivo: null,
+      falhas_seguidas: null,
+      ultima_execucao: null,
+    });
+  });
+
   it('descarta mensagem da API que não é texto ou passa de 200 caracteres', async () => {
     vi.stubGlobal('fetch', () => Promise.resolve(resposta({ erro: 'x', mensagem: 'a'.repeat(201) }, 400)));
     expect((await erroDe(criarClienteApi(() => undefined).login('a', 'b'))).mensagemApi).toBeNull();

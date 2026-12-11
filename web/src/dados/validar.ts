@@ -274,6 +274,14 @@ function coletarValidos<T>(itens: unknown[], validar: (item: unknown) => T | nul
   return validos;
 }
 
+export function motivoDaApi(valor: unknown): MotivoColeta | null {
+  return typeof valor === 'string' ? (MOTIVOS_COLETA.find((motivo) => motivo === valor) ?? 'erro_interno') : null;
+}
+
+export function falhasDaApi(valor: unknown): number | null {
+  return typeof valor === 'number' && Number.isFinite(valor) && valor >= 0 && valor <= MAX_NUMERO ? valor : null;
+}
+
 function motivoOpcional(valor: unknown, rotulo: string): MotivoColeta | null {
   if (valor === null || valor === undefined) {
     return null;
@@ -339,9 +347,18 @@ export function validarSessao(bruto: unknown): Sessao {
   return { usuario, admin, expira_em: expiraEm };
 }
 
+function etapaOpcional(valor: unknown): EtapaColeta | null {
+  if (valor === null || valor === undefined) {
+    return null;
+  }
+  if (typeof valor !== 'string') {
+    throw formato('etapa da execução');
+  }
+  return ETAPAS_COLETA.find((permitida) => permitida === valor) ?? null;
+}
+
 function validarExecucao(item: unknown): Execucao {
   const origem = objeto(item, 'execução');
-  const etapa = origem['etapa'];
   const viagens = origem['viagens_detalhe'];
   if (viagens !== undefined && !Array.isArray(viagens)) {
     throw formato('viagens_detalhe');
@@ -356,12 +373,12 @@ function validarExecucao(item: unknown): Execucao {
     ms: numeroPositivo(origem['ms'], 'ms'),
     resultado: enumerado(origem['resultado'], RESULTADOS_EXECUCAO, 'resultado da execução'),
     motivo: motivoOpcional(origem['motivo'], 'motivo da execução'),
-    etapa: typeof etapa === 'string' ? (ETAPAS_COLETA.find((permitida) => permitida === etapa) ?? null) : null,
+    etapa: etapaOpcional(origem['etapa']),
     status_http: numeroOpcional(origem['status_http'], 'status_http'),
     requisicoes: numeroPositivo(origem['requisicoes'], 'requisicoes'),
     login: origem['login'] === true,
     painel_mudou: origem['painel_mudou'] === true,
-    cartoes: numeroPositivo(origem['cartoes'], 'cartoes'),
+    cartoes: numeroOpcional(origem['cartoes'], 'cartoes'),
     viagens_lidas: listaViagens.length,
     mudancas: numeroPositivo(origem['mudancas'], 'mudancas'),
   };
@@ -394,8 +411,21 @@ function validarMotivos(valor: unknown): MotivoContado[] {
   return [...totais.entries()].map(([motivo, total]): MotivoContado => ({ motivo, total }));
 }
 
+function validarExecucaoOuNulo(item: unknown): Execucao | null {
+  try {
+    return validarExecucao(item);
+  } catch (erro) {
+    if (erro instanceof ErroDados) {
+      return null;
+    }
+    throw erro;
+  }
+}
+
 export function validarSaude(bruto: unknown): Saude {
   const origem = objeto(bruto, 'saúde da coleta');
+  const execucoesBrutas = lista(origem['execucoes'], MAX_EXECUCOES, 'execuções');
+  const execucoes = coletarValidos(execucoesBrutas, validarExecucaoOuNulo);
   return {
     agora: dataHoraObrigatoria(origem['agora'], 'agora'),
     intervalo_coleta_s: numeroPositivo(origem['intervalo_coleta_s'], 'intervalo_coleta_s'),
@@ -406,6 +436,7 @@ export function validarSaude(bruto: unknown): Saude {
     sessao_sce: booleano(origem['sessao_sce'], 'sessao_sce'),
     contagem_24h: validarContagem(origem['contagem_24h']),
     motivos_24h: validarMotivos(origem['motivos_24h']),
-    execucoes: lista(origem['execucoes'], MAX_EXECUCOES, 'execuções').map(validarExecucao),
+    execucoes,
+    execucoes_ocultas: execucoesBrutas.length - execucoes.length,
   };
 }

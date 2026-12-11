@@ -57,3 +57,13 @@ export function formatarSegundos(ms: number): string {
 export function rotuloEtapa(etapa: EtapaColeta | null): string {
   return etapa === null ? SEM_VALOR : ROTULO_ETAPA[etapa];
 }
+
+export function formatarCartoes(cartoes: number | null): string {
+  return cartoes === null ? SEM_VALOR : String(cartoes);
+}
+
+export function formatarOcultadas(total: number): string {
+  return total === 1
+    ? '1 execução com formato inesperado foi ocultada.'
+    : `${String(total)} execuções com formato inesperado foram ocultadas.`;
+}
