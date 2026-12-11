@@ -63,3 +63,14 @@ export function formatarDiaMes(data: string): string {
   const partes = PADRAO_DATA.exec(data);
   return partes === null ? data : `${partes[3] ?? ''}/${partes[2] ?? ''}`;
 }
+
+const formatadorNumero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const formatadorHoras = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+
+export function formatarNumero(valor: number): string {
+  return formatadorNumero.format(valor);
+}
+
+export function formatarHoras(horas: number | null): string {
+  return horas === null ? SEM_VALOR : `${formatadorHoras.format(horas)} h`;
+}

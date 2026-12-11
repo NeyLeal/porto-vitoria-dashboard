@@ -13,7 +13,7 @@ interface Props {
 const TIPOS: readonly TipoOperacao[] = ['volume', 'conteiner', 'veiculo'];
 const SITUACOES: readonly SituacaoOperacao[] = ['em_operacao', 'aguardando', 'encerrada'];
 
-function opcoesPersistentes(valores: readonly string[], atual: string | null, rotuloTodos: string): OpcaoLista[] {
+export function opcoesPersistentes(valores: readonly string[], atual: string | null, rotuloTodos: string): OpcaoLista[] {
   const lista = atual !== null && !valores.includes(atual) ? [...valores, atual] : valores;
   return [{ valor: '', rotulo: rotuloTodos }, ...lista.map((valor) => ({ valor, rotulo: valor }))];
 }

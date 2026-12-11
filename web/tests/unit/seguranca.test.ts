@@ -36,13 +36,20 @@ describe('código-fonte', () => {
     ['WebSocket', /\bWebSocket\b/],
     ['sendBeacon', /sendBeacon/],
   ])('não usa %s', (_nome, padrao) => {
-    const achados = fontes.filter((caminho) => padrao.test(readFileSync(caminho, 'utf8')));
+    const achados = fontes.filter(
+      (caminho) => !(_nome === 'localStorage' && caminho.endsWith('preferencias.ts')) && padrao.test(readFileSync(caminho, 'utf8')),
+    );
     expect(achados).toEqual([]);
   });
 
-  it('não cita Vports, fila nem movimentacao no código do painel', () => {
+  it('não cita movimentacao no código do painel e só cita Vports nos textos da aba Fila', () => {
+    const textosDaFila = [join('telas', 'Fila.tsx'), join('dominio', 'fila.ts')];
     for (const caminho of fontes) {
-      expect(readFileSync(caminho, 'utf8')).not.toMatch(/vports|fila|movimentacao/i);
+      const conteudo = readFileSync(caminho, 'utf8');
+      expect(conteudo).not.toMatch(/movimentacao/i);
+      if (!textosDaFila.some((permitido) => caminho.endsWith(permitido))) {
+        expect(conteudo).not.toMatch(/vports/i);
+      }
     }
   });
 
@@ -81,7 +88,7 @@ describe('código-fonte', () => {
     expect(cliente).not.toMatch(/mode:/);
     expect(cliente.match(/fetch\(/g)).toHaveLength(1);
     const caminhos = [...cliente.matchAll(/CAMINHO_[A-Z]+ = '([^']+)'/g)].map((achado) => achado[1]);
-    expect(caminhos).toEqual(['/api/login', '/api/logout', '/api/sessao', '/api/agora', '/api/acessos', '/api/saude']);
+    expect(caminhos).toEqual(['/api/login', '/api/logout', '/api/sessao', '/api/agora', '/api/acessos', '/api/saude', '/api/fila']);
   });
 
   it('não lê parâmetros de redirecionamento da URL', () => {

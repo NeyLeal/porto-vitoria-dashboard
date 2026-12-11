@@ -250,7 +250,7 @@ describe('aba Acessos e perfil', () => {
     render(<App />);
     await screen.findByText('5 navios · 6 operações');
     const abas = within(screen.getByRole('navigation', { name: 'Telas' })).getAllByRole('link');
-    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora', 'Acessos', 'Coleta']);
+    expect(abas.map((aba) => aba.textContent)).toEqual(['Agora', 'Fila', 'Acessos', 'Coleta']);
     act(() => {
       window.location.hash = '#/acessos';
       window.dispatchEvent(new HashChangeEvent('hashchange'));

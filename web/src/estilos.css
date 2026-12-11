@@ -1280,3 +1280,73 @@ body.rolagem-travada {
     scroll-behavior: auto !important;
   }
 }
+
+.etiqueta-verde-agua {
+  background: #ccfbf1;
+  color: #134e4a;
+}
+
+.etiqueta-pessego {
+  background: #ffedd5;
+  color: #7c2d12;
+}
+
+.faixa-fila {
+  margin: 0 0 var(--espaco-3);
+}
+
+.faixa-fila p {
+  margin: 0 0 var(--espaco-1);
+}
+
+.lista-fila-8 .lista-cabecalho,
+.lista-fila-8 .grupo-linha {
+  grid-template-columns:
+    minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, 0.7fr) minmax(0, 1.3fr)
+    minmax(0, 1fr) minmax(0, 1.8fr);
+}
+
+.lista-fila-7 .lista-cabecalho,
+.lista-fila-7 .grupo-linha {
+  grid-template-columns:
+    minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1fr)
+    minmax(0, 1.8fr);
+}
+
+.campos-detalhe {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--espaco-2);
+  margin: 0;
+}
+
+.campo-detalhe dt {
+  color: var(--texto-suave);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.campo-detalhe dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.cargas-detalhe {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--espaco-2);
+}
+
+.cargas-detalhe li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
+.carga-texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
