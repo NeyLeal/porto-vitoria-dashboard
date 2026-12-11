@@ -1011,6 +1011,29 @@
         "909": "atracado"
       },
       "hora": "2026-12-11T06:00:00-03:00"
+    },
+    {
+      "bercos": {
+        "101": "atracado",
+        "102": "atracado",
+        "103": "disponivel",
+        "104": "atracado",
+        "201": "disponivel",
+        "202": "disponivel",
+        "203": "atracado",
+        "204": "disponivel",
+        "206": "disponivel",
+        "207": "atracado",
+        "501": "disponivel",
+        "502": "disponivel",
+        "902": "disponivel",
+        "903": "disponivel",
+        "904": "disponivel",
+        "905": "disponivel",
+        "906": "disponivel",
+        "909": "atracado"
+      },
+      "hora": "2026-12-11T07:00:00-03:00"
     }
   ],
   "mes": "2026-12",
