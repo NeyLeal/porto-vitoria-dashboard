@@ -101,6 +101,19 @@ describe('tela Agora', () => {
     expect(screen.getByText('0 navios · 0 operações')).toBeInTheDocument();
   });
 
+  it('filtra por operador, mostra a contagem e volta a Todos os operadores', async () => {
+    montar();
+    await screen.findByText(CONTAGEM_PADRAO);
+    const usuario = userEvent.setup();
+    await escolherNaLista(usuario, 'Operador', 'MULTILIFT');
+    expect(screen.getByText('3 navios · 3 operações')).toBeInTheDocument();
+    await escolherNaLista(usuario, 'Terminal', 'Praia Mole');
+    expect(screen.getByText('Nenhuma operação corresponde aos filtros.')).toBeInTheDocument();
+    await escolherNaLista(usuario, 'Terminal', 'Todos os terminais');
+    await escolherNaLista(usuario, 'Operador', 'Todos os operadores');
+    expect(screen.getByText(CONTAGEM_PADRAO)).toBeInTheDocument();
+  });
+
   it('mostra mensagem quando a leitura não traz operações', async () => {
     const agora = criarAgora();
     agora['operacoes'] = [];

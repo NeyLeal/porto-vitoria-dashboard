@@ -5,6 +5,7 @@ import type { Filtros as EstadoFiltros } from '../dominio/operacoes';
 
 interface Props {
   filtros: EstadoFiltros;
+  operadores: readonly string[];
   terminais: readonly string[];
   onMudar: (filtros: EstadoFiltros) => void;
 }
@@ -12,9 +13,9 @@ interface Props {
 const TIPOS: readonly TipoOperacao[] = ['volume', 'conteiner', 'veiculo'];
 const SITUACOES: readonly SituacaoOperacao[] = ['em_operacao', 'aguardando', 'encerrada'];
 
-function opcoesTerminal(terminais: readonly string[], atual: string | null): OpcaoLista[] {
-  const lista = atual !== null && !terminais.includes(atual) ? [...terminais, atual] : terminais;
-  return [{ valor: '', rotulo: 'Todos os terminais' }, ...lista.map((valor) => ({ valor, rotulo: valor }))];
+function opcoesPersistentes(valores: readonly string[], atual: string | null, rotuloTodos: string): OpcaoLista[] {
+  const lista = atual !== null && !valores.includes(atual) ? [...valores, atual] : valores;
+  return [{ valor: '', rotulo: rotuloTodos }, ...lista.map((valor) => ({ valor, rotulo: valor }))];
 }
 
 function ehTipo(valor: string): valor is TipoOperacao {
@@ -25,7 +26,7 @@ function ehSituacao(valor: string): valor is SituacaoOperacao {
   return (SITUACOES as readonly string[]).includes(valor);
 }
 
-export function Filtros({ filtros, terminais, onMudar }: Props) {
+export function Filtros({ filtros, operadores, terminais, onMudar }: Props) {
   return (
     <form
       className="filtros"
@@ -35,9 +36,17 @@ export function Filtros({ filtros, terminais, onMudar }: Props) {
       }}
     >
       <ListaSuspensa
+        rotulo="Operador"
+        valor={filtros.operador ?? ''}
+        opcoes={opcoesPersistentes(operadores, filtros.operador, 'Todos os operadores')}
+        onMudar={(valor) => {
+          onMudar({ ...filtros, operador: valor === '' ? null : valor });
+        }}
+      />
+      <ListaSuspensa
         rotulo="Terminal"
         valor={filtros.terminal ?? ''}
-        opcoes={opcoesTerminal(terminais, filtros.terminal)}
+        opcoes={opcoesPersistentes(terminais, filtros.terminal, 'Todos os terminais')}
         onMudar={(valor) => {
           onMudar({ ...filtros, terminal: valor === '' ? null : valor });
         }}
