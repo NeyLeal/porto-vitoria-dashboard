@@ -1,16 +1,17 @@
-import { entre } from "./html.ts";
+import { depoisDaTagComAtributo, entre, fimDaTag, proximoAtributo } from "./html.ts";
 import { diaParaData, eTurno } from "./tempo.ts";
 import { inteiroComVirgula, textoLimpo } from "./texto.ts";
 import { FalhaSce } from "./tipos.ts";
 import type { LinhaProducao } from "./tipos.ts";
 
 export const MAXIMO_LINHAS_PRODUCAO = 500;
+const MAXIMO_MARCADORES = 4000;
 
-const MARCADORES = [
-  { tipo: "dia", texto: 'class="cdiatit">' },
-  { tipo: "periodo", texto: 'class="cpertit">' },
-  { tipo: "equipe", texto: 'class="ctertit">' },
-] as const;
+const TIPOS_DE_CLASSE = new Map<string, "dia" | "periodo" | "equipe">([
+  ["cdiatit", "dia"],
+  ["cpertit", "periodo"],
+  ["ctertit", "equipe"],
+]);
 
 const EQUIPE_VALIDA = /^[A-Za-z0-9]{1,8}$/;
 const DIA_VALIDO = /^[0-9]{1,2}$/;
@@ -41,37 +42,46 @@ export function analisarTernos(html: string, referencia: Date): LinhaProducao[] 
   let periodo: string | null = null;
   let posicao = 0;
   let encontrouDia = false;
+  let marcadores = 0;
   for (;;) {
-    let proximo: { tipo: (typeof MARCADORES)[number]["tipo"]; indice: number; texto: string } | null = null;
-    for (const marcador of MARCADORES) {
-      const indice = html.indexOf(marcador.texto, posicao);
-      if (indice !== -1 && (proximo === null || indice < proximo.indice)) {
-        proximo = { tipo: marcador.tipo, indice, texto: marcador.texto };
-      }
-    }
-    if (proximo === null) {
+    const atributo = proximoAtributo(html, posicao, "class");
+    if (atributo === null) {
       break;
     }
-    const conteudo = entre(html, proximo.indice, proximo.texto, "</div>");
+    posicao = atributo.fim;
+    const tipo = TIPOS_DE_CLASSE.get(atributo.valor);
+    const aposTag = tipo === undefined ? null : fimDaTag(html, atributo.fim);
+    if (tipo === undefined || aposTag === null) {
+      continue;
+    }
+    marcadores += 1;
+    if (marcadores > MAXIMO_MARCADORES) {
+      throw falha();
+    }
+    const conteudo = entre(html, aposTag, "", "</div>");
     if (conteudo === null) {
       throw falha();
     }
     posicao = conteudo.fim;
     const texto = textoLimpo(conteudo.valor);
-    if (proximo.tipo === "dia") {
+    if (tipo === "dia") {
       encontrouDia = true;
       data = DIA_VALIDO.test(texto) ? diaParaData(Number(texto), referencia) : null;
       periodo = null;
       continue;
     }
-    if (proximo.tipo === "periodo") {
+    if (tipo === "periodo") {
       periodo = eTurno(texto) ? texto : null;
       continue;
     }
     const equipe = texto.startsWith("#") ? texto.slice(1) : texto;
-    const corpo = entre(html, posicao, 'class="ctercorpo">', "</div>");
-    if (corpo === null || data === null || periodo === null || !EQUIPE_VALIDA.test(equipe)) {
+    if (data === null || periodo === null || !EQUIPE_VALIDA.test(equipe)) {
       continue;
+    }
+    const aposCorpo = depoisDaTagComAtributo(html, posicao, "class", "ctercorpo");
+    const corpo = aposCorpo === null ? null : entre(html, aposCorpo, "", "</div>");
+    if (corpo === null) {
+      break;
     }
     posicao = corpo.fim;
     if (linhas.length >= MAXIMO_LINHAS_PRODUCAO) {
