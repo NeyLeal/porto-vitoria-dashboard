@@ -13,10 +13,15 @@
     "ORIGEM_PERMITIDA": "https://porto.painelportovix.workers.dev"
   },
   "triggers": {
-    "crons": ["*/2 * * * *"]
+    "crons": ["* * * * *"]
   },
   "durable_objects": {
     "bindings": [{ "name": "ARMAZENAMENTO", "class_name": "Armazenamento" }]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": { "invocation_logs": false }
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Armazenamento"] }]
 }

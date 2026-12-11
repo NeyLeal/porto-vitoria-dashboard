@@ -48,6 +48,8 @@ function formatar(medicao: Medicao): string {
   return `${medicao.etapa.padEnd(52)} ${medicao.mediaMs.toFixed(2).padStart(7)} ms   ${veredito}`;
 }
 
+const DETALHES_POR_EXECUCAO = 4;
+
 async function principal(): Promise<void> {
   const painel = amostra("painel-abertos.html");
   const planejamento = amostra("planejamento-volume.html");
@@ -117,15 +119,17 @@ async function principal(): Promise<void> {
   );
   medicoes.push(
     await medir("resposta de /api/agora (composicao)", REPETICOES, () => {
-      comporAgora(corpo, AGORA.getTime(), AGORA.getTime() + 120000, "ok");
+      comporAgora(corpo, AGORA.getTime(), AGORA.getTime() + 60000, "ok", { motivo: null, falhasSeguidas: 0, intervaloColetaS: 60 });
     }),
   );
   medicoes.push(
-    await medir("execucao completa no pior caso (leitura + detalhe + corpo)", REPETICOES, () => {
+    await medir("execucao completa no pior caso (leitura + 4 detalhes + corpo)", REPETICOES, () => {
       createHash("sha256").update(painel).digest("hex");
       analisarPainel(decodificarLatin1(painel), "menuEmAnd", "painel");
-      analisarPlanejamento(decodificarLatin1(planejamento));
-      analisarTernos(decodificarLatin1(ternos), AGORA);
+      for (let detalhe = 0; detalhe < DETALHES_POR_EXECUCAO; detalhe += 1) {
+        analisarPlanejamento(decodificarLatin1(planejamento));
+        analisarTernos(decodificarLatin1(ternos), AGORA);
+      }
       montarCorpo(linhas, formatarData);
     }),
   );

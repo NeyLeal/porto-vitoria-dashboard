@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { Ambiente } from "../../src/ambiente.ts";
 import { Armazenamento } from "../../src/armazenamento.ts";
 import { executarColeta } from "../../src/coleta/coletor.ts";
+import { CAMPOS_POR_EVENTO } from "../../src/registro.ts";
 import { prepararEsquema } from "../../src/coleta/migracao.ts";
 import { NOME_ARMAZENAMENTO } from "../../src/constantes.ts";
 import worker from "../../src/index.ts";
@@ -45,6 +46,9 @@ interface CorpoAgora {
   lido_em: string;
   verificado_em: string;
   fonte: string;
+  motivo: string | null;
+  falhas_seguidas: number;
+  intervalo_coleta_s: number;
   resumo: Record<string, unknown>;
   operacoes: Operacao[];
 }
@@ -80,7 +84,7 @@ async function agora(): Promise<CorpoAgora> {
 }
 
 describe("coleta do SCE", () => {
-  it("primeiro ciclo faz login e le o painel em tres requisicoes com um segundo entre elas", async () => {
+  it("primeiro ciclo faz login, le o painel e respeita o limite de dezesseis requisicoes com meio segundo entre elas", async () => {
     const sim = criarSimulador(INICIO);
     const status = await executarColeta(destino(), CREDENCIAIS, sim.deps);
     expect(status).toBe("ok");
@@ -89,25 +93,38 @@ describe("coleta do SCE", () => {
       "POST /Login/",
       "GET /PainelViagem/PainelViagem.php",
     ]);
-    expect(sim.registros.length).toBeLessThanOrEqual(4);
-    expect(sim.esperas.every((espera) => espera >= 1000)).toBe(true);
+    expect(sim.registros.length).toBeLessThanOrEqual(16);
+    expect(sim.esperas.every((espera) => espera >= 500)).toBe(true);
     const corpo = await agora();
     expect(corpo.versao).toBe(3);
     expect(corpo.fonte).toBe("ok");
     expect(corpo.operacoes).toHaveLength(14);
-    expect(Object.keys(corpo)).toEqual(["versao", "lido_em", "verificado_em", "fonte", "resumo", "operacoes"]);
+    expect(Object.keys(corpo)).toEqual([
+      "versao",
+      "lido_em",
+      "verificado_em",
+      "fonte",
+      "motivo",
+      "falhas_seguidas",
+      "intervalo_coleta_s",
+      "resumo",
+      "operacoes",
+    ]);
+    expect(corpo.motivo).toBeNull();
+    expect(corpo.falhas_seguidas).toBe(0);
+    expect(corpo.intervalo_coleta_s).toBe(60);
   });
 
-  it("nunca passa de quatro requisicoes por execucao e usa o cookie so no SCE", async () => {
+  it("nunca passa de dezesseis requisicoes por execucao e usa o cookie so no SCE", async () => {
     const sim = criarSimulador(INICIO);
     for (let indice = 0; indice < 6; indice += 1) {
       sim.zerar();
       await executarColeta(destino(), CREDENCIAIS, sim.deps);
-      expect(sim.registros.length).toBeLessThanOrEqual(4);
+      expect(sim.registros.length).toBeLessThanOrEqual(16);
       expect(sim.registros.every((registro) => registro.url.startsWith("https://sce-es.containersol.com.br/"))).toBe(
         true,
       );
-      sim.avancar(120000);
+      sim.avancar(60000);
     }
   });
 
@@ -174,10 +191,11 @@ describe("coleta do SCE", () => {
     await executarColeta(destino(), CREDENCIAIS, sim.deps);
     sim.cenario.sessaoValida = false;
     sim.zerar();
-    sim.avancar(120000);
+    sim.avancar(11 * 60000);
     const status = await executarColeta(destino(), CREDENCIAIS, sim.deps);
     expect(status).toBe("ok");
-    expect(sim.registros.map((registro) => registro.metodo)).toEqual(["GET", "GET", "POST", "GET"]);
+    expect(sim.registros.slice(0, 4).map((registro) => registro.metodo)).toEqual(["GET", "GET", "POST", "GET"]);
+    expect(posts(sim)).toBe(1);
   });
 
   it("redirecionamento para outro host e recusado sem chamar o host de fora", async () => {
@@ -287,11 +305,8 @@ describe("coleta do SCE", () => {
     expect(todo).not.toContain("SENTINELA");
     for (const linha of logs) {
       const objeto = JSON.parse(linha) as Record<string, unknown>;
-      const permitidas =
-        objeto["evento"] === "login"
-          ? ["fonte", "evento", "get_status", "post_status", "cookie", "redir_info", "json", "tamanho", "menu"]
-          : ["fonte", "motivo", "status", "etapa", "ms"];
-      expect(Object.keys(objeto).every((chave) => permitidas.includes(chave))).toBe(true);
+      const permitidas = CAMPOS_POR_EVENTO[objeto["evento"] as keyof typeof CAMPOS_POR_EVENTO];
+      expect(Object.keys(objeto)).toEqual([...permitidas]);
     }
   });
 
@@ -342,7 +357,7 @@ describe("coleta do SCE", () => {
     expect(logs.join("\n")).toContain("layout_mudou");
   });
 
-  it("fila de detalhe: sem detalhe, depois realizado mudado, depois lida ha mais de 30 minutos, e nunca a recente sem mudanca", async () => {
+  it("fila de detalhe: sem detalhe, depois realizado mudado, depois lida ha mais de 10 minutos, e nunca a recente sem mudanca", async () => {
     const sim = criarSimulador(INICIO);
     await executarColeta(destino(), CREDENCIAIS, sim.deps);
     const agoraMs = sim.agora();
@@ -353,6 +368,8 @@ describe("coleta do SCE", () => {
         .toArray()
         .map((linha) => linha.viagem);
       const [nova, mudada, velha] = ids as [string, string, string];
+      const dono = "dono-do-teste";
+      instancia.iniciarCiclo(agoraMs + 10 * 60000, dono);
       const lidaAgora = (): void => {
         sql.exec(
           "UPDATE sce_viagens SET detalhe_lido_em = ?, det_real_un = real_un, det_real_kg = real_kg, det_ult_req = ultima_requisicao",
@@ -360,22 +377,22 @@ describe("coleta do SCE", () => {
         );
       };
       lidaAgora();
-      expect(instancia.proximoDetalhe(agoraMs, true)).toBeNull();
-      sql.exec("UPDATE sce_viagens SET detalhe_lido_em = ? WHERE viagem = ?", agoraMs - 31 * 60000, velha);
+      expect(instancia.proximoDetalhe(dono, agoraMs, true, [])).toBeNull();
+      sql.exec("UPDATE sce_viagens SET detalhe_lido_em = ? WHERE viagem = ?", agoraMs - 11 * 60000, velha);
       sql.exec("UPDATE sce_viagens SET det_real_un = IFNULL(real_un, 0) + 7 WHERE viagem = ?", mudada);
       sql.exec("UPDATE sce_viagens SET detalhe_lido_em = NULL WHERE viagem = ?", nova);
-      expect(instancia.proximoDetalhe(agoraMs, true)?.viagem).toBe(nova);
+      expect(instancia.proximoDetalhe(dono, agoraMs, true, [])?.viagem).toBe(nova);
       sql.exec("UPDATE sce_viagens SET detalhe_lido_em = ? WHERE viagem = ?", agoraMs, nova);
-      expect(instancia.proximoDetalhe(agoraMs, true)?.viagem).toBe(mudada);
+      expect(instancia.proximoDetalhe(dono, agoraMs, true, [])?.viagem).toBe(mudada);
       sql.exec("UPDATE sce_viagens SET det_real_un = real_un WHERE viagem = ?", mudada);
       sql.exec("UPDATE sce_viagens SET det_ult_req = 'OUTRO' WHERE viagem = ?", mudada);
-      expect(instancia.proximoDetalhe(agoraMs, true)?.viagem).toBe(mudada);
+      expect(instancia.proximoDetalhe(dono, agoraMs, true, [])?.viagem).toBe(mudada);
       sql.exec("UPDATE sce_viagens SET det_ult_req = ultima_requisicao WHERE viagem = ?", mudada);
-      expect(instancia.proximoDetalhe(agoraMs, true)?.viagem).toBe(velha);
+      expect(instancia.proximoDetalhe(dono, agoraMs, true, [])?.viagem).toBe(velha);
       sql.exec("UPDATE sce_viagens SET detalhe_lido_em = ? WHERE viagem = ?", agoraMs, velha);
-      expect(instancia.proximoDetalhe(agoraMs, true)).toBeNull();
-      expect(instancia.proximoDetalhe(agoraMs + 29 * 60000, true)).toBeNull();
-      expect(instancia.proximoDetalhe(agoraMs + 31 * 60000, true)).not.toBeNull();
+      expect(instancia.proximoDetalhe(dono, agoraMs, true, [])).toBeNull();
+      expect(instancia.proximoDetalhe(dono, agoraMs + 9 * 60000, true, [])).toBeNull();
+      expect(instancia.proximoDetalhe(dono, agoraMs + 11 * 60000, true, [])).not.toBeNull();
     });
   });
 
@@ -418,7 +435,7 @@ describe("coleta do SCE", () => {
   it("sentinelas de usuario, senha, cookie, token e corpos nunca chegam a log, estado nem resposta", async () => {
     const cenario = cenarioPadrao();
     cenario.cookieDaSessao = "SENTINELACOOKIE";
-    cenario.tokenDoFormulario = "SENTINELACSRF";
+    cenario.tokenDoFormulario = "SENTINELACSRF".padEnd(20, "X");
     cenario.corpoDoLogin = '{"redirInfo":{"url":"menu"},"extra":"SENTINELACORPOLOGIN"}';
     const texto = new TextDecoder("latin1").decode(painelAbertos);
     cenario.painel = Uint8Array.from(`${texto}<!-- SENTINELACORPOPAINEL -->`, (letra) => letra.charCodeAt(0) & 255);
@@ -428,7 +445,7 @@ describe("coleta do SCE", () => {
     const envio = sim.registros.find((registro) => registro.metodo === "POST");
     expect(envio?.corpo).toContain("SENTINELAUSUARIO");
     expect(envio?.corpo).toContain("SENTINELASENHA");
-    expect(envio?.corpo).toContain("SENTINELACSRF");
+    expect(envio?.corpo).toContain("SENTINELACSRF".padEnd(20, "X"));
     sim.cenario.sessaoValida = false;
     sim.cenario.respostaDe = (registro) =>
       registro.caminho.startsWith("/PainelViagem/")
@@ -475,15 +492,15 @@ describe("coleta do SCE", () => {
     return logs.map((linha) => (JSON.parse(linha) as Record<string, unknown>)["motivo"]);
   }
 
-  it("pagina 200 com Usuario nao autorizado refaz o login uma unica vez dentro de quatro requisicoes", async () => {
+  it("pagina 200 com Usuario nao autorizado refaz o login uma unica vez dentro do limite de requisicoes", async () => {
     const sim = criarSimulador(INICIO);
     await executarColeta(destino(), CREDENCIAIS, sim.deps);
     sim.cenario.sessaoValida = false;
     sim.cenario.semSessaoComo = "nao_autorizado";
     sim.zerar();
-    sim.avancar(120000);
+    sim.avancar(11 * 60000);
     expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("ok");
-    expect(sim.registros.map((registro) => `${registro.metodo} ${registro.caminho.split("?")[0] ?? ""}`)).toEqual([
+    expect(sim.registros.slice(0, 4).map((registro) => `${registro.metodo} ${registro.caminho.split("?")[0] ?? ""}`)).toEqual([
       "GET /PainelViagem/PainelViagem.php",
       "GET /Login/",
       "POST /Login/",
@@ -499,7 +516,7 @@ describe("coleta do SCE", () => {
     sim.cenario.sessaoValida = false;
     sim.cenario.semSessaoComo = "formulario_f1";
     sim.zerar();
-    sim.avancar(120000);
+    sim.avancar(11 * 60000);
     expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("ok");
     expect(posts(sim)).toBe(1);
     expect(sim.registros.every((registro) => registro.url.startsWith("https://sce-es.containersol.com.br/"))).toBe(true);
@@ -535,10 +552,10 @@ describe("coleta do SCE", () => {
     sim.cenario.loginNaoCriaSessao = true;
     sim.cenario.semSessaoComo = "nao_autorizado";
     sim.zerar();
-    sim.avancar(120000);
+    sim.avancar(11 * 60000);
     expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("falhou");
     expect(posts(sim)).toBe(1);
-    expect(sim.registros.length).toBeLessThanOrEqual(4);
+    expect(sim.registros.length).toBeLessThanOrEqual(16);
     expect(motivos()).toContain("sem_sessao");
     expect(await cookieGuardado()).toBeNull();
     sim.avancar(120000);
@@ -568,7 +585,7 @@ describe("coleta do SCE", () => {
     expect(await cookieGuardado()).toBe("autenticada-1");
     logs.length = 0;
     sim.cenario.painel = emLatin1(PAGINA_FORMULARIO_F1);
-    sim.avancar(120000);
+    sim.avancar(31 * 60000);
     expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("falhou");
     expect(motivos()).toContain("sem_sessao");
     expect(motivos()).not.toContain("layout_mudou");
@@ -601,7 +618,6 @@ describe("coleta do SCE", () => {
       sim.cenario.respostaDe = null;
       sim.cenario.nuncaResponde = null;
       caso.aplicar();
-      sim.deps.timeoutMs = caso.motivo === "tempo_esgotado" ? 20 : 5000;
       sim.avancar(120000);
       sim.zerar();
       logs.length = 0;
@@ -618,7 +634,7 @@ describe("coleta do SCE", () => {
     await executarColeta(destino(), CREDENCIAIS, sim.deps);
     sim.cenario.respostaDe = (registro) =>
       registro.caminho.startsWith("/PainelViagemSession/") ? new Response(emLatin1(PAGINA_NAO_AUTORIZADO), { status: 200 }) : null;
-    sim.avancar(120000);
+    sim.avancar(11 * 60000);
     sim.zerar();
     await executarColeta(destino(), CREDENCIAIS, sim.deps);
     expect(sim.registros.some((registro) => registro.caminho.startsWith("/PainelViagemSession/"))).toBe(true);
@@ -626,7 +642,7 @@ describe("coleta do SCE", () => {
     expect(await cookieGuardado()).toBeNull();
     expect(motivos()).toContain("sem_sessao");
     sim.cenario.respostaDe = null;
-    sim.avancar(120000);
+    sim.avancar(31 * 60000);
     sim.zerar();
     expect(await executarColeta(destino(), CREDENCIAIS, sim.deps)).toBe("ok");
     expect(posts(sim)).toBe(1);
@@ -659,15 +675,16 @@ describe("coleta do SCE", () => {
     const cenario = cenarioPadrao();
     cenario.corpoDoLogin = '{"redirInfo":{"url":"menu"},"extra":"SENTINELACORPOLOGIN"}';
     cenario.cookieDaSessao = "SENTINELACOOKIE";
-    cenario.tokenDoFormulario = "SENTINELACSRF";
+    cenario.tokenDoFormulario = "SENTINELACSRF".padEnd(20, "X");
     const sim = criarSimulador(INICIO, cenario);
     await executarColeta(destino(), { usuario: "SENTINELAUSUARIO", senha: "SENTINELASENHA" }, sim.deps);
     const registros = registrosDeLogin();
     expect(registros).toHaveLength(1);
     const registro = registros[0] ?? {};
     expect(Object.keys(registro)).toEqual([
-      "fonte",
       "evento",
+      "execucao",
+      "nivel",
       "get_status",
       "post_status",
       "cookie",
@@ -788,6 +805,9 @@ describe("migracao e API", () => {
       "lido_em",
       "verificado_em",
       "fonte",
+      "motivo",
+      "falhas_seguidas",
+      "intervalo_coleta_s",
       "resumo",
       "operacoes",
     ]);

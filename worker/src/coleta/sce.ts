@@ -14,14 +14,19 @@ export const CAMINHO_TERNOS = "/PainelTerno/PainelTerno.php";
 
 const VIAGEM_VALIDA = /^[0-9]{1,10}$/;
 const COOKIE_VALOR_VALIDO = /^[A-Za-z0-9,-]{1,128}$/;
-const TOKEN_VALIDO = /^[A-Za-z0-9_.-]{1,128}$/;
+const CSRF_VALIDO = /^[\x21\x23-\x26\x28-\x7E]{16,256}$/;
+const INICIO_SCRIPT_VALIDO = /^[0-9]{1,10}$/;
 
 export function viagemValida(valor: string): boolean {
   return VIAGEM_VALIDA.test(valor);
 }
 
-export function tokenValido(valor: string): boolean {
-  return TOKEN_VALIDO.test(valor);
+export function csrfValido(valor: string): boolean {
+  return CSRF_VALIDO.test(valor);
+}
+
+export function inicioScriptValido(valor: string): boolean {
+  return INICIO_SCRIPT_VALIDO.test(valor);
 }
 
 export function valorDeCookieValido(valor: string): boolean {

@@ -1,4 +1,11 @@
+import { CAMPOS_POR_EVENTO, EVENTOS_DE_LOG, MAXIMO_LINHAS_POR_EXECUCAO } from "../src/registro.ts";
+import type { EventoDeLog } from "../src/registro.ts";
+
+export type ValorDeLog = string | number | boolean | null | string[];
+export type LinhaDeLog = Record<string, ValorDeLog>;
+
 export interface Amostra {
+  agendadoEm: number | null;
   cpuTime: number;
   wallTime: number;
   outcome: string;
@@ -6,8 +13,7 @@ export interface Amostra {
 }
 
 const MAXIMO_BUFFER = 2 * 1024 * 1024;
-const MAXIMO_LOGS = 10;
-const MAXIMO_LOG = 300;
+const MAXIMO_LOGS = MAXIMO_LINHAS_POR_EXECUCAO;
 
 function textoDoLog(valor: unknown): string | null {
   if (typeof valor === "string") {
@@ -18,6 +24,45 @@ function textoDoLog(valor: unknown): string | null {
     return partes.length === 0 ? null : partes.join(" ");
   }
   return null;
+}
+
+function valorSeguro(valor: unknown): ValorDeLog | undefined {
+  if (valor === null || typeof valor === "boolean") {
+    return valor;
+  }
+  if (typeof valor === "number") {
+    return Number.isFinite(valor) ? valor : undefined;
+  }
+  if (typeof valor === "string") {
+    return valor.replace(/[\p{Cc}\p{Cf}]/gu, " ").slice(0, 120);
+  }
+  if (Array.isArray(valor) && valor.every((item) => typeof item === "string")) {
+    return valor.slice(0, 4).map((item: string) => item.replace(/[\p{Cc}\p{Cf}]/gu, " ").slice(0, 20));
+  }
+  return undefined;
+}
+
+export function linhaDeRegistro(texto: string): LinhaDeLog | null {
+  let bruto: unknown;
+  try {
+    bruto = JSON.parse(texto);
+  } catch {
+    return null;
+  }
+  if (typeof bruto !== "object" || bruto === null || Array.isArray(bruto)) {
+    return null;
+  }
+  const origem = bruto as Record<string, unknown>;
+  const evento = origem["evento"];
+  if (typeof evento !== "string" || !(EVENTOS_DE_LOG as readonly string[]).includes(evento)) {
+    return null;
+  }
+  const saida: LinhaDeLog = {};
+  for (const campo of CAMPOS_POR_EVENTO[evento as EventoDeLog]) {
+    const valor = valorSeguro(origem[campo]);
+    saida[campo] = valor === undefined ? null : valor;
+  }
+  return saida;
 }
 
 function logsDoEvento(registro: Record<string, unknown>): string[] {
@@ -31,8 +76,9 @@ function logsDoEvento(registro: Record<string, unknown>): string[] {
       continue;
     }
     const texto = textoDoLog((item as Record<string, unknown>)["message"]);
-    if (texto !== null) {
-      saida.push(texto.replace(/[\p{Cc}\p{Cf}]/gu, " ").slice(0, MAXIMO_LOG));
+    const linha = texto === null ? null : linhaDeRegistro(texto);
+    if (linha !== null) {
+      saida.push(JSON.stringify(linha));
     }
   }
   return saida;
@@ -52,7 +98,9 @@ export function amostraDoEvento(evento: unknown): Amostra | null {
   if (!agendado || typeof cpu !== "number" || typeof parede !== "number" || typeof resultado !== "string") {
     return null;
   }
+  const horario = (detalhe as Record<string, unknown>)["scheduledTime"];
   return {
+    agendadoEm: typeof horario === "number" && Number.isFinite(horario) ? horario : null,
     cpuTime: cpu,
     wallTime: parede,
     outcome: resultado.replace(/[^A-Za-z]/g, "").slice(0, 40),
@@ -81,4 +129,41 @@ export class MontadorDeEventos {
     this.acumulado = "";
     return amostraDoEvento(evento);
   }
+}
+
+function campoTexto(linha: LinhaDeLog | undefined, campo: string): string {
+  const valor = linha?.[campo];
+  return valor === null || valor === undefined ? "-" : String(valor);
+}
+
+function hora(momento: number | null): string {
+  if (momento === null) {
+    return "--:--:--";
+  }
+  return new Date(momento).toLocaleTimeString("pt-BR", { hour12: false, timeZone: "America/Sao_Paulo" });
+}
+
+export function resumoDoEvento(amostra: Amostra): string {
+  const linhas = amostra.logs
+    .map((texto) => linhaDeRegistro(texto))
+    .filter((linha): linha is LinhaDeLog => linha !== null);
+  const ciclo = linhas.find((linha) => linha["evento"] === "ciclo");
+  const extras = linhas
+    .filter((linha) => linha["evento"] === "falha" || linha["evento"] === "aviso")
+    .map((linha) =>
+      linha["evento"] === "aviso"
+        ? `aviso:${campoTexto(linha, "tipo")}`
+        : `falha:${campoTexto(linha, "motivo")}/${campoTexto(linha, "etapa")}`,
+    );
+  const partes = [
+    hora(amostra.agendadoEm),
+    campoTexto(ciclo, "resultado"),
+    `motivo=${campoTexto(ciclo, "motivo")}`,
+    `etapa=${campoTexto(ciclo, "etapa")}`,
+    `ms=${campoTexto(ciclo, "ms")}`,
+    `req=${campoTexto(ciclo, "requisicoes")}`,
+    `cpu=${String(amostra.cpuTime)}ms`,
+    ...extras,
+  ];
+  return partes.join(" ");
 }

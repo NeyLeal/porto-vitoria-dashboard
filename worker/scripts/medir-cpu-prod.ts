@@ -33,7 +33,7 @@ function principal(): void {
     stdio: ["ignore", "pipe", "inherit"],
   });
   const linhas = createInterface({ input: filho.stdout });
-  console.log(`aguardando ${String(alvo)} execucoes agendadas (uma a cada 2 minutos); Ctrl+C encerra`);
+  console.log(`aguardando ${String(alvo)} execucoes agendadas (uma por minuto); Ctrl+C encerra`);
   linhas.on("line", (linha) => {
     const amostra = montador.receber(linha);
     if (amostra === null) {

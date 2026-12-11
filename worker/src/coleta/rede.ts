@@ -6,19 +6,36 @@ export const TIMEOUT_MS = 20000;
 export const LIMITE_BYTES = 2 * 1024 * 1024;
 export const LIMITE_RESPOSTA_LOGIN_BYTES = 65536;
 export const MAXIMO_SALTOS = 3;
-export const MAXIMO_REQUISICOES = 4;
-export const INTERVALO_MS = 1000;
+export const MAXIMO_REQUISICOES = 16;
+export const INTERVALO_MS = 500;
+export const ORCAMENTO_MS = 45000;
 
 const MAXIMO_LOCATION = 2048;
 const REDIRECIONAMENTOS = new Set([301, 302, 303, 307, 308]);
 
 export type Buscar = (url: string, init: RequestInit) => Promise<Response>;
 
+export interface InfoRequisicao {
+  etapa: Etapa;
+  caminho: string;
+  status: number | null;
+  ms: number;
+  bytes: number | null;
+  saltos: number;
+  viagem: string | null;
+}
+
+export interface ObservadorDeRede {
+  requisicao: (info: InfoRequisicao) => void;
+}
+
 export interface DependenciasDeRede {
   buscar: Buscar;
   pausa: (milissegundos: number) => Promise<void>;
   relogio: () => number;
   timeoutMs: number;
+  criarSinal?: (milissegundos: number) => AbortSignal;
+  observador?: ObservadorDeRede;
 }
 
 export interface Pagina {
@@ -134,13 +151,39 @@ export class ClienteSce {
     }
   }
 
+  viagemEmLeitura: string | null = null;
+
   private readonly deps: DependenciasDeRede;
+  private readonly inicioMs: number;
   private requisicoes = 0;
   private ultimoEnvio: number | null = null;
 
-  constructor(deps: DependenciasDeRede, cookie: string | null) {
+  constructor(deps: DependenciasDeRede, cookie: string | null, inicioMs: number = deps.relogio()) {
     this.deps = deps;
+    this.inicioMs = inicioMs;
     this.cookie = cookie !== null && valorDeCookieValido(cookie) ? cookie : null;
+  }
+
+  private tempoRestante(): number {
+    return ORCAMENTO_MS - (this.deps.relogio() - this.inicioMs);
+  }
+
+  private novoSinal(etapa: Etapa): AbortSignal {
+    const restante = this.tempoRestante();
+    if (restante <= 0) {
+      throw new FalhaSce("tempo_esgotado", etapa);
+    }
+    const limite = Math.min(this.deps.timeoutMs, restante);
+    return this.deps.criarSinal?.(limite) ?? AbortSignal.timeout(limite);
+  }
+
+  private informar(info: InfoRequisicao, inicio: number, requisicoesAntes: number): void {
+    if (this.requisicoes <= requisicoesAntes) {
+      return;
+    }
+    info.ms = Math.max(0, this.deps.relogio() - inicio);
+    info.viagem = this.viagemEmLeitura;
+    this.deps.observador?.requisicao(info);
   }
 
   restante(): number {
@@ -160,6 +203,9 @@ export class ClienteSce {
       if (espera > 0) {
         await this.deps.pausa(espera);
       }
+    }
+    if (this.tempoRestante() <= 0) {
+      throw new FalhaSce("tempo_esgotado", etapa);
     }
     this.requisicoes += 1;
     this.ultimoEnvio = this.deps.relogio();
@@ -205,16 +251,29 @@ export class ClienteSce {
   }
 
   async obter(caminho: string, etapa: Etapa): Promise<Pagina> {
-    const sinal = AbortSignal.timeout(this.deps.timeoutMs);
+    const sinal = this.novoSinal(etapa);
+    const inicio = this.deps.relogio();
+    const antes = this.requisicoes;
+    const info: InfoRequisicao = {
+      etapa,
+      caminho: caminhoSemQuery(caminho),
+      status: null,
+      ms: 0,
+      bytes: null,
+      saltos: 0,
+      viagem: null,
+    };
     let atual = urlDoSce(caminho);
     try {
       for (let saltos = 0; ; saltos += 1) {
+        info.saltos = saltos;
         const resposta = await this.buscar(
           atual,
           { method: "GET", redirect: "manual", signal: sinal, headers: this.cabecalhos() },
           sinal,
           etapa,
         );
+        info.status = resposta.status;
         this.absorverCookie(resposta, etapa);
         if (REDIRECIONAMENTOS.has(resposta.status)) {
           await resposta.body?.cancel().catch(() => undefined);
@@ -229,39 +288,64 @@ export class ClienteSce {
           throw new FalhaSce("http_status", etapa, resposta.status);
         }
         const bytes = await lerCorpo(resposta, sinal, etapa, LIMITE_BYTES);
+        info.bytes = bytes.length;
         return { bytes, caminho: new URL(atual).pathname };
       }
     } catch (erro) {
       throw erro instanceof FalhaSce ? erro : new FalhaSce("rede", etapa);
+    } finally {
+      this.informar(info, inicio, antes);
     }
   }
 
   async enviar(caminho: string, corpo: string, etapa: Etapa): Promise<RespostaDeEnvio> {
-    const sinal = AbortSignal.timeout(this.deps.timeoutMs);
-    const resposta = await this.buscar(
-      urlDoSce(caminho),
-      {
-        method: "POST",
-        redirect: "manual",
-        signal: sinal,
-        headers: { ...this.cabecalhos(), "Content-Type": "application/x-www-form-urlencoded" },
-        body: corpo,
-      },
-      sinal,
+    const sinal = this.novoSinal(etapa);
+    const inicio = this.deps.relogio();
+    const antes = this.requisicoes;
+    const info: InfoRequisicao = {
       etapa,
-    );
-    this.absorverCookie(resposta, etapa);
-    if (resposta.status !== 200) {
-      await resposta.body?.cancel().catch(() => undefined);
-      throw new FalhaSce(
-        REDIRECIONAMENTOS.has(resposta.status) ? "login_recusado" : "http_status",
+      caminho: caminhoSemQuery(caminho),
+      status: null,
+      ms: 0,
+      bytes: null,
+      saltos: 0,
+      viagem: null,
+    };
+    try {
+      const resposta = await this.buscar(
+        urlDoSce(caminho),
+        {
+          method: "POST",
+          redirect: "manual",
+          signal: sinal,
+          headers: { ...this.cabecalhos(), "Content-Type": "application/x-www-form-urlencoded" },
+          body: corpo,
+        },
+        sinal,
         etapa,
-        resposta.status,
       );
+      info.status = resposta.status;
+      this.absorverCookie(resposta, etapa);
+      if (resposta.status !== 200) {
+        await resposta.body?.cancel().catch(() => undefined);
+        throw new FalhaSce(
+          REDIRECIONAMENTOS.has(resposta.status) ? "login_recusado" : "http_status",
+          etapa,
+          resposta.status,
+        );
+      }
+      const bytes = await lerCorpo(resposta, sinal, etapa, LIMITE_RESPOSTA_LOGIN_BYTES);
+      info.bytes = bytes.length;
+      return { status: resposta.status, texto: new TextDecoder("iso-8859-1").decode(bytes) };
+    } finally {
+      this.informar(info, inicio, antes);
     }
-    const bytes = await lerCorpo(resposta, sinal, etapa, LIMITE_RESPOSTA_LOGIN_BYTES);
-    return { status: resposta.status, texto: new TextDecoder("iso-8859-1").decode(bytes) };
   }
+}
+
+function caminhoSemQuery(caminho: string): string {
+  const corte = caminho.search(/[?#]/);
+  return (corte === -1 ? caminho : caminho.slice(0, corte)).slice(0, 120);
 }
 
 export function eCaminhoDeLogin(caminho: string): boolean {

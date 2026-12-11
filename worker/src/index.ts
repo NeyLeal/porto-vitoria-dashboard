@@ -11,7 +11,7 @@ import {
 } from "./constantes.ts";
 import { comCabecalhosDeSeguranca, erro, formatarData } from "./http.ts";
 import { contarCaracteres, normalizarUsuario } from "./normalizar.ts";
-import { registrarFalha } from "./registro.ts";
+import { Registro, nomeDaClasse, novoIdDeExecucao } from "./registro.ts";
 import { gastarHashSemUsuario, verificarSenha } from "./senha.ts";
 import {
   cookieApagado,
@@ -231,6 +231,17 @@ const acessos: Tratador = async (request, env, url) => {
   });
 };
 
+const saude: Tratador = async (request, env) => {
+  const autenticado = await autenticar(request, env);
+  if (autenticado === null) {
+    return erro(401, "sem_sessao");
+  }
+  if (!autenticado.admin) {
+    return erro(403, "proibido");
+  }
+  return Response.json(await armazenamentoDe(env).saude(Date.now()));
+};
+
 const dadosAtuais: Tratador = async (request, env) => {
   const autenticado = await autenticar(request, env);
   if (autenticado === null) {
@@ -248,6 +259,7 @@ const ROTAS = new Map<string, { metodo: "GET" | "POST"; tratador: Tratador }>([
   ["/api/logout", { metodo: "POST", tratador: logout }],
   ["/api/sessao", { metodo: "GET", tratador: sessaoAtual }],
   ["/api/acessos", { metodo: "GET", tratador: acessos }],
+  ["/api/saude", { metodo: "GET", tratador: saude }],
   ["/api/agora", { metodo: "GET", tratador: dadosAtuais }],
 ]);
 
@@ -284,10 +296,31 @@ export default {
     }
   },
   async scheduled(_controle: ScheduledController, env: Ambiente): Promise<void> {
+    const comeco = Date.now();
     try {
       await executarColeta(armazenamentoDe(env), { usuario: env.USUARIO_PORTO, senha: env.SENHA_PORTO });
-    } catch {
-      registrarFalha({ motivo: "erro_interno", etapa: "ciclo", status: 0 });
+    } catch (falha) {
+      const registro = new Registro(novoIdDeExecucao());
+      registro.falha({
+        motivo: "erro_interno",
+        etapa: "ciclo",
+        status: 0,
+        classe: nomeDaClasse(falha),
+      });
+      registro.ciclo({
+        resultado: "falhou",
+        motivo: "erro_interno",
+        etapa: "ciclo",
+        statusHttp: null,
+        ms: Date.now() - comeco,
+        requisicoes: 0,
+        login: false,
+        painelMudou: false,
+        cartoes: null,
+        viagensDetalhe: [],
+        mudancas: 0,
+        falhasSeguidas: null,
+      });
     }
   },
 } satisfies ExportedHandler<Ambiente>;
