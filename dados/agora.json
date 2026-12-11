@@ -52,7 +52,7 @@
     {
       "berco": "103",
       "descricao": "SAPURA TOPAZIO (REB)",
-      "fim": "2026-12-11T17:00:00-03:00",
+      "fim": "2026-12-11T06:20:00-03:00",
       "inicio": "2026-12-08T18:40:00-03:00",
       "tipo": "atracacao"
     },
@@ -164,7 +164,7 @@
     {
       "berco": "207",
       "descricao": "MORNING CAROL",
-      "fim": "2026-12-11T06:16:51-03:00",
+      "fim": "2026-12-11T06:32:00-03:00",
       "inicio": "2026-12-10T11:20:00-03:00",
       "tipo": "atracacao"
     },
@@ -273,17 +273,17 @@
       "y": -20.322596
     },
     {
-      "atracacao": "2164-0/2026",
-      "carga_sentido": "Outras / Desembarque",
+      "atracacao": null,
+      "carga_sentido": null,
       "codigo": "103",
       "fim": null,
-      "inicio": "2026-12-08T18:40:00-03:00",
+      "inicio": null,
       "motivo": null,
-      "navio": "SAPURA TOPAZIO (REB)",
+      "navio": null,
       "nome": "103 - Vitória (Carga Geral)",
       "observacao": null,
       "porto": "1",
-      "status": "atracado",
+      "status": "disponivel",
       "terminal": "Vitória",
       "x": -40.340381,
       "y": -20.322557
@@ -529,8 +529,8 @@
       "y": -20.320779
     }
   ],
-  "coletado_em": "2026-12-11T06:16:48-03:00",
-  "fonte_atualizada_em": "2026-12-11T06:16:50-03:00",
+  "coletado_em": "2026-12-11T06:31:57-03:00",
+  "fonte_atualizada_em": "2026-12-11T06:31:58-03:00",
   "fontes": {
     "atracados": "ok",
     "barra": "ok",
@@ -540,53 +540,6 @@
     "lineup": "ok"
   },
   "navios": [
-    {
-      "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
-      "atracacao": "2164-0/2026",
-      "atracou_em": "2026-12-08T19:35:00-03:00",
-      "bandeira": "Brasil",
-      "berco": "103",
-      "cais": "Vitoria",
-      "calado_chegada": "5/5",
-      "calado_saida": "5/5",
-      "cargas": [
-        {
-          "embalagem": "Outras",
-          "mercadoria": "Carga Geral Offshore",
-          "operacao": "desembarque",
-          "quantidade": 2000,
-          "unidade": "t"
-        }
-      ],
-      "chegada_barra": "2026-12-08T15:00:00-03:00",
-      "comprimento_m": 146,
-      "duv": "528472026",
-      "eta": null,
-      "movimentacao": {
-        "cargas": [
-          {
-            "mercadoria": "Carga Geral Offshore",
-            "movimentado": 0,
-            "operador": "LOTUS",
-            "progresso_pct": 0,
-            "restante": 2000,
-            "total": 2000
-          }
-        ],
-        "movimentado": 0,
-        "progresso_pct": 0.0,
-        "restante": 2000,
-        "total": 2000,
-        "unidade": "t"
-      },
-      "navio": "SAPURA TOPAZIO (REB)",
-      "operador": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
-      "programacao": "2026052847",
-      "progresso_pct": 0,
-      "saida_prevista": "2026-12-11T17:00:00-03:00",
-      "situacao": "atracado",
-      "terminal": "Vitória"
-    },
     {
       "agencia": "LOTUS AGENCIA MARITIMA E OPERADORA PORTUARIA LTDA",
       "atracacao": "2173-0/2026",
@@ -2021,13 +1974,13 @@
     }
   ],
   "resumo": {
-    "atracados": 8,
-    "bercos_disponiveis": 11,
+    "atracados": 7,
+    "bercos_disponiveis": 12,
     "bercos_indisponiveis": 0,
     "bercos_manutencao": 0,
     "esperados": 22,
     "na_barra": 2
   },
-  "verificado_em": "2026-12-11T06:16:48-03:00",
+  "verificado_em": "2026-12-11T06:31:57-03:00",
   "versao": 1
 }
