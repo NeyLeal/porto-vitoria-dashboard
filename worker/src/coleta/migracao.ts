@@ -7,6 +7,10 @@ const TABELAS_DE_ACESSO = [
   "CREATE INDEX IF NOT EXISTS acessos_em ON acessos (em)",
 ];
 
+const TABELA_DA_FILA = [
+  "CREATE TABLE IF NOT EXISTS fila_vports (id INTEGER PRIMARY KEY CHECK (id = 1), gerado_texto TEXT NOT NULL, gerado_em INTEGER NOT NULL, recebido_em INTEGER NOT NULL, fontes TEXT NOT NULL, navios TEXT NOT NULL)",
+];
+
 const TABELAS_DESCARTADAS = ["coleta_fontes", "coleta_estado"];
 
 const TABELAS_DO_SCE = [
@@ -27,6 +31,9 @@ export function prepararEsquema(sql: SqlStorage): void {
     sql.exec(`DROP TABLE IF EXISTS ${tabela}`);
   }
   for (const comando of TABELAS_DO_SCE) {
+    sql.exec(comando);
+  }
+  for (const comando of TABELA_DA_FILA) {
     sql.exec(comando);
   }
 }

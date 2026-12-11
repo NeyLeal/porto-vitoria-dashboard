@@ -1,4 +1,5 @@
 import html
+import math
 import re
 import unicodedata
 
@@ -52,6 +53,8 @@ def numero(valor: str | None) -> int | float | None:
     try:
         convertido = float(limpo)
     except ValueError:
+        return None
+    if not math.isfinite(convertido):
         return None
     return int(convertido) if convertido.is_integer() else convertido
 

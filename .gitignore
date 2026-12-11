@@ -17,3 +17,4 @@ htmlcov/
 worker/.usuarios.json
 worker/.dev.vars
 worker/.wrangler/
+fila-cache/

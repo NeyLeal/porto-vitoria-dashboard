@@ -8,6 +8,7 @@ export interface Ambiente {
   USUARIOS?: string;
   USUARIO_PORTO?: string;
   SENHA_PORTO?: string;
+  FILA_TOKEN?: string;
 }
 
 export interface MetaAcesso {
