@@ -83,3 +83,8 @@ def test_comandos_nao_interpolam_contexto() -> None:
 def test_cache_da_fila_e_ignorado_pelo_git() -> None:
     linhas = (RAIZ / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert "fila-cache/" in linhas
+
+
+def test_arquivo_de_cobertura_e_ignorado_pelo_git() -> None:
+    linhas = (RAIZ / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert ".coverage" in linhas

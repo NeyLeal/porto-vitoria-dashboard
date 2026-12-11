@@ -1,9 +1,6 @@
 # Porto de Vitória - Painel
 
-Painel com a movimentação dos portos da Vports (Vitória, Vila Velha e Barra do Riacho): situação atual dos berços, navios atracados, na barra e esperados, e histórico próprio.
-
-Fonte dos dados: [Vports](https://vports.com.br) - informações públicas de programação e operação.
-
+Painel com a movimentação dos portos de Vitória, Vila Velha e Barra do Riacho: situação atual dos berços, navios atracados, na barra e esperados, lidos do SCE pelo Worker.
 
 ## Painel web
 
@@ -40,19 +37,6 @@ Em desenvolvimento, o servidor do Vite repassa `/api` para `http://127.0.0.1:878
 | `npm run test:cobertura` | Testes com relatório de cobertura |
 | `npm run test:e2e` | Testes de navegador com acessibilidade (Playwright, usa o Chrome instalado) |
 
-### Publicação
-
-O fluxo `.github/workflows/publicar.yml` publica no GitHub Pages a cada push na `main` que altere `web/**`, ou manualmente. Ele instala sem scripts, roda lint, tipos, testes e build, e só então publica. O Pages deve estar configurado com a origem "GitHub Actions". O painel só funciona atrás da API `/api/*` na mesma origem; o fluxo de publicação não foi alterado nesta tarefa.
-
-Ações usadas, fixadas por SHA completo:
-
-| Ação | Versão |
-| --- | --- |
-| `actions/checkout` | v7.0.1 |
-| `actions/setup-node` | v7.2.0 |
-| `actions/upload-pages-artifact` | v5.0.0 |
-| `actions/deploy-pages` | v5.0.1 |
-
 ### Segurança
 
 - Textos da API nunca viram HTML; mensagens de erro da API só aparecem se forem texto curto (até 200 caracteres).
@@ -61,49 +45,7 @@ Ações usadas, fixadas por SHA completo:
 - As chamadas usam caminhos fixos em `/api/`, `credentials: 'same-origin'`, sem referrer e sem seguir redirecionamentos, com limite de tamanho de resposta.
 - O build não gera mapas de código.
 
-## Coletor de dados
-
-O coletor lê seis páginas públicas da Vports (navios atracados, na barra e esperados, lineup, painel de berços e agenda de berços), normaliza os dados e grava arquivos JSON em `dados/`. Um workflow do GitHub Actions roda a cada 15 minutos, nos minutos 7, 22, 37 e 52 de cada hora (fora dos minutos de pico do GitHub), e publica em `main`. A agenda dos berços pede à Vports o período de hoje até 30 dias à frente (`DIAS_AGENDA` em `coletor/fontes.py`; 30 é o máximo aceito pela fonte), e `agenda_bercos` em `agora.json` guarda todos os eventos desse período, sem corte.
-
-### Rodar localmente
-
-Requer Python 3.13.
-
-```
-python -m pip install --require-hashes -r coletor/requirements.txt
-python -m pip install -r requirements-dev.txt
-python -m coletor --dados dados
-```
-
-A cada execução que leu pelo menos uma fonte, o coletor grava o sinal de vida: `verificado_em` em `agora.json` e `ultima_coleta` em `coleta.json`. `coletado_em` e `ultima_com_mudanca` só avançam quando os dados mudam. Se nenhuma fonte for lida, o sinal de vida não avança e os dados bons são mantidos.
-
-A opção `--respeitar-intervalo` não faz nada se a última coleta tiver menos de 30 minutos. Códigos de saída: `0` tudo certo, `1` alguma fonte falhou ou mudou de layout (os dados bons anteriores são mantidos), `2` arquivo de `dados/` ilegível.
-
-### Testes
-
-```
-python -m ruff check coletor tests
-python -m ruff format --check coletor tests
-python -m mypy coletor
-python -m pytest --cov=coletor
-```
-
-A cobertura mínima é 85%. Os testes usam amostras reais em `tests/amostras/` e HTTP simulado, sem acessar a rede.
-
-### Workflow
-
-`.github/workflows/coletar.yml` roda nos minutos 7, 22, 37 e 52 de cada hora e também sob demanda (aba Actions, workflow `coletar`, botão Run workflow, ou `gh workflow run coletar`). Como o sinal de vida muda a cada execução, há um commit por execução; ele só é feito se algo em `dados/` mudou, com a mensagem `chore(dados): coleta AAAA-MM-DD HH:MM`. Se o coletor sair com código diferente de zero, os dados bons são publicados e o job termina em falha.
-
-#### Coleta encadeada
-
-O workflow tem dois jobs. O job `coletar` (limite de 10 minutos, permissão `contents: write`) lê as fontes, publica os dados e termina em segundos; se a coleta tiver problema, ele falha na hora e a falha aparece logo na aba Actions. O job `encadear` (limite de 20 minutos, permissão só `actions: write`) roda depois, mesmo quando a coleta falha, e espera de propósito até completar 15 minutos desde o início da coleta antes de disparar a próxima com `gh workflow run coletar --ref main`. O agendamento do GitHub pode descartar disparos, e é por isso que existe o encadeamento. Não dispara se já houver outra execução do `coletar` em fila ou rodando. Essa espera não gasta nada em repositório público, pois os minutos do Actions são gratuitos nele. Cada job tem só as permissões de que precisa, e o `github.token` é o único credencial usado.
-
-- Parar o encadeamento: `gh variable set COLETA_ENCADEADA --body false`
-- Religar: `gh variable set COLETA_ENCADEADA --body true` e `gh workflow run coletar`
-
-Sem a variável, o encadeamento fica ligado.
-
-### Fila da Vports
+## Fila da Vports
 
 A fila de navios (na barra e esperados) segue um caminho próprio, sem commit no repositório: o workflow `.github/workflows/fila.yml` roda nos minutos 4, 19, 34 e 49 de cada hora (e manualmente, só na `main`), lê as fontes `barra`, `esperados` e `lineup` com `python -m coletor.fila` e envia o resultado por `POST /api/interno/fila` ao Worker, que guarda a última remessa e a entrega em `GET /api/fila` (contrato `api-v3.2-fila`).
 
@@ -138,20 +80,6 @@ python -m coletor.fila --cache fila-cache
 
 Códigos de saída: `0` enviada, `2` `WORKER_URL` ou `FILA_TOKEN` ausente ou inválido, `3` envio recusado ou sem resposta. O token e a resposta do Worker nunca são impressos.
 
-### Estrutura de `dados/`
-
-Todos os arquivos têm `"versao": 1`, datas ISO com `-03:00` e `null` para valores ausentes.
-
-| Arquivo | Conteúdo |
-| --- | --- |
-| `agora.json` | Situação atual: resumo, navios (com `movimentacao`: total, movimentado e restante por navio e por carga, calculados do total e do percentual do lineup da Vports), berços, agenda e status de cada fonte |
-| `visitas/AAAA-MM.json` | Histórico de visitas de navios por mês do primeiro avistamento |
-| `bercos/AAAA-MM.json` | Status de cada berço, uma foto por hora |
-| `diario/AAAA.json` | Agregados por dia: máximos, atracações, espera, ocupação e toneladas |
-| `coleta.json` | Última coleta, última com mudança e saúde de cada fonte |
-| `indice.json` | Lista dos arquivos mensais e anuais existentes |
-
-
 ## Worker (login e API)
 
 O painel passa a ser servido por um Cloudflare Worker chamado `porto`, com acesso só por usuário e senha. O código fica em `worker/` (TypeScript, Node 22 ou mais novo) e segue o contrato `api-v3` (rotas `POST /api/login`, `POST /api/logout`, `GET /api/sessao`, `GET /api/acessos`, `GET /api/saude` e `GET /api/agora`). `GET /api/agora` entrega o `agora.json` v3 montado pela coleta do próprio Worker e responde `503 sem_dados` até a primeira coleta gravar dados.
@@ -166,7 +94,7 @@ O painel passa a ser servido por um Cloudflare Worker chamado `porto`, com acess
 
 ### Logs e motivos da coleta
 
-Cada execução escreve uma linha `ciclo` (resultado, motivo, etapa, tempo, requisições, login, mudanças) e, no máximo, 22 linhas de detalhe (`requisicao`, `login`, `falha`, `aviso`), todas em JSON com campos fixos e com o mesmo `execucao`. Nunca saem usuário, senha, cookie, token, corpo de página, IP, nome de pessoa nem mensagem de erro; de uma exceção só o nome da classe. O log de invocação do Cloudflare fica desligado, e os logs ficam em Workers & Pages, `porto`, Observability (amostragem de 100%).
+Cada execução escreve uma linha `ciclo` (resultado, motivo, etapa, tempo, requisições, login, mudanças) e, no máximo, 22 linhas de detalhe (`requisicao`, `login`, `falha`, `aviso`), todas em JSON com campos fixos e com o mesmo `execucao`. Nunca saem usuário, senha, cookie, token, corpo de página, IP, nome de pessoa nem mensagem de erro; de uma exceção só o nome da classe. O log de invocação do Cloudflare fica desligado, e os logs ficam em Workers e Observability, `porto` (amostragem de 100%).
 
 O evento `login` traz `resultado` e `erros` da resposta do SCE e os nomes das chaves; só quando o `resultado` é `ERROR` entra `mensagem_sce`, texto do SCE sem usuário, dígitos em sequência, HTML nem caracteres de controle, cortado em 120 caracteres.
 
