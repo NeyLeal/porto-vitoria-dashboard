@@ -103,6 +103,19 @@ describe('validarAgora', () => {
     expect(lido.operacoes[3]?.detalhe_lido_em).toBeNull();
   });
 
+  it('calcula o saldo do porão quando vem nulo', () => {
+    const agora = criarAgora();
+    const operacoes = agora['operacoes'] as { poroes: Record<string, unknown>[] }[];
+    const porao = operacoes[0]?.poroes[0];
+    if (porao === undefined) {
+      throw new Error('porão ausente');
+    }
+    porao['planejado_kg'] = 1000;
+    porao['conferido_kg'] = 1200;
+    porao['saldo_kg'] = null;
+    expect(validarAgora(agora).operacoes[0]?.poroes[0]?.saldo_kg).toBe(-200);
+  });
+
   it('mantém texto com HTML como texto literal', () => {
     const lido = validarAgora(criarAgoraMalicioso());
     expect(lido.operacoes[0]?.navio).toBe(CARGA_HTML);

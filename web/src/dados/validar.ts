@@ -219,13 +219,16 @@ function quantidade(valor: unknown, rotulo: string, comSinal: boolean): Quantida
 
 function validarPorao(item: unknown): Porao {
   const origem = objeto(item, 'porão');
+  const planejado = numeroPositivo(origem['planejado_kg'], 'planejado_kg');
+  const conferido = numeroPositivo(origem['conferido_kg'], 'conferido_kg');
+  const saldo = origem['saldo_kg'];
   return {
     porao: textoOpcional(origem['porao'], 20, 'porão'),
     porto_destino: textoOpcional(origem['porto_destino'], 80, 'destino do porão'),
     carga: textoOpcional(origem['carga'], 120, 'carga do porão'),
-    planejado_kg: numeroPositivo(origem['planejado_kg'], 'planejado_kg'),
-    conferido_kg: numeroPositivo(origem['conferido_kg'], 'conferido_kg'),
-    saldo_kg: numeroComSinal(origem['saldo_kg'], 'saldo_kg'),
+    planejado_kg: planejado,
+    conferido_kg: conferido,
+    saldo_kg: saldo === null || saldo === undefined ? planejado - conferido : numeroComSinal(saldo, 'saldo_kg'),
   };
 }
 
