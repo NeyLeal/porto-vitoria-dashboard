@@ -86,6 +86,15 @@ export function inteiroComPonto(bruto: string): number | null {
   return MILHAR_PONTO.test(texto) ? inteiroFinito(texto.replaceAll(".", "")) : null;
 }
 
+export function inteiroComSinal(bruto: string): number | null {
+  const texto = textoLimpo(bruto);
+  if (!texto.startsWith("-")) {
+    return inteiroComPonto(texto);
+  }
+  const valor = inteiroComPonto(texto.slice(1).trim());
+  return valor === null || valor === 0 ? valor : -valor;
+}
+
 export function inteiroComVirgula(bruto: string): number | null {
   const texto = textoLimpo(bruto);
   if (SO_DIGITOS.test(texto)) {

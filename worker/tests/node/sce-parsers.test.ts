@@ -7,7 +7,7 @@ import { analisarPlanejamento, cargaPredominante } from "../../src/coleta/parser
 import { analisarTernos } from "../../src/coleta/parserTernos.ts";
 import { paginaSemSessao } from "../../src/coleta/sessao.ts";
 import { dataBrParaIso, diaParaData } from "../../src/coleta/tempo.ts";
-import { inteiroComPonto, inteiroComVirgula, textoLimpo, textoSeguro } from "../../src/coleta/texto.ts";
+import { inteiroComPonto, inteiroComSinal, inteiroComVirgula, textoLimpo, textoSeguro } from "../../src/coleta/texto.ts";
 import { FalhaSce } from "../../src/coleta/tipos.ts";
 
 const PASTA = new URL("../amostras/sce/", import.meta.url);
@@ -243,6 +243,18 @@ describe("deteccao de sessao invalida", () => {
 });
 
 describe("planejamento do SCE", () => {
+  it("le saldo negativo de porao conferido acima do planejado", () => {
+    const html = amostra("planejamento-volume.html").replace(
+      '<span id="id_sc_field_pesosaldo_1">15.423</span>',
+      '<span id="id_sc_field_pesosaldo_1">-1.234</span>',
+    );
+    expect(analisarPlanejamento(html)[0]?.saldoKg).toBe(-1234);
+    expect(inteiroComSinal("-15")).toBe(-15);
+    expect(inteiroComSinal("-0")).toBe(0);
+    expect(inteiroComSinal("15.423")).toBe(15423);
+    expect(inteiroComSinal("-")).toBeNull();
+  });
+
   it("le os poroes de uma operacao de volume", () => {
     const poroes = analisarPlanejamento(amostra("planejamento-volume.html"));
     expect(poroes.map((porao) => porao.porao)).toEqual(["2", "3", "4"]);

@@ -1,5 +1,5 @@
 import { fimDaTag, proximoAtributo } from "./html.ts";
-import { inteiroComPonto, textoSeguro } from "./texto.ts";
+import { inteiroComPonto, inteiroComSinal, textoSeguro } from "./texto.ts";
 import { FalhaSce } from "./tipos.ts";
 import type { Porao } from "./tipos.ts";
 
@@ -58,7 +58,7 @@ export function analisarPlanejamento(html: string): Porao[] {
       carga: textoSeguro(campo("carga", numero) ?? ""),
       planejadoKg: inteiroComPonto(campo("peso", numero) ?? ""),
       conferidoKg: inteiroComPonto(campo("pesoconf", numero) ?? ""),
-      saldoKg: inteiroComPonto(campo("pesosaldo", numero) ?? ""),
+      saldoKg: inteiroComSinal(campo("pesosaldo", numero) ?? ""),
     });
   }
   if (poroes.length === 0 && !(html.includes("Registros n") && html.includes("encontrados"))) {
